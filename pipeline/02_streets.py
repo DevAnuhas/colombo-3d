@@ -19,7 +19,7 @@ import shapely.affinity
 
 import controls
 import flyovers
-from common import EXTENT, OVERRIDES, load, num, polygons, road_width, save
+from common import EXTENT, OVERRIDES, load, num, polygons, road_width, save, squares
 
 SLACK = 0.7  # metres a mapped line may be off, and so may move to become straight
 TAPER = 9.0  # metres over which a street changes width by one lane
@@ -356,7 +356,7 @@ for node, here in ends.items():  # streets that end on each other at an angle ne
 # --- Corners, medians and islands -----------------------------------------------------------------------------------------
 
 
-PLOTS = [shapely.box(x, z, x + 300, z + 300) for x in np.arange(-900, 2400, 300) for z in np.arange(-1800, 1500, 300)]
+PLOTS = squares(300)
 
 
 def gaps_of(geom, r):

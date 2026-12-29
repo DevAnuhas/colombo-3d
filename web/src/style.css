@@ -1,4 +1,5 @@
 @import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/noto-sans-sinhala/wght.css';
 
 :root {
   color-scheme: dark;
@@ -11,7 +12,7 @@
   --marigold: #ffc23d;
   --edge: clamp(18px, 4.2vw, 64px); /* round the title and the menus */
   --lift: 0 1px 2px rgb(8 9 20 / 0.9), 0 0 9px rgb(8 9 20 / 0.55);
-  font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Archivo Variable', 'Noto Sans Sinhala Variable', ui-sans-serif, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--night); color: var(--paper); }
@@ -98,6 +99,12 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 0.45em; border-radius:
 .words p:empty { display: none; }
 .words .line { color: var(--marigold); }
 .words .line.big { position: fixed; inset: auto 0 45vh; margin-inline: -50vw; font: 850 110px/1 'Archivo Variable', sans-serif; font-stretch: 125%; color: var(--paper); }
+
+.speech { inset: 0; overflow: hidden; }
+.speech > div { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; width: max-content; max-width: min(300px, 70vw); padding: 7px 13px 8px; border-radius: 13px; background: rgb(246 243 238 / 0.95); color: var(--night); text-align: center; text-wrap: balance; box-shadow: 0 2px 10px rgb(8 9 20 / 0.35); will-change: transform; }
+.speech > div::after { content: ''; position: absolute; left: 50%; top: 100%; translate: -50% -1px; border: 7px solid transparent; border-top-color: rgb(246 243 238 / 0.95); border-bottom: 0; }
+.speech p { font-weight: 650; font-size: 17px; line-height: 1.5; }
+.speech [lang='si'] + p { font-weight: 500; font-size: 13.5px; line-height: 1.35; opacity: 0.74; }
 
 .place { right: var(--right); bottom: var(--bottom); display: grid; gap: 2px; justify-items: end; text-align: right; text-shadow: var(--lift); font-weight: 700; font-size: 20px; }
 .place .speed { font-size: 28px; font-stretch: 84%; font-variant-numeric: tabular-nums; }

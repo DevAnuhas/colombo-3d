@@ -1,6 +1,5 @@
 import { PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import { districtAt } from './places'
-import { dressCoast } from './render/Coast'
 import { Graphics, levels } from './render/Graphics'
 import { AssetRegistry } from './render/AssetRegistry'
 import { loadCrowd, loadGarage } from './render/models'
@@ -22,6 +21,7 @@ import { createHud } from './ui/Hud'
 import { loader } from './ui/Loader'
 import { createMenu } from './ui/Menu'
 import { createRadar } from './ui/Radar'
+import { createSpeech } from './ui/Speech'
 import { installHaze } from './world/atmosphere'
 import { addHeroes } from './world/heroes'
 import { Lighting } from './render/Lighting'
@@ -82,7 +82,6 @@ async function start() {
   const { tiles: materials, water } = createMaterials(library, fields)
   const streamer = new TileStreamer(scene, manifest, materials, collision, tilesUrl, fields, renderer, TRAILER ? EVERYTHING : undefined)
   addHeroes(scene, manifest, materials.buildings, collision, assets.replaced)
-  dressCoast(scene, street)
   const plants = plantTrees(scene, street, collision)
   const scatters = [...plants.scatters, ...furnish(scene, street, collision)]
   fields.decks = new Decks(street)
@@ -109,7 +108,7 @@ async function start() {
   const level = levels.find((l) => l === settings.quality)
   if (level) graphics.pick(level)
 
-  const chase = new Chase(camera, collision, fields), radar = createRadar(hud.radar, city), { spawn } = manifest
+  const chase = new Chase(camera, collision, fields), radar = createRadar(hud.radar, city), speech = createSpeech(overlay, settings), { spawn } = manifest
   let waiting = true, playing = false
   game.onMove = () => {
     chase.reset(game.player.heading)
@@ -194,6 +193,7 @@ async function start() {
     if (playing) {
       hud.update(dt, game, chase.yaw)
       radar.update(dt, game, chase.yaw)
+      speech.update(game, camera)
     }
     paint(now / 1000, dt, !waiting)
     if (!loader.on) return
@@ -223,6 +223,7 @@ async function start() {
     get route() { return game.route.map(({ x, z }) => ({ x, z })) },
     get vehicles() { return game.motors.list.map((m) => ({ id: m.id, kind: m.kind, x: m.x, z: m.z, heading: m.heading, pace: m.pace, hp: m.hp, dents: [...m.dents], driver: m.driver?.role ?? null, mine: m === game.ride, wreck: m.wreck })) },
     get people() { return [...game.folk.all()].map(({ id, x, z, role, mood, hp, heading, speed }) => ({ id, x, z, role, mood, hp, heading, speed })) },
+    get speech() { return game.talk.now.map(({ line: [si, en] }) => ({ si, en })) },
     get muted() { return game.sound.muted },
     get jumpHeight() { return game.air },
     get position() { return { x: game.player.x, y: height(), z: game.player.z } },

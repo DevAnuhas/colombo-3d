@@ -49,7 +49,7 @@ export class Player {
   private pitch = 0
   private twist = 0
   private tired = false
-  constructor(private collision: Collision, private ground: Fields, private bounds: { x0: number; x1: number; z0: number }) {}
+  constructor(private collision: Collision, private ground: Fields, private bounds: { x0: number; x1: number; z0: number; z1: number }) {}
 
   place(x: number, z: number, heading = this.heading, y = 0) {
     Object.assign(this, { x, z, heading, y: this.ground.rise(x, z, y), speed: 0, air: 0, vy: 0, vx: 0, vz: 0, down: 0, punch: 0, reloading: 0, raised: 0, aiming: false })
@@ -144,7 +144,7 @@ export class Player {
       this.z += hit.nz * hit.depth
     }
     this.x = Math.min(this.bounds.x1, Math.max(this.bounds.x0, this.x))
-    this.z = Math.max(this.bounds.z0, this.z)
+    this.z = Math.min(this.bounds.z1, Math.max(this.bounds.z0, this.z))
     this.y = this.ground.rise(this.x, this.z, this.y)
     this.vy -= dt * 11.5
     this.air = Math.max(0, this.air + this.vy * dt)

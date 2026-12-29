@@ -9,7 +9,7 @@ import type { Motor } from './Motors'
 import type { Report } from './Police'
 import { along, angle, bearing, distance, type Point, type Roads, type Segment } from './Roads'
 
-export type Mood = 'stroll' | 'flee' | 'dive' | 'down' | 'rise' | 'cower' | 'yield' | 'call' | 'fight' | 'stand' | 'go' | 'duty'
+export type Mood = 'stroll' | 'flee' | 'dive' | 'down' | 'rise' | 'cower' | 'yield' | 'call' | 'fight' | 'stand' | 'go' | 'duty' | 'chat'
 export interface Person extends Point {
   id: number
   /** Picks who this is. */
@@ -76,7 +76,7 @@ export class Folk {
   ) {}
 
   private valid(p: Point) {
-    return (p.z > 1335 || this.ground.sidewalk(p.x, p.z)) && !this.collision.circle(p.x, p.z, 0.27)
+    return this.ground.sidewalk(p.x, p.z) && !this.collision.circle(p.x, p.z, 0.27)
   }
   reset(seed?: number) {
     while (this.walkers.length) this.slots.push(this.walkers.pop()!.id)
@@ -173,7 +173,7 @@ export class Folk {
     for (const who of this.all()) {
       const far = distance(who, at)
       if (far > reach || !this.up(who) || who.mood === 'duty' || who.mood === 'go' || who.mood === 'yield') continue
-      if ((who.mood === 'stroll' || who.mood === 'stand') && Math.random() < screams) this.onCry(who, 'scream')
+      if ((who.mood === 'stroll' || who.mood === 'stand' || who.mood === 'chat') && Math.random() < screams) this.onCry(who, 'scream')
       if (who.mood === 'stroll' && Math.random() < ducks) this.set(who, 'cower', 3 + Math.random() * 4)
       else if (who.mood !== 'cower' && who.mood !== 'fight') this.flee(who, at, seconds * (0.7 + Math.random() * 0.6))
       who.from = { x: at.x, z: at.z }
@@ -196,7 +196,7 @@ export class Folk {
   /** Who can see something happen, nearest first. */
   witnesses(at: Point, reach: number) {
     const seen: Person[] = []
-    for (const who of this.all()) if (who.role !== 'officer' && this.up(who) && (who.mood === 'stroll' || who.mood === 'flee' || who.mood === 'stand') && !who.report && distance(who, at) < reach && this.collision.clear(who.x, who.z, at.x, at.z) === 1) seen.push(who)
+    for (const who of this.all()) if (who.role !== 'officer' && this.up(who) && (who.mood === 'stroll' || who.mood === 'flee' || who.mood === 'stand' || who.mood === 'chat') && !who.report && distance(who, at) < reach && this.collision.clear(who.x, who.z, at.x, at.z) === 1) seen.push(who)
     return seen.sort((a, b) => distance(a, at) - distance(b, at))
   }
   /** Get out of a vehicle, or be thrown out of it. */
@@ -387,6 +387,10 @@ export class Folk {
         if (who.goal) this.go(who, bearing(who, who.goal), distance(who, who.goal) > 0.6 ? 2.6 : 0, dt)
         return
       case 'duty':
+        return
+      case 'chat':
+        this.move(who, bearing(who, player), 0, dt)
+        if (over || !player.onFoot || distance(who, player) > 5) this.settle(who)
         return
       default:
         if (who.walk) this.stroll(who, who.walk, dt)

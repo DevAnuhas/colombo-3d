@@ -6,8 +6,9 @@ from collections import Counter
 
 import numpy as np
 import shapely
+from pyproj import Transformer
 
-from common import EXTENT, FLOOR_M, OVERRIDES, WORK, load, load_overrides, num, polygons, unit
+from common import DATA, EXTENT, FLOOR_M, LAT0, LNG0, OVERRIDES, WORK, load, load_overrides, num, polygons, unit
 from paint import BARE, FLAT, SHEET_ROOF, SHEETED, SLAB_ROOF, STALL_ROOF, STYLE, TILE_ROOF, TILED, WALL, pick, rgb, ring
 
 
@@ -15,6 +16,8 @@ def zone_of(x, z):
     """Zone boxes from the spec, in metres: lng 79.8475 = 276, 79.8585 = 1492; lat 6.919 = 885, 6.9305 = -387."""
     if port.contains(shapely.Point(x, z)):
         return "port"
+    if z >= 1335:
+        return "gardens" if x >= 1150 and z < 3100 else "south"
     if x >= 1492:
         return "east"
     if x < 276:
@@ -29,6 +32,8 @@ ZONE_FLOORS = {  # (small, large, area that counts as large)
     "east": ((4, 8), (4, 8), 0),
     "coast": ((2, 3), (2, 3), 0),
     "port": ((1, 2), (2, 3), 600),
+    "gardens": ((1, 2), (2, 4), 350),  # Cinnamon Gardens: villas, embassies and colleges behind trees
+    "south": ((2, 3), (3, 6), 160),  # Kollupitiya and Bambalapitiya
 }
 # A zone default is a guess about ordinary buildings. These types are never ordinary.
 CLASS_HEIGHT = {
@@ -39,8 +44,31 @@ CLASS_HEIGHT = {
 STREET, PARTY = 1, 2  # edge flags; the upper 6 bits hold the clear depth in front of the wall in 25 cm steps
 
 
+# Against buildings of known height the satellite reads about 15% high; from 85 m up it only says "tall".
+SEEN = 0.87
+
+
+def satellite(poly):
+    """Height that Google Open Buildings 2.5D saw over a footprint, or None. Edges are left out: they blur into the street."""
+    inner = poly.buffer(-1.5)
+    if inner.area < max(25, 0.35 * poly.area):
+        inner = poly
+    x0, z0, x1, z1 = inner.bounds
+    x, z = (g.ravel() for g in np.meshgrid(np.arange(x0 + 0.5, x1), np.arange(z0 + 0.5, z1)))
+    hit = shapely.contains_xy(inner, x, z)
+    if hit.sum() < 12:
+        return None
+    e, n = to_utm.transform(x[hit], -z[hit])
+    row, col = (sky["north"] - n).astype(int), (e - sky["west"]).astype(int)
+    rows, cols = sky["height"].shape
+    ok = (row >= 0) & (row < rows) & (col >= 0) & (col < cols)
+    if not ok.any() or np.nanmean(sky["presence"][row[ok], col[ok]]) < 0.3:
+        return None  # nothing was standing there in 2023, or trees hide it
+    return max(3.2, SEEN * float(np.nanmedian(sky["height"][row[ok], col[ok]])))
+
+
 def resolve_height(b, zone, area):
-    """Returns (height, source). Order: override, height tag, floors, building type, kiosk, zone default."""
+    """Returns (height, source). Order: override, height tag, floors, kiosk, satellite, building type, zone default."""
     if (row := overrides.get(b["id"])) is not None:
         return float(row["height"]), "override"
     tags, parent = b["tags"], b.get("parent")
@@ -52,10 +80,14 @@ def resolve_height(b, zone, area):
         return floors * FLOOR_M + 0.5, "floors tag"
     if parent is not None:
         return resolve_height(parent, zone, area)
+    canopy = tags.get("building") == "roof"
+    if zone in ("coast", "fort") and not canopy and area < 150 and open_ground.distance(shapely.centroid(b["geom"])) < 15:
+        return 3.4 + unit(b["id"], "jitter") * 0.6, "kiosk"  # food stalls on Galle Face Green, not 4 storey blocks
+    if not canopy and (h := satellite(b["geom"])) is not None:
+        # What is narrower than a pixel or two borrows height from its neighbours: no taller than twice its width.
+        return max(3.2, min(h, 2 * area**0.5)) + (unit(b["id"], "jitter") - 0.5) * 0.5, "satellite"
     if (h := CLASS_HEIGHT.get(tags.get("building"))) is not None:
         return h, "building type"
-    if area < 150 and open_ground.distance(shapely.centroid(b["geom"])) < 15:
-        return 3.4 + unit(b["id"], "jitter") * 0.6, "kiosk"  # food stalls on Galle Face Green, not 4 storey blocks
     small, large, limit = ZONE_FLOORS[zone]
     lo, hi = large if area > limit else small
     floors = lo + int(unit(b["id"], "floors") * (hi - lo + 1))
@@ -83,9 +115,9 @@ def style_of(b, zone, top, area, on_main_road):
         return "ribbon" if r < 0.5 else "glass" if r < 0.68 else "colonial" if r < 0.85 else "balcony"
     if top >= 20:
         return "ribbon" if r < 0.4 else "balcony" if r < 0.72 else "glass" if r < 0.84 else "plaster"
-    if on_main_road and top < 18 and area > 40:
+    if on_main_road and top < 18 and area > 40 and zone != "gardens":
         return "shop" if r < 0.75 else "ribbon"
-    return "shop" if zone == "slave_island" and r < 0.4 else "colonial" if zone == "east" and r < 0.2 else "plaster"
+    return "shop" if zone == "slave_island" and r < 0.4 else "colonial" if r < {"east": 0.2, "gardens": 0.4}.get(zone, 0) else "plaster"
 
 
 def quad(poly):
@@ -100,6 +132,9 @@ def quad(poly):
     return q if np.abs((side * np.roll(side, 1, axis=0)).sum(axis=1)).max() < 0.36 else None  # corners within 21 degrees of square
 
 
+with np.load(DATA / "satellite.npz") as f:
+    sky = {k: f[k] for k in f.files}
+to_utm = Transformer.from_crs(f"+proj=aeqd +lat_0={LAT0} +lon_0={LNG0} +units=m", 32644, always_xy=True)
 layers, merged, streets = load("layers"), load("buildings"), load("streets")
 overrides = load_overrides()
 with open(OVERRIDES / "facades.csv", newline="") as f:
@@ -109,7 +144,7 @@ replaced = {part for h in heroes.values() for part in [*h.get("parts", {}).value
 water = shapely.union_all([layers["ocean"].intersection(EXTENT), layers["lakes"]])
 # Port land: mapped industrial/military areas north of Fort, plus the quay warehouses OSM leaves untagged.
 port = shapely.union_all(
-    [a["geom"] for a in layers["areas"] if a["class"] in ("industrial", "military")] + [shapely.box(-780, -1665, 860, -1310)]
+    [a["geom"] for a in layers["areas"] if a["class"] in ("industrial", "military") and a["geom"].centroid.y < 1335] + [shapely.box(-780, -1665, 860, -1310)]
 )
 open_ground = shapely.union_all([a["geom"] for a in layers["areas"]
                                  if a["class"] in ("park", "beach", "pitch", "recreation_ground") and a["geom"].area > 1e4])
@@ -180,6 +215,12 @@ for b in merged["buildings"] + merged["parts"]:
     out.append({"id": b["id"], "src": b["src"], "name": tags.get("name:en") or tags.get("name"), "x": center.x, "z": center.y,
                 "style": 0 if b["id"] in replaced else STYLE[style], "seed": int(unit(b["id"], "seed") * 255), "wall": wall, "roof": roof,
                 "canopy": canopy, "roof_kind": kind, "solids": solids, "passage": len(solids) != len(b["polys"])})
+
+# How far to trust it: the same reading for buildings whose height somebody mapped.
+known = [(t, s) for b in merged["buildings"] if b["polys"] and (t := num(b["tags"].get("height")) or (num(b["tags"].get("building:levels")) or 0) * FLOOR_M)
+         and t < 60 and (s := satellite(b["geom"])) is not None]
+off = np.abs(np.subtract(*np.array(known).T))
+print(f"heights: satellite against {len(known)} mapped heights under 60 m: half within {np.median(off):.1f} m, on average {off.mean():.1f} m off")
 
 # Nothing may float: a raised solid keeps its base only if something underneath reaches it.
 flat = [(p, lo, hi) for b in out for p, lo, hi in b["solids"]]

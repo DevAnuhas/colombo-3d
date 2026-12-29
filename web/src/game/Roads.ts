@@ -12,31 +12,7 @@ export const along = (p: Point, h: number, d: number, side = 0) => ({
   z: p.z - Math.cos(h) * d + Math.sin(h) * side,
 })
 
-// The street graph stops at Kollupitiya. The resident outskirts meshes continue
-// south. OSM centre lines (metres) through Station Road onto Marine Drive.
-const coast = [
-  [357, 1217],
-  [364, 1241],
-  [412, 1395],
-  [458, 1535],
-  [502, 1672],
-  [516, 1745],
-  [441, 1769],
-  [384, 1785],
-  [385, 1798],
-  [388, 1828],
-  [398, 1871],
-  [406, 1902],
-  [436, 2010],
-  [464, 2106],
-  [478, 2160],
-  [498, 2225],
-  [518, 2305],
-  [552, 2429],
-  [589, 2562],
-]
-export const shoreRoad = coast.map(([x, z]) => ({ x, z }))
-export const coastalRoad = [-1, -2, 0, 2, 120, ...coast.flat().map((n) => n * 10)]
+/** Checkpoints of the race down Galle Road to Marine Drive. */
 export const circuit = [
   [105, 484],
   [155, 622],
@@ -77,18 +53,17 @@ export interface Segment {
 export class Roads {
   readonly segments: Segment[] = []
   private readonly nodes: Node[] = []
-  private readonly extension: Segment[] = []
   private readonly banned: Set<string>
   constructor({ roads, raised, banned }: Pick<SceneData, 'roads' | 'raised' | 'banned'>) {
     this.banned = new Set(banned.map(String))
     const heights = new Map(raised.map(([road, ...cm]) => [road, cm]))
     const junctions = new Map<number, Node>()
-    for (const [number, road] of [...roads, coastalRoad].entries()) {
+    for (const [number, road] of roads.entries()) {
       const [start, end, oneWay, , width, ...pts] = road
       let prev: Node | undefined
       for (let i = 0; i < pts.length; i += 2) {
         const id = i === 0 ? start : i === pts.length - 2 ? end : undefined
-        let node = id === undefined ? undefined : id === -1 ? this.nearest(shoreRoad[0]) : junctions.get(id)
+        let node = id === undefined ? undefined : junctions.get(id)
         if (!node) {
           node = { x: pts[i] / 10, z: pts[i + 1] / 10, y: (heights.get(number)?.[i / 2] ?? 0) / 100, links: [] }
           this.nodes.push(node)
@@ -98,7 +73,6 @@ export class Roads {
           const length = distance(prev, node),
             heading = bearing(prev, node)
           const line = { a: prev, b: node, heading, length, half: width / 20 }
-          if (road === coastalRoad) this.extension.push(line)
           if (length > 5 && !heights.has(number)) this.segments.push(line) // on foot, and for police cars to come from
           // Add intermediate nodes so navigation can join a long boulevard mid-block.
           let last = prev
@@ -124,25 +98,6 @@ export class Roads {
       if (d < gap) { gap = d; best = line; at = on }
     }
     return { ...along(at, best.heading, 0, -Math.max(0, best.half - inset)), heading: best.heading }
-  }
-
-  /** Constrain the extra drivable strip to the roads actually represented in the backdrop. */
-  constrain(p: Point) {
-    if (p.z <= 1329) return
-    let gap = Infinity,
-      point = p
-    for (const line of this.extension) {
-      const { a, heading, length } = line
-      const dot = (p.x - a.x) * Math.sin(heading) - (p.z - a.z) * Math.cos(heading)
-      const closest = along(a, heading, Math.min(length, Math.max(0, dot)))
-      if (distance(closest, p) < gap) {
-        point = closest
-        gap = distance(closest, p)
-      }
-    }
-    if (gap <= 6) return
-    if (p.z - 1329 < gap - 6) p.z = 1329
-    else Object.assign(p, along(point, bearing(point, p), 6))
   }
 
   nearest(p: Point & { y?: number }) {

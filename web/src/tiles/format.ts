@@ -10,7 +10,8 @@ export interface Manifest {
   tileSize: number
   /** Distance-field samples along one side of a tile. */
   samples: number
-  grid: { x0: number; z0: number; n: number }
+  /** The north-west corner, and how many tiles from there to the east and to the south. */
+  grid: { x0: number; z0: number; nx: number; nz: number }
   spawn: { x: number; z: number; heading: number }
   heroes: Record<string, Hero>
   base: { file: string; bytes: number }

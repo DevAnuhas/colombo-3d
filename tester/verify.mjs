@@ -17,7 +17,7 @@ const check = (ok, text) => {
 }
 
 const FLOOR = 45 // frames per second the app must hold
-const gpu = ['--ignore-gpu-blocklist', process.platform === 'darwin' ? '--use-angle=metal' : '--use-angle=swiftshader']
+const gpu = ['--ignore-gpu-blocklist', { darwin: '--use-angle=metal', win32: '--use-angle=d3d11' }[process.platform] ?? '--use-angle=swiftshader']
 const browser = await chromium.launch({ args: gpu })
 const problems = []
 const manifest = await (await fetch(new URL('tiles/manifest.json', url))).json()

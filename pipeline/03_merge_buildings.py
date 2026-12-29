@@ -6,7 +6,7 @@ from collections import Counter
 import numpy as np
 import shapely
 
-from common import OVERRIDES, load, polygons, save
+from common import OVERRIDES, load, polygons, save, squares
 
 MIN_AREA, MAX_IOU, MAX_OSM_COVER, MAX_INSIDE = 12.0, 0.1, 0.3, 0.3
 SETBACK = 0.3  # metres between a kerb and the wall behind it
@@ -21,7 +21,7 @@ driveway_tree = shapely.STRtree(driveways)
 # Where a driveway meets a proper street the opening is the street's, with its corners.
 avenues = shapely.union_all([shapely.LineString(e["line"]).buffer(e["half"] + 5) for e in streets["edges"] if e["cls"] != "service" and not e["up"]])
 shapely.prepare(avenues)
-cells = shapely.box(*(g.ravel() for g in np.meshgrid(np.arange(-800, 2300, 100), np.arange(-1700, 1400, 100))), *(g.ravel() for g in np.meshgrid(np.arange(-700, 2400, 100), np.arange(-1600, 1500, 100))))
+cells = squares(100)
 kerbs = shapely.intersection(shapely.union_all([streets["road"].difference(streets["covered"]), streets["flyover"]]).buffer(SETBACK, join_style="mitre"), cells)
 kerbs = kerbs[~shapely.is_empty(kerbs)]
 kerb_tree = shapely.STRtree(kerbs)

@@ -15,6 +15,17 @@ const pitches = Object.entries(GRAMMAR).map(([k, g]) => `style == ${k} ? ${g.pit
  */
 export const FACADE = /* glsl */ `
 ${defines}
+// Some graphics cards interpolate a value that is the same at every corner to a hair more or less in every pixel. The
+// hashes below turn that hair into static, so seeds and sign numbers are put back to the whole numbers they are.
+float whole(float v) { return floor(v + 0.5); }
+// How long ago a building was painted: 0 has weathered for years, 1 is this season's coat. Most of Pettah has weathered;
+// the villas and offices from Kollupitiya south are better kept, those of Cinnamon Gardens best of all.
+float upkeep(float seed) {
+  float south = smoothstep(1100.0, 1700.0, vWorld.z), gardens = south * smoothstep(1000.0, 1400.0, vWorld.x);
+  return smoothstep(0.0, 0.35, hash12(vec2(seed, 11.0)) - mix(mix(0.62, 0.38, south), 0.12, gardens));
+}
+// The plaster is scanned from an old wall. Fresh paint hides its stains and keeps a little of its unevenness.
+vec3 coat(vec3 scan, float kept) { return mix(scan, vec3(0.78) + 0.25 * (scan - 0.5), 0.85 * kept); }
 struct Opening { float hw; float y0; float y1; float depth; float spring; }; // spring < 0: square head
 float within(Opening o, vec2 q) {
   float d = min(o.hw - abs(q.x), min(q.y - o.y0, o.y1 - q.y));
@@ -74,7 +85,7 @@ void grime(float u, float y, float top, float seed, float amount) {
 void facade(int style, bool street) {
   vec3 N = normalize(vNormalW), T = vec3(-N.z, 0.0, N.x), V = normalize(vWorld - cameraPosition);
   vec3 ray = vec3(dot(V, T), V.y, max(-dot(V, N), 0.02)), sun = vec3(dot(SUN_DIR, T), SUN_DIR.y, dot(SUN_DIR, N));
-  float u = vWall.x, len = vWall.y, y = vWorld.y, top = vWall.z, seed = vWall.w;
+  float u = vWall.x, len = vWall.y, y = vWorld.y, top = vWall.z, seed = whole(vWall.w);
   float G = vTrait.x * 0.001, F = vTrait.y * 0.001;
   vec2 g = max(fwidth(vec2(u, y)), vec2(1e-4));
   float px = max(g.x, g.y);
@@ -90,9 +101,10 @@ void facade(int style, bool street) {
   vec2 wuv = vec2(u + seed * 0.7, y);
   float layer = style == S_SHED ? L_SHEET : style == S_RIBBON || style == S_BALCONY ? L_CONCRETE : L_PLASTER;
   Tex skin = tex(layer, wuv / (style == S_SHED ? 2.0 : 4.0));
-  gAlbedo = vTint * skin.c * 1.12 * skin.ao;
+  float kept = style == S_SHED ? 0.0 : upkeep(seed);
+  gAlbedo = vTint * coat(skin.c, kept) * 1.12 * mix(skin.ao, 1.0, 0.7 * kept);
   gRough = skin.r;
-  gNormal = normalize(N + (T * skin.n.x + vec3(0.0, skin.n.y, 0.0)) * 0.6);
+  gNormal = normalize(N + (T * skin.n.x + vec3(0.0, skin.n.y, 0.0)) * mix(0.6, 0.2, kept));
   if (style == S_SHED && y < 1.1) gAlbedo = vec3(0.42, 0.40, 0.36);
 
   Opening o = Opening(0.75, 0.9, 2.25, 0.2, -1.0);
@@ -114,6 +126,7 @@ void facade(int style, bool street) {
   float cover = open ? smoothstep(-0.5 * px, 0.5 * px, within(o, q)) : 0.0;
   float share = open ? clamp(2.0 * o.hw * (o.y1 - o.y0) / (w * H), 0.0, 1.0) : 0.0;
   float dirt = style == S_SHOP ? 1.0 : style == S_PLASTER ? 0.8 : style == S_COLONIAL || style == S_SHED ? 0.55 : style == S_RIBBON ? 0.45 : 0.25;
+  dirt *= 1.0 - 0.75 * kept;
   if (open && kind != 1 && q.y < o.y0 && abs(q.x) < o.hw) gAlbedo *= 1.0 - 0.3 * dirt * exp(-(o.y0 - q.y) * 2.2) * noise(vec2(u * 7.0, seed)); // drips below sills
   grime(u, y, top, seed, dirt);
   if (style == S_SHOP && !ground && w > 2.5 && kind != 5 && open) { // louvred shutters folded back beside the window
@@ -228,7 +241,7 @@ void landmark(int k) {
   int pattern = int(e.w + 0.5);
   vec3 N = normalize(vNormalW), T = normalize(vec3(-N.z, 0.0, N.x)), V = normalize(vWorld - cameraPosition);
   vec3 ray = vec3(dot(V, T), V.y, max(-dot(V, N), 0.02)), sun = vec3(dot(SUN_DIR, T), SUN_DIR.y, dot(SUN_DIR, N));
-  float u = vWall.x, len = vWall.y, y = vWorld.y, seed = vWall.w, G = vTrait.x * 0.001, F = vTrait.y * 0.001;
+  float u = vWall.x, len = vWall.y, y = vWorld.y, seed = whole(vWall.w), G = vTrait.x * 0.001, F = vTrait.y * 0.001;
   float bays = max(1.0, floor(len / a.w + 0.5)), w = len / bays, bay = floor(u / w), level = floor((y - G) / F);
   bool ground = y < G && G > F + 0.4;
   float H = ground ? G : F, fy = ground ? y : y - G - level * F;
@@ -360,7 +373,7 @@ void skin(int code) {
   bool flat_ = abs(N.y) > 0.6;
   vec3 T = flat_ ? vec3(1.0, 0.0, 0.0) : normalize(vec3(-N.z, 0.0, N.x)), B = flat_ ? vec3(0.0, 0.0, 1.0) : cross(N, T) * sign(cross(N, T).y + 1e-4);
   vec2 uv = flat_ ? vWorld.xz : vec2(dot(vWorld, T), vWorld.y), at = vWall.xy;
-  float seed = vWall.w, px = max(fwidth(at.x), fwidth(at.y));
+  float seed = whole(vWall.w), px = max(fwidth(at.x), fwidth(at.y));
   Tex t;
   if (code == K_TILE || code == K_SHEET) {
     t = tex(code == K_TILE ? L_TILE : L_SHEET, at / 2.0);
@@ -373,14 +386,14 @@ void skin(int code) {
     return;
   }
   if (code == K_SIGN) {
-    float n = vTrait.x;
+    float n = whole(vTrait.x);
     vec2 s = clamp(at / 10.0, 0.004, 0.996);
     gAlbedo = texture2D(tSigns, (vec2(mod(n, 4.0), ${(SIGNS.down - 1).toFixed(1)} - floor(n / 4.0)) + s) / vec2(4.0, ${SIGNS.down.toFixed(1)})).rgb * 0.92;
     gRough = 0.42; gSpec = 0.5; gNormal = N; gGlow = gAlbedo * (0.05 + night * 1.3);
     return;
   }
   if (code == K_LETTERS) { // white on black in the atlas; what is black there is not part of the sign
-    float n = vTrait.x, ink = texture2D(tSigns, (vec2(mod(n, 4.0), ${(SIGNS.down - 1).toFixed(1)} - floor(n / 4.0)) + clamp(at / 10.0, 0.004, 0.996)) / vec2(4.0, ${SIGNS.down.toFixed(1)})).r;
+    float n = whole(vTrait.x), ink = texture2D(tSigns, (vec2(mod(n, 4.0), ${(SIGNS.down - 1).toFixed(1)} - floor(n / 4.0)) + clamp(at / 10.0, 0.004, 0.996)) / vec2(4.0, ${SIGNS.down.toFixed(1)})).r;
     if (ink < 0.4) discard;
     gAlbedo = vTint; gRough = 0.4; gSpec = 0.5; gNormal = N; gGlow = vTint * (0.04 + night * 1.6);
     return;
@@ -410,10 +423,11 @@ void skin(int code) {
   }
   float layer = code == K_STONE ? L_STONE : code == K_CONCRETE || code == K_SLAB ? L_CONCRETE : L_PLASTER;
   t = tex(layer, code == K_STONE ? at / 3.0 : uv / 4.0);
-  gAlbedo = vTint * t.c * (code == K_STONE ? 1.45 : 1.12);
+  float kept = layer == L_PLASTER ? upkeep(seed) : 0.0;
+  gAlbedo = vTint * coat(t.c, kept) * (code == K_STONE ? 1.45 : 1.12);
   gRough = t.r;
   gNormal = normalize(N + (T * t.n.x + B * t.n.y) * 0.7);
-  if (code == K_BLANK) grime(uv.x, vWorld.y, vWall.z, seed, 0.9);
+  if (code == K_BLANK) grime(uv.x, vWorld.y, vWall.z, seed, 0.9 - 0.65 * kept);
   if (code == K_CONCRETE) gAlbedo *= 0.88 + 0.2 * fbm(uv * 0.6 + seed);
   if (code == K_SLAB) { // ponding stains, tar joints
     float pond = smoothstep(0.46, 0.7, fbm(vWorld.xz * 0.16 + seed));

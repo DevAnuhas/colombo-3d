@@ -2,7 +2,7 @@
 import { catalogue, clock, type Icon } from '../game/Jobs'
 import { distance, type Point } from '../game/Roads'
 import type { Sandbox } from '../game/Sandbox'
-import type { JobId } from '../game/Save'
+import { tongues, type JobId } from '../game/Save'
 import { levels, type Graphics } from '../render/Graphics'
 import { times, type Lighting } from '../render/Lighting'
 import type { CityMap, Paint } from './CityMap'
@@ -176,7 +176,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const pick = (id: string, label: string, list: readonly string[], now: string) => `<div class="row" role="group" aria-label="${label}"><span>${label}</span><span class="choice">${list.map((v) => `<button type="button" data-${id}="${v}" aria-pressed="${v === now}">${v}</button>`).join('')}</span></div>`
     pane.innerHTML = `<div class="scroll"><h3>Settings</h3>
       ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
-      ${pick('time', 'Time of day', times, sky.name)}${pick('level', 'Graphics', levels, graphics.quality)}
+      ${pick('words', 'People speak', tongues, settings.words)}${pick('time', 'Time of day', times, sky.name)}${pick('level', 'Graphics', levels, graphics.quality)}
       <div class="row"><span>Full screen</span><button type="button" data-full>${document.fullscreenElement ? 'Leave' : 'Enter'}</button></div>
       <div class="row"><span>Money, ammunition and records</span><button type="button" data-wipe>Delete</button></div></div>`
     for (const input of pane.querySelectorAll<HTMLInputElement>('[data-set]')) input.oninput = () => {
@@ -188,6 +188,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       save.write()
     }
     const press = (attribute: string, does: (value: string) => void) => { for (const button of pane.querySelectorAll<HTMLButtonElement>(`[data-${attribute}]`)) button.onclick = () => { does(button.getAttribute(`data-${attribute}`)!); for (const b of pane.querySelectorAll(`[data-${attribute}]`)) b.ariaPressed = String(b === button) } }
+    press('words', (v) => { settings.words = v as typeof settings.words; save.write() })
     press('time', (v) => sky.pick(v as (typeof times)[number]))
     press('level', (v) => { settings.quality = v; graphics.pick(v as (typeof levels)[number]); save.write() })
     el('[data-full]').onclick = async (e) => {
@@ -211,7 +212,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       <h3>The police</h3><p>Someone has to see what you did and phone it in. If they do, you get stars. One or two and officers try to arrest you, from three on they shoot. Get out of their sight and the stars flash. Stay hidden until they are gone.</p></div>`
   }
   const about = () => {
-    pane.innerHTML = `<div class="scroll"><h3>Credits</h3><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a>, Google, Microsoft. <a href="./credits.html" target="_blank">Models, sounds and more</a></p><p>Vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6. People are by Quaternius. The typeface is Archivo by Omnibus-Type.</p></div>`
+    pane.innerHTML = `<div class="scroll"><h3>Credits</h3><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a>, Google, Microsoft. <a href="./credits.html" target="_blank">Models, sounds and more</a></p><p>Vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6. People are by Quaternius. The typefaces are Archivo by Omnibus-Type and Noto Sans Sinhala by Google.</p></div>`
   }
   const sum = () => { const { cash, bank } = save.progress; el('.sum').innerHTML = `<span>Bank LKR ${bank.toLocaleString('en-US')}</span><span>Cash LKR ${cash.toLocaleString('en-US')}</span>` }
   const views: Record<Tab, () => void> = { Map: map, Jobs: jobs, Settings: options, Controls: controls, Credits: about }

@@ -1,10 +1,11 @@
 /** What survives closing the tab: money, ammunition, records and settings. */
 export type JobId = 'fares' | 'race' | 'order' | 'bag'
 export interface Progress { cash: number; bank: number; ammo: number; clip: number; done: Partial<Record<JobId, number>>; best: number; tips: string[] }
-export interface Settings { volume: number; muted: boolean; look: number; invert: boolean; radar: boolean; speed: boolean; quality: string }
+export const tongues = ['Sinhala', 'Both', 'English'] as const
+export interface Settings { volume: number; muted: boolean; look: number; invert: boolean; radar: boolean; speed: boolean; quality: string; /** What people speak. */ words: (typeof tongues)[number] }
 
 const fresh = (): Progress => ({ cash: 250, bank: 1500, ammo: 36, clip: 12, done: {}, best: 0, tips: [] })
-const standard = (): Settings => ({ volume: 0.8, muted: false, look: 1, invert: false, radar: true, speed: false, quality: '' })
+const standard = (): Settings => ({ volume: 0.8, muted: false, look: 1, invert: false, radar: true, speed: false, quality: '', words: 'Both' })
 const KEY = 'colombo'
 
 function read(): { progress?: Partial<Progress>; settings?: Partial<Settings> } {

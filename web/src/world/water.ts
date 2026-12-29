@@ -68,7 +68,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
       uniform sampler2D tRipples;
       uniform sampler2D tFields;
       uniform sampler2D tMirror;
-      uniform vec3 uFields;
+      uniform vec4 uFields;
       uniform float uMirror;
       varying vec3 vWorld;
       varying vec4 vMirror;
@@ -82,7 +82,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
         vec3 toEye = cameraPosition - vWorld;
         float dist = length(toEye), lake = step(0.5, vLake);
         vec3 v = toEye / dist;
-        vec2 uv = (p - uFields.xy) * uFields.z;
+        vec2 uv = (p - uFields.xy) * uFields.zw;
         float shore = uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ? 17.5 : texture2D(tFields, uv).b * 25.5 - 8.0;
 
         // Swell, chop and ripples travel at different speeds and headings, so the pattern never repeats.

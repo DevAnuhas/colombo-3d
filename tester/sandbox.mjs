@@ -10,7 +10,7 @@ const args = process.argv.slice(2), url = args[0]?.startsWith('http') ? args.shi
 const out = fileURLToPath(new URL('./out/', import.meta.url)), AT_ONCE = 3
 mkdirSync(out, { recursive: true })
 const troubles = new Map() // what the pages of a scene complained about
-const browser = await chromium.launch({ args: ['--ignore-gpu-blocklist', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] })
+const browser = await chromium.launch({ args: ['--ignore-gpu-blocklist', ...({ darwin: ['--use-angle=metal'], win32: ['--use-angle=d3d11'] }[process.platform] ?? [])] })
 const desktop = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 
 /** A page with the game running. `window.sim.game` is the game itself, which the scenes use to set things up, never to act. */
@@ -141,6 +141,35 @@ const scenes = {
     await t.key('f')
     await t.until('F takes a car, and its driver ends up in the road', () => sim.mode === 'driving' && sim.game.folk.others.some((p) => p.role === 'tuk' || p.role === 'wheel'))
     await t.shot('carjack')
+    await t.done()
+  },
+
+  async talk() {
+    const t = await start('talk'), { ev, page } = t
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    /** Stand in front of a passer-by. */
+    const meet = () => ev(() => {
+      const { game, chase } = sim, { foot, folk } = game
+      window.friend ??= [...folk.walkers].filter((w) => w.mood === 'stroll' && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
+      foot.place(friend.x, friend.z + 1.4, 0)
+      chase.yaw = 0.5
+    })
+    await meet()
+    await t.until('a passer-by can be talked to', () => /to talk/.test(document.querySelector('.prompt').textContent))
+    await t.key('e')
+    await t.until('the player greets them in Sinhala', () => /[\u0d80-\u0dff]/.test(document.querySelector('.speech [lang=si]')?.textContent ?? ''))
+    await t.until('they stop and answer', () => friend.mood === 'chat' && sim.game.talk.now.some((s) => s.who === friend))
+    await page.evaluate(() => document.fonts.ready)
+    assert.ok(await ev(() => [...document.fonts].some((f) => /Sinhala/.test(f.family) && f.status === 'loaded')), 'the Sinhala typeface is there')
+    await t.wait(250)
+    const box = await page.locator('.speech > div').last().boundingBox()
+    assert.equal(await page.locator('.speech > div').count(), await ev(() => sim.game.talk.now.filter((s) => s.who !== sim.game.foot).length), 'the question makes way for the answer')
+    assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280, 'the bubble is on the screen')
+    await t.shot('talk')
+    await t.until('and go on their way', () => friend.mood === 'stroll')
+    await ev(() => { sim.game.save.settings.words = 'Sinhala'; sim.game.talk.now.length = 0; sim.game.folk.set(friend, 'call', 3.6) })
+    await t.until('who phones the police is heard', () => sim.speech.length > 0 && document.querySelector('.speech [lang=si]') && !document.querySelector('.speech [lang=en]'))
     await t.done()
   },
 

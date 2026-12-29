@@ -106,6 +106,33 @@
     "at": "w262528224",
     "parts": { "block": "w262528224" }
   },
+  "independence_hall": {
+    "note": "The model adds the plinth, and the Senanayake statue at its mapped place.",
+    "at": "w1078848223",
+    "parts": { "hall": "w1078848223" }
+  },
+  "nelum_pokuna": {
+    "at": "w232724407",
+    "parts": { "theatre": "w232724407" }
+  },
+  "national_museum": {
+    "note": "The model keeps the mapped outline and its two courts, with the porch taken off the front.",
+    "at": "r20242910",
+    "replaces": ["r20242910"]
+  },
+  "planetarium": {
+    "at": "w381878144",
+    "parts": { "dome": "w381878144" }
+  },
+  "arcade_square": {
+    "note": "Which wing carries the clock tower is not mapped; it stands on the middle one.",
+    "at": "w327526261",
+    "parts": { "arcade": "w327526261" }
+  },
+  "st_michaels": {
+    "at": "w682185302",
+    "parts": { "church": "w682185302" }
+  },
   "blocks": {
     "note": "Towers that are one footprint and one facade: web/src/world/landmarks/towers.ts describes each by its name here.",
     "at": "w810403556",

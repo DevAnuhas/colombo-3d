@@ -25,7 +25,7 @@ const ground = read('ground')
 const outskirts = read('outskirts')
 const fields = readFileSync(`${root}data/work/fields.bin`), rise = readFileSync(`${root}data/work/rise.bin`)
 
-const TILE = 250, GRID_X0 = -780, GRID_Z0 = -1665, GRID_N = 12
+const TILE = 250, GRID_X0 = -780, GRID_Z0 = -1665, GRID_NX = 14, GRID_NZ = 22 // as in common.py
 const MAGIC = 0x32544c43 // "CLT2"
 const Q = 0.02 // 2 cm steps, +-655 m reach
 const WATER_Y = -1, BED_Y = -2.5, KERB = 0.12, SOFFIT_Y = -0.55
@@ -191,14 +191,14 @@ const hash = createHash('sha256')
 let triangleCount = 0
 
 const cells = new Map()
-const cx = GRID_X0 + (GRID_N * TILE) / 2, cz = GRID_Z0 + (GRID_N * TILE) / 2
+const cx = GRID_X0 + (GRID_NX * TILE) / 2, cz = GRID_Z0 + (GRID_NZ * TILE) / 2
 const skyline = []
 let tall = 0, solidCount = 0
 for (const b of buildings) {
   if (!b.solids.length) continue
   solidCount += b.solids.length
-  const clamp = (v) => Math.min(GRID_N - 1, Math.max(0, Math.floor(v)))
-  const key = `${clamp((b.x - GRID_X0) / TILE)}_${clamp((b.z - GRID_Z0) / TILE)}`
+  const clamp = (v, n) => Math.min(n - 1, Math.max(0, Math.floor(v)))
+  const key = `${clamp((b.x - GRID_X0) / TILE, GRID_NX)}_${clamp((b.z - GRID_Z0) / TILE, GRID_NZ)}`
   if (!cells.has(key)) cells.set(key, [])
   const far = b.style > 0 && Math.max(...b.solids.map((s) => s.top)) >= TALL
   tall += far
@@ -234,7 +234,7 @@ for (const [surface, drop] of [[outskirts.far, 0], [ground.under, 2]])
       if (kind in WATER) water.cap(rings, WATER_Y - drop, WATER[kind])
       else land.cap(rings, -drop, GROUND.land)
     }
-const baseBytes = pack('base.bin', cx, cz, { solids: { list: skyline, q: 0.05 }, meshes: { ground: land, water } })
+const baseBytes = pack('base.bin', cx, cz, { solids: { list: skyline, q: 0.1 }, meshes: { ground: land, water } })
 
 // The city beyond the grid: always resident, in chunks so what is behind the camera can be skipped.
 const flat = (list) => list.flatMap((b) => b.solids.map((s) => ({ b, s })))
@@ -253,7 +253,7 @@ hash.update(scene)
 const bytes = tiles.reduce((s, t) => s + t.bytes, baseBytes + ringBytes + scene.length)
 const manifest = {
   version: 2, rev: hash.digest('hex').slice(0, 10),
-  origin: { lat: 6.927, lng: 79.845 }, tileSize: TILE, samples: ground.samples, grid: { x0: GRID_X0, z0: GRID_Z0, n: GRID_N },
+  origin: { lat: 6.927, lng: 79.845 }, tileSize: TILE, samples: ground.samples, grid: { x0: GRID_X0, z0: GRID_Z0, nx: GRID_NX, nz: GRID_NZ },
   spawn: ground.spawn, heroes, base: { file: 'base.bin', bytes: baseBytes, buildings: tall }, scene: { file: 'scene.bin', bytes: scene.length }, ring,
   stats: { merged: stats.merged, sources: stats.sources, heights: stats.heights, solids: solidCount, bytes },
   tiles,

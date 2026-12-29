@@ -163,7 +163,7 @@ if (only !== 'traffic') {
   buildLights(new Scene(), scene, collision, null)
 }
 const rise = (x, z, near) => fields.rise(x, z, near)
-const { x0, z0, n } = manifest.grid, span = n * manifest.tileSize, bounds = { x0: x0 + 6, z0: z0 + 6, x1: x0 + span - 6, z1: z0 + span - 6 }
+const { grid: { x0, z0, nx, nz }, tileSize } = manifest, bounds = { x0: x0 + 6, z0: z0 + 6, x1: x0 + nx * tileSize - 6, z1: z0 + nz * tileSize - 6 }
 
 // --- Driving into things ---------------------------------------------------------------------------------------------
 

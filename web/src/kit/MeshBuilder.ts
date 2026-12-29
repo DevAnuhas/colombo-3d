@@ -15,9 +15,9 @@ export function frame(ax: number, az: number, bx: number, bz: number): Frame {
 const FIELD_STEP = 2, RISE_UNIT = 1 / 200 // metres between samples and per step, as in the pipeline
 const AFLOAT = -0.9 // metres; whatever is lower stands on the lake bed and stays there
 
-/** Metres a raster of `n` by `n` samples lifts the point u, v, which counts samples. */
-export function riseAt(rise: Uint8Array, n: number, u: number, v: number) {
-  const i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(n - 2, Math.max(0, Math.floor(v))), f = u - i, g = v - j, at = j * n + i
+/** Metres a raster of `n` samples across and `rows` down lifts the point u, v, which counts samples. */
+export function riseAt(rise: Uint8Array, n: number, u: number, v: number, rows = n) {
+  const i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(rows - 2, Math.max(0, Math.floor(v))), f = u - i, g = v - j, at = j * n + i
   return ((rise[at] * (1 - f) + rise[at + 1] * f) * (1 - g) + (rise[at + n] * (1 - f) + rise[at + n + 1] * f) * g) * RISE_UNIT
 }
 

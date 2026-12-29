@@ -3,6 +3,7 @@ import { altair, cinnamonLakeside, cinnamonLife, cityCentre, grandHyatt, twinPea
 import { sambodhi, supremeCourt, townHall } from './civic'
 import { bankOfCeylon, cargills, clockTower, fortStation, grandOriental, oldParliament, worldTradeCentre } from './fort'
 import { galleFaceHotel, itcRatnadipa, oneGalleFace, tajSamudra } from './galleFace'
+import { arcadeSquare, independenceHall, nationalMuseum, nelumPokuna, planetarium, stMichaels } from './gardens'
 import { lotusTower } from './lotusTower'
 import type { Hero } from '../../tiles/format'
 import { middle, placeOf, type Landmark, type P2, type Site } from './site'
@@ -13,6 +14,7 @@ const LANDMARKS: Record<string, Landmark> = {
   altair, city_centre: cityCentre, cinnamon_life: cinnamonLife, twin_peaks: twinPeaks, grand_hyatt: grandHyatt, cinnamon_lakeside: cinnamonLakeside,
   wtc: worldTradeCentre, bank_of_ceylon: bankOfCeylon, parliament: oldParliament, clock_tower: clockTower, cargills, grand_oriental: grandOriental, station: fortStation,
   town_hall: townHall, supreme_court: supremeCourt, sambodhi,
+  independence_hall: independenceHall, nelum_pokuna: nelumPokuna, national_museum: nationalMuseum, planetarium, arcade_square: arcadeSquare, st_michaels: stMichaels,
 }
 
 /** Everything to build, with the point it stands on. */

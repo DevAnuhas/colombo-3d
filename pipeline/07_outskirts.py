@@ -12,7 +12,7 @@ import numpy as np
 import shapely
 from shapely.geometry import box, shape
 
-from common import DATA, EXTENT, FLOOR_M, GRID_X0, GRID_Z0, TILE, GRID_N, WORK, load, num, polygons, road_width, to_local, unit
+from common import DATA, EXTENT, FLOOR_M, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, TILE, WORK, load, num, polygons, road_width, to_local, unit
 from paint import FLAT, SHEET_ROOF, SHEETED, SLAB_ROOF, STYLE, TILE_ROOF, TILED, WALL, pick, rgb, ring
 
 RING = 1500.0  # metres around the grid that get streets and houses
@@ -95,10 +95,10 @@ def building(fid, geom, area, height, tags, centre):
 
 
 chunks = []
-for i in range(-1, 3):
-    for k in range(-1, 3):
+for i in range(-1, math.ceil(GRID_NX * TILE / RING) + 1):
+    for k in range(-1, math.ceil(GRID_NZ * TILE / RING) + 1):
         x, z = GRID_X0 + i * RING, GRID_Z0 + k * RING
-        if EXTENT.contains(shapely.Point(x + 1, z + 1)):
+        if EXTENT.contains(box(x, z, x + RING, z + RING)):
             continue
         cell = box(x - 1, z - 1, x + RING + 1, z + RING + 1)
         surface = {n: rings(g.intersection(cell)) for n, g in (("land", land), ("road", road), ("rail", rail), ("grass", grass), ("sand", sand))}

@@ -37,7 +37,11 @@ const NAMES: [string, string?][] = [
   ['NEW LANKA TEXTILES', 'නිව් ලංකා  ·  நியூ லங்கா'], ['SRI MURUGAN STORES', 'ஸ்ரீ முருகன்'], ['CITY HARDWARE', 'සිටි හාඩ්වෙයාර්'], ['ROYAL TEA CENTRE', 'තේ  ·  தேநீர்'], ['ISLAND ELECTRICALS'],
   ['SARAS SAREES', 'சாரீஸ்'], ['PEARL JEWELLERS', 'රන් ආභරණ  ·  தங்க நகைகள்'], ['OCEAN PHARMACY', 'ඔසුසල  ·  மருந்தகம்'], ['COLOMBO SPICE CO.', 'කුළුබඩු'], ['SUNRISE HOTEL', 'හෝටලය'], ['KOTTU HOUSE', 'කොත්තු  ·  கொத்து'],
   ['LUCKY MOBILE', 'ලකී'], ['NATIONAL BOOKS', 'පොත්  ·  புத்தகங்கள்'], ['A.R. TRADERS', 'வர்த்தகர்'], ['GOLDEN BAKERY', 'බේකරි  ·  பேக்கரி'], ['VISION OPTICIANS'], ['METRO TAILORS', 'தையல்'], ['PALM JUICE BAR', 'බීම'],
-  ['LAKSHMI IMPORTS', 'லக்ஷ்மி'], ['STAR WATCH WORKS'], ['HARBOUR AGENCIES'], ['ASIAN LUGGAGE', 'බෑග්'], ['PETTAH PLASTICS', 'ප්ලාස්ටික්'], ['CEYLON GEMS', 'මැණික්  ·  இரத்தினங்கள்'],
+  ['LAKSHMI IMPORTS', 'லக்ஷ்மி'], ['STAR WATCH WORKS'], ['HARBOUR AGENCIES'], ['ASIAN LUGGAGE', 'බෑග්'], ['LANKA PLASTICS', 'ප්ලාස්ටික්'], ['CEYLON GEMS', 'මැණික්  ·  இரத்தினங்கள்'],
+  ['SUWASETHA PHARMACY', 'සුවසෙත ඔසුසල'], ['NELUM FLORA', 'නෙළුම් මල් හල'], ['SAMAN STORES', 'සමන් ස්ටෝර්ස්'], ['RASA BOJUN', 'රස බොජුන්'], ['SIPSALA BOOKS', 'සිප්සල පොත්හල'], ['ARALIYA SALON', 'අරලිය සැලෝන්'],
+  ['NIMALI TEXTILES', 'නිමාලි රෙදි පිළි'], ['SENEHASA BAKERS', 'සෙනෙහස බේකරි'], ['CITY OPTICALS', 'ඇස් කණ්ණාඩි'], ['LOTUS TRAVELS', 'ලෝටස් සංචාරක'], ['KANDY JEWELLERS', 'රන් භාණ්ඩ'], ['AYUR HERBALS', 'ආයුර්වේද ඖෂධ'],
+  ['SRI KAMALA CAFE', 'ஸ்ரீ கமலா'], ['NILA PHOTO STUDIO', 'நிலா  ·  ඡායාරූප'], ['QUICK PRINT', 'මුද්‍රණ'], ['MALLI CYCLES', 'බයිසිකල්'], ['SITHUMINA GIFTS', 'තෑගි බඩු'], ['SAMPATHA GROCERY', 'සිල්ලර බඩු'],
+  ['TEA & SHORT EATS', 'තේ  ·  කෑම'], ['WASANA LOTTERIES', 'වාසනා ලොතරැයි'], ['CEYLON CRAFTS', 'අත්කම්'], ['OCEAN AQUARIUM', 'විසිතුරු මාළු'], ['STUDENT STATIONERS', 'ලිපි ද්‍රව්‍ය'], ['MARINE HARDWARE', 'හාඩ්වෙයාර්'],
 ]
 /** What the food stalls on Galle Face sell. */
 const SNACKS: [string, string?][] = [

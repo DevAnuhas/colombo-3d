@@ -149,7 +149,7 @@ export class Police {
     // Of the best few, the one with the shortest way to go. Close by can still be the far side of the lake.
     let best: { x: number; z: number; heading: number } | null = null, shortest = Infinity, tried = 0
     for (const { at, line } of spots) {
-      if (tried === 4) break
+      if (tried >= 4 && (shortest < 350 || tried === 12)) break // look further only while every way there is a long one
       const way = roads.route(at, player, true), next = way.find((p) => distance(p, at) > 12) ?? player
       const heading = Math.cos(angle(line.heading, bearing(at, next))) > 0 ? line.heading : line.heading + Math.PI, start = along(at, heading, 0, -Math.min(1.8, line.half * 0.4))
       if (seen(start) || collision.circle(start.x, start.z, 1.3) || [...motors.list, ...motors.others].some((o) => distance(o, start) < 9)) continue

@@ -5,6 +5,7 @@ import type { Person } from './Folk'
 import type { Kind } from './Handling'
 import type { Motor } from './Motors'
 import { along, bearing, circuit, distance, type Point } from './Roads'
+import { rides, type Line } from './lines'
 import type { Sandbox } from './Sandbox'
 import type { JobId } from './Save'
 
@@ -17,14 +18,18 @@ export const catalogue: Record<JobId, { title: string; brief: string; pay: strin
   order: { title: 'Cars to order', brief: 'A garage in Slave Island wants a certain car. Steal it, lose the police and bring it back in one piece.', pay: 'Up to LKR 5,000', near: { x: 560, z: 420 } },
   bag: { title: 'The Pettah pickup', brief: 'Somebody left a bag of cash in Pettah. The police are watching it.', pay: 'LKR 8,000', near: { x: 700, z: -1120 } },
 }
-const stops: [name: string, x: number, z: number][] = [
-  ['Fort Station', 562, -781], ['the Red Mosque', 759, -1274], ['the Lotus Tower', 1471, 58], ['Beira Lake', 1124, 1102], ['Galle Face Green', 75, 426], ['the World Trade Center', -110, -640],
-  ['Union Place', 1380, 840], ['Slave Island', 610, 520], ['Kollupitiya', 470, 1250], ['Pettah Market', 980, -1080], ['Maradana', 1900, 150], ['Hulftsdorp courts', 1650, -1050],
+/** With what a passenger calls it: “to Fort Station”. */
+const stops: [name: string, x: number, z: number, to: string][] = [
+  ['Fort Station', 562, -781, 'කොටුව ස්ටේෂන් එකට'], ['the Red Mosque', 759, -1274, 'රතු පල්ලියට'], ['the Lotus Tower', 1471, 58, 'නෙළුම් කුළුණට'], ['Beira Lake', 1124, 1102, 'බේරේ වැව ළඟට'], ['Galle Face Green', 75, 426, 'ගෝල්ෆේස් එකට'], ['the World Trade Center', -110, -640, 'වර්ල්ඩ් ට්‍රේඩ් සෙන්ටර් එකට'],
+  ['Union Place', 1380, 840, 'යූනියන් ප්ලේස් එකට'], ['Slave Island', 610, 520, 'කොම්පඤ්ඤවීදියට'], ['Kollupitiya', 470, 1250, 'කොල්ලුපිටියට'], ['Pettah Market', 980, -1080, 'පිටකොටුවට'], ['Maradana', 1900, 150, 'මරදානට'], ['Hulftsdorp courts', 1650, -1050, 'අලුත්කඩේ උසාවියට'],
+  ['Kollupitiya Station', 380, 1767, 'කොල්ලුපිටිය ස්ටේෂන් එකට'], ['Town Hall', 2060, 1190, 'ටවුන් හෝල් එකට'], ['Viharamahadevi Park', 1880, 1500, 'විහාරමහාදේවී පාර්ක් එකට'], ['Nelum Pokuna', 2050, 1852, 'නෙළුම් පොකුණට'],
+  ['Independence Square', 2481, 2583, 'නිදහස් චතුරශ්‍රයට'], ['the university', 1735, 3084, 'කැම්පස් එකට'], ['Majestic City', 1060, 3699, 'මැජෙස්ටික් සිටි එකට'], ['Bambalapitiya Station', 900, 3700, 'බම්බලපිටිය ස්ටේෂන් එකට'],
 ]
 const orders: [kind: Kind, color: string, what: string][] = [
   ['sedan', '#7a1622', 'dark red sedan'], ['hatch', '#f0b51d', 'yellow hatchback'], ['van', '#2a63a8', 'blue van'], ['sedan', '#101418', 'black sedan'], ['hatch', '#1f7a53', 'green hatchback'],
 ]
 const MEDALS = [['Gold', 95, 4000], ['Silver', 125, 2500], ['Bronze', 170, 1200]] as const
+const ABOARD = 2.25 // metres up: over the roof of a tuk-tuk
 const TEAL = '#3fe0c0', GOLD = '#ffc23d', PINK = '#ff5fa2'
 
 export class Jobs {
@@ -51,6 +56,7 @@ export class Jobs {
   private par = 0
   private mood = 1
   private astray = 0
+  private hailed = false
   private spots: Point[] = []
   constructor(private readonly game: Sandbox) {
     this.starts = (Object.keys(catalogue) as JobId[]).map((id) => ({ id, ...game.roads.kerb(catalogue[id].near, 2) }))
@@ -125,7 +131,7 @@ export class Jobs {
     const { roads, collision } = this.game
     for (let i = 0; i < 400; i++) {
       const line = roads.segments[Math.floor(Math.random() * roads.segments.length)], d = distance(line.a, from)
-      if (line.length < 24 || line.half < 2.8 || d < near || d > far || line.a.z > 1250) continue
+      if (line.length < 24 || line.half < 2.8 || d < near || d > far) continue
       const at = along(line.a, line.heading, line.length / 2, -(line.half - inset))
       if (!collision.circle(at.x, at.z, 1.1)) return { ...at, heading: line.heading }
     }
@@ -168,7 +174,7 @@ export class Jobs {
   bumped(blow: number) {
     if (this.aboard === null || blow < 1.6) return
     this.mood = Math.max(0, this.mood - 0.04 * blow)
-    if (blow > 3) this.game.feed.say(['“Ayyo! Slowly, slowly!”', '“Are you trying to kill us?”', '“I should have taken the bus.”'][Math.floor(Math.random() * 3)], 2.6)
+    if (blow > 3 && this.game.ride) this.game.talk.say(this.game.ride, 'jolt', ABOARD, true)
   }
 
   /** One second must not pass without `ok`, or the job is off. */
@@ -197,10 +203,11 @@ export class Jobs {
   private seek() {
     const { game } = this, { player, roads, folk } = game
     this.step = 'seek'
+    this.hailed = false
     this.target = undefined
     for (let i = 0; i < 160; i++) {
       const line = roads.segments[Math.floor(Math.random() * roads.segments.length)], far = distance(line.a, player)
-      if (far < 60 || far > 240 + i || line.a.z > 1250 || line.half < 2.4) continue
+      if (far < 60 || far > 240 + i || line.half < 2.4) continue
       const stop = roads.kerb(along(line.a, line.heading, line.length / 2)), at = folk.waitingSpot(stop, stop.heading)
       if (at === stop) continue
       this.person = folk.add({ ...at, heading: bearing(at, stop) }, 'street', 'stand')
@@ -227,6 +234,10 @@ export class Jobs {
     const far = distance(tuk, target)
     if (this.step === 'seek' && person) {
       feed.objective = far < 14 ? 'Stop next to your passenger' : 'Pick up your passenger'
+      if (far < 22 && !this.hailed) {
+        this.hailed = true
+        game.talk.say(person, 'hail', game.talk.lift(person), true)
+      }
       if (person.mood !== 'stand' && person.mood !== 'go') { // scared off or run over
         this.person = undefined
         feed.say('You lost your passenger')
@@ -244,7 +255,7 @@ export class Jobs {
       this.person = undefined
       this.aboard = person.as
       game.sound.play('step', 1.4) // a tuk-tuk has no doors
-      const choices = stops.map(([name, x, z]) => ({ name, ...game.roads.kerb({ x, z }) })).filter((s) => distance(s, tuk) > 320 && distance(s, tuk) < 1500)
+      const choices = stops.map(([name, x, z, to]) => ({ name, to, ...game.roads.kerb({ x, z }) })).filter((s) => distance(s, tuk) > 320 && distance(s, tuk) < 1500)
       const goal = choices[Math.floor(Math.random() * choices.length)], path = game.roads.route(tuk, goal)
       let long = 0
       for (let i = 1; i < path.length; i++) long += distance(path[i - 1], path[i])
@@ -254,14 +265,15 @@ export class Jobs {
       this.par = this.time = long / 8.5 + 12
       this.mood = 1
       this.step = 'ride'
-      feed.say(`“${['Take me to', 'Can you go to', 'I am late for'][this.count % 3]} ${goal.name}${this.count % 3 ? '?' : ', please.'}”`, 3.5)
+      const [si, en] = rides[this.count % rides.length], ask: Line = [si.replace('$', goal.to), en.replace('$', goal.name)]
+      game.talk.say(tuk, ask, ABOARD, true)
       return
     }
     this.time -= dt
     this.gauges.push({ label: 'Tip', share: this.tip })
     feed.objective = far < 16 ? 'Stop to let them out' : `Drive to ${this.place}`
     if (police.stars && tuk.pace < 3) {
-      this.letOut(tuk, true)
+      game.talk.say(this.letOut(tuk, true), 'bail', undefined, true)
       feed.say('Your passenger wants nothing to do with the police', 4)
       this.step = 'pause'
       this.time = 6
@@ -269,7 +281,7 @@ export class Jobs {
     }
     if (far > 11 || tuk.pace > 0.9) return
     const tip = Math.round((this.fare * 0.6 * this.tip) / 10) * 10
-    this.letOut(tuk, false)
+    game.talk.say(this.letOut(tuk, false), this.tip > 0.25 ? 'thanks' : 'late', undefined, true)
     game.earn(this.fare + tip)
     this.count++
     const { done } = game.save.progress
@@ -288,6 +300,7 @@ export class Jobs {
     this.aboard = null
     this.target = undefined
     this.game.sound.play('step', 1.4) // a tuk-tuk has no doors
+    return who
   }
 
   // --- The race ----------------------------------------------------------------------------------------------------

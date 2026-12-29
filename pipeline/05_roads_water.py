@@ -13,7 +13,7 @@ from shapely.geometry import LineString, MultiLineString, box
 
 import bridges
 import markings
-from common import EXTENT, GRID_N, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, height_at, load, polygons, save
+from common import EXTENT, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, height_at, load, polygons, save
 
 GREEN = {"grass", "park", "garden", "pitch", "playground", "recreation_ground", "meadow", "flowerbed", "scrub",
          "grassland", "wood", "forest", "greenfield", "golf_course"}
@@ -128,7 +128,7 @@ def lines_in(geom, cell, area):
 # surfaces and lines are cut fine enough to follow wherever it is not zero.
 STEP = 2.0
 SAMPLES = int(TILE / STEP) + 1
-axis_x, axis_z = (np.arange(GRID_N * (SAMPLES - 1) + 1) * STEP + o for o in (GRID_X0, GRID_Z0))
+axis_x, axis_z = (np.arange(n * (SAMPLES - 1) + 1) * STEP + o for n, o in ((GRID_NX, GRID_X0), (GRID_NZ, GRID_Z0)))
 gx, gz = np.meshgrid(axis_x, axis_z)  # rows run south
 rise = np.zeros(gx.shape)
 for d in decks:
@@ -138,8 +138,8 @@ for d in decks:
         rise[i, j] = np.maximum(rise[i, j], d.lift(np.column_stack([gx[i, j].ravel(), gz[i, j].ravel()])).reshape(gx[i, j].shape))
 rise = np.round(rise * RISE_UNITS).astype(np.uint8)
 CUT = 2.5  # divides the tile, so neighbours are cut alike
-lattice = np.arange(GRID_N * int(TILE / CUT) + 1) * CUT
-raised = height_at(rise, *(g.ravel() for g in np.meshgrid(lattice + GRID_X0, lattice + GRID_Z0))).reshape(len(lattice), -1) > 0
+lattice_x, lattice_z = (np.arange(n * int(TILE / CUT) + 1) * CUT + o for n, o in ((GRID_NX, GRID_X0), (GRID_NZ, GRID_Z0)))
+raised = height_at(rise, *(g.ravel() for g in np.meshgrid(lattice_x, lattice_z))).reshape(len(lattice_z), -1) > 0
 rows, columns = np.nonzero(raised[:-1, :-1] | raised[1:, :-1] | raised[:-1, 1:] | raised[1:, 1:])
 patches = shapely.box(GRID_X0 + columns * CUT, GRID_Z0 + rows * CUT, GRID_X0 + (columns + 1) * CUT, GRID_Z0 + (rows + 1) * CUT)
 patch_tree, slopes = shapely.STRtree(patches), union(patches)
@@ -197,8 +197,8 @@ in_tile = {}
 for m in painted:  # a mark belongs to the tile its middle is in
     x, z = np.mean(m[1::2]), np.mean(m[2::2])
     in_tile.setdefault((int((x - GRID_X0) // TILE), int((z - GRID_Z0) // TILE)), []).append(m)
-for tx in range(GRID_N):
-    for tz in range(GRID_N):
+for tx in range(GRID_NX):
+    for tz in range(GRID_NZ):
         x, z = GRID_X0 + tx * TILE, GRID_Z0 + tz * TILE
         cell = box(x, z, x + TILE, z + TILE)
         i, j = tz * (SAMPLES - 1), tx * (SAMPLES - 1)

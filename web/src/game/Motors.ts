@@ -131,7 +131,6 @@ export class Motors {
       const controls = m === mine ? input : m.pilot && m.driver ? this.steer(m, m.pilot, dt) : HANDBRAKE
       if (controls === HANDBRAKE && m.pace < 0.02 && Math.abs(m.spin) < 0.02) { m.speed = m.slip = m.spin = 0; m.steer *= 0.9; m.braking = m.sliding = false; continue }
       m.step(dt, m.smokes && controls.throttle ? { ...controls, throttle: controls.throttle * 0.7 } : controls)
-      if (m !== mine || !m.driver) this.roads.constrain(m)
       if (m.impact > 2.5) {
         const at = along(m, m.heading, m.end * (m.spec.span + m.spec.radius))
         m.hurt(4 * (m.impact - 2.5) ** 1.5)

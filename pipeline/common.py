@@ -17,10 +17,11 @@ OVERRIDES = Path(__file__).resolve().parent / "overrides"
 
 LAT0, LNG0 = 6.9270, 79.8450
 TILE = 250.0
-# Not a multiple of 250 from the origin: the bbox is 2984 x 2986 m, so 12 x 12 tiles only cover it
-# when the grid starts at the bbox corner. Later phases extend it with negative or larger indices.
-GRID_X0, GRID_Z0, GRID_N = -780.0, -1665.0, 12
-EXTENT = shapely.box(GRID_X0, GRID_Z0, GRID_X0 + GRID_N * TILE, GRID_Z0 + GRID_N * TILE)
+# Tiles from west to east and from north to south. Fort to Bambalapitiya, and the sea to Independence Square.
+# The corner is where the first map, Fort to Kollupitiya, started: it must stay, or every tile is cut differently.
+# To grow the map raise the numbers, and the two boxes in fetch.sh with them.
+GRID_X0, GRID_Z0, GRID_NX, GRID_NZ = -780.0, -1665.0, 14, 22
+EXTENT = shapely.box(GRID_X0, GRID_Z0, GRID_X0 + GRID_NX * TILE, GRID_Z0 + GRID_NZ * TILE)
 
 FLOOR_M = 3.2
 RISE_UNITS = 200  # steps per metre in the raster of bridge heights
@@ -38,6 +39,13 @@ def to_local(geom):
         return np.column_stack([x, -np.asarray(y)])
 
     return shapely.transform(shapely.force_2d(geom), fn)
+
+
+def squares(size):
+    """The whole map cut into squares, for work that is much quicker piece by piece."""
+    x0, z0, x1, z1 = EXTENT.buffer(20).bounds
+    gx, gz = (g.ravel() for g in np.meshgrid(*(np.arange(np.floor(a / size) * size, b, size) for a, b in ((x0, x1), (z0, z1)))))
+    return shapely.box(gx, gz, gx + size, gz + size)
 
 
 def polygons(geom):
@@ -62,8 +70,9 @@ def unit(key, salt=""):
 
 def height_at(rise, x, z):
     """Metres that bridge decks lift the ground here: the raster from 05_roads_water.py, read the way the app does."""
-    step = GRID_N * TILE / (len(rise) - 1)
-    u, v = (np.clip((np.asarray(a) - o) / step, 0, len(rise) - 1.001) for a, o in ((x, GRID_X0), (z, GRID_Z0)))
+    rows, columns = rise.shape
+    step = GRID_NX * TILE / (columns - 1)
+    u, v = (np.clip((np.asarray(a) - o) / step, 0, n - 1.001) for a, o, n in ((x, GRID_X0, columns), (z, GRID_Z0, rows)))
     i, j = u.astype(int), v.astype(int)
     f, g = u - i, v - j
     return ((rise[j, i] * (1 - f) + rise[j, i + 1] * f) * (1 - g) + (rise[j + 1, i] * (1 - f) + rise[j + 1, i + 1] * f) * g) / RISE_UNITS

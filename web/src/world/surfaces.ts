@@ -2,7 +2,7 @@
  * Materials for the tiles: three's physically based material with its inputs computed in the shader. Tiles carry only
  * shape, paint and a class number; texture comes from the surface library, placed in world metres.
  */
-import { Color, DataTexture, FloatType, LinearFilter, MeshStandardMaterial, NoColorSpace, RGBAFormat, ShaderChunk, Vector3, type IUniform, type Material } from 'three'
+import { Color, DataTexture, FloatType, LinearFilter, MeshStandardMaterial, NoColorSpace, RGBAFormat, ShaderChunk, Vector4, type IUniform, type Material } from 'three'
 import { lookTable } from '../kit/looks'
 import { riseAt } from '../kit/MeshBuilder'
 import { OVERHEAD } from '../ride/Collision'
@@ -18,7 +18,9 @@ const FIELD_STEP = 2 // metres between distance-field samples
 
 /** The distance fields of every loaded tile in one map: for the shaders, and for wheels finding the kerb. */
 export class Fields {
-  readonly size: number
+  /** Samples from west to east, and from north to south. */
+  readonly wide: number
+  readonly deep: number
   readonly data: Uint8Array<ArrayBuffer>
   readonly texture: DataTexture
   private readonly lifted: Uint8Array
@@ -28,26 +30,27 @@ export class Fields {
   decks?: Decks
 
   constructor(private readonly manifest: Manifest) {
-    this.size = (manifest.samples - 1) * manifest.grid.n + 1
-    this.data = new Uint8Array(this.size * this.size * 4)
+    this.wide = (manifest.samples - 1) * manifest.grid.nx + 1
+    this.deep = (manifest.samples - 1) * manifest.grid.nz + 1
+    this.data = new Uint8Array(this.wide * this.deep * 4)
     for (let i = 0; i < this.data.length; i += 4) this.data[i] = this.data[i + 2] = 255 // no wall and no shore nearby
-    this.lifted = new Uint8Array(this.size * this.size)
+    this.lifted = new Uint8Array(this.wide * this.deep)
     this.x0 = manifest.grid.x0
     this.z0 = manifest.grid.z0
-    this.texture = new DataTexture(this.data, this.size, this.size, RGBAFormat)
+    this.texture = new DataTexture(this.data, this.wide, this.deep, RGBAFormat)
     this.texture.colorSpace = NoColorSpace
     this.texture.magFilter = this.texture.minFilter = LinearFilter
     this.texture.needsUpdate = true
   }
 
   /** Offset and scale from world metres to texture coordinates. */
-  get placement() { return new Vector3(this.x0 - FIELD_STEP / 2, this.z0 - FIELD_STEP / 2, 1 / (this.size * FIELD_STEP)) }
+  get placement() { return new Vector4(this.x0 - FIELD_STEP / 2, this.z0 - FIELD_STEP / 2, 1 / (this.wide * FIELD_STEP), 1 / (this.deep * FIELD_STEP)) }
 
   /** Copy a tile in; returns a texture holding just that patch, for a partial upload. */
   write(tx: number, tz: number, fields: Uint8Array<ArrayBuffer>, rise?: Uint8Array<ArrayBuffer>) {
     const n = this.manifest.samples, x = tx * (n - 1), y = tz * (n - 1)
-    for (let row = 0; row < n; row++) this.data.set(fields.subarray(row * n * 4, (row + 1) * n * 4), ((y + row) * this.size + x) * 4)
-    if (rise) for (let row = 0; row < n; row++) this.lifted.set(rise.subarray(row * n, (row + 1) * n), (y + row) * this.size + x)
+    for (let row = 0; row < n; row++) this.data.set(fields.subarray(row * n * 4, (row + 1) * n * 4), ((y + row) * this.wide + x) * 4)
+    if (rise) for (let row = 0; row < n; row++) this.lifted.set(rise.subarray(row * n, (row + 1) * n), (y + row) * this.wide + x)
     const patch = new DataTexture(fields, n, n, RGBAFormat)
     patch.needsUpdate = true
     return { patch, x, y }
@@ -56,15 +59,15 @@ export class Fields {
   /** How far a bridge, or the bank leading up to it, lifts the street here. On a flyover for what was as high as `near`. */
   rise(x: number, z: number, near = 0) {
     const u = (x - this.x0) / FIELD_STEP, v = (z - this.z0) / FIELD_STEP
-    const ground = u < 0 || v < 0 || u > this.size - 1 || v > this.size - 1 ? 0 : riseAt(this.lifted, this.size, u, v)
+    const ground = u < 0 || v < 0 || u > this.wide - 1 || v > this.deep - 1 ? 0 : riseAt(this.lifted, this.wide, u, v, this.deep)
     return Math.max(ground, this.decks?.under(x, z, near) ?? 0)
   }
 
   /** Reject candidate sidewalk spawns inside footprints or the ramp of a flyover, across a shore or in the carriageway. */
   sidewalk(x: number, z: number) {
     const i = Math.round((x - this.x0) / FIELD_STEP), j = Math.round((z - this.z0) / FIELD_STEP)
-    if (i < 0 || j < 0 || i >= this.size || j >= this.size) return false
-    const k = (j * this.size + i) * 4
+    if (i < 0 || j < 0 || i >= this.wide || j >= this.deep) return false
+    const k = (j * this.wide + i) * 4
     return this.data[k] > 10 && (this.data[k + 2] < 80 || this.rise(x, z) > 0.2) && this.height(x, z) > 0.08 && (this.decks?.at(x, z) ?? OVERHEAD) >= OVERHEAD
   }
 
@@ -72,8 +75,8 @@ export class Fields {
   height(x: number, z: number, near = 0) {
     if (this.decks?.under(x, z, near) !== undefined) return 0
     const u = (x - this.x0) / FIELD_STEP, v = (z - this.z0) / FIELD_STEP, i = Math.floor(u), j = Math.floor(v)
-    if (i < 0 || j < 0 || i >= this.size - 1 || j >= this.size - 1) return 0
-    const at = (a: number, b: number) => this.data[(b * this.size + a) * 4 + 1], f = u - i, g = v - j
+    if (i < 0 || j < 0 || i >= this.wide - 1 || j >= this.deep - 1) return 0
+    const at = (a: number, b: number) => this.data[(b * this.wide + a) * 4 + 1], f = u - i, g = v - j
     const road = ((at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g) / 20 - 4
     return 0.12 * Math.min(1, Math.max(0, 0.5 - road * 2))
   }
@@ -117,7 +120,7 @@ uniform sampler2DArray tAlbedo;
 uniform sampler2DArray tNormal;
 uniform sampler2D tFields;
 uniform sampler2D tSigns;
-uniform vec3 uFields;
+uniform vec4 uFields;
 ${LAYER_DEFINES}
 ${NOISE}
 vec3 gAlbedo = vec3(0.5), gNormal = vec3(0.0, 1.0, 0.0), gGlow = vec3(0.0);
@@ -128,11 +131,11 @@ Tex tex(float layer, vec2 uv) {
   return Tex(a.rgb, a.a, vec3(b.xy * 2.0 - 1.0, 0.0), b.z, b.w);
 }
 vec4 fieldsAt(vec2 p) {
-  vec2 uv = (p - uFields.xy) * uFields.z;
+  vec2 uv = (p - uFields.xy) * uFields.zw;
   return uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ? vec4(1.0, 0.0, 0.0, 0.0) : texture2D(tFields, uv);
 }
 /** Metres outside the tile grid; zero or less inside it. */
-float outside(vec2 p) { vec2 half_ = vec2(0.5 / uFields.z), d = abs(p - uFields.xy - half_) - half_; return max(d.x, d.y); }
+float outside(vec2 p) { vec2 half_ = 0.5 / uFields.zw, d = abs(p - uFields.xy - half_) - half_; return max(d.x, d.y); }
 // 1 inside [lo, hi], antialiased over w.
 float band(float v, float lo, float hi, float w) { return smoothstep(lo - w, lo + w, v) * (1.0 - smoothstep(hi - w, hi + w, v)); }
 `

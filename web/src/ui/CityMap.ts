@@ -1,5 +1,4 @@
 /** The city from above, for the minimap and the big map: drawn once in squares that are kept, from the data the streets use. */
-import { coastalRoad } from '../game/Roads'
 import type { SceneData } from '../street/scene'
 import type { Manifest } from '../tiles/format'
 
@@ -31,16 +30,15 @@ export class CityMap {
   private readonly sheets = new Map<string, { canvas: HTMLCanvasElement; houses: number }>()
   /** Everything there is a map of. */
   readonly edge: Box
-  constructor({ roads, map }: SceneData, { grid: { x0, z0, n }, tileSize }: Manifest) {
-    const span = n * tileSize
-    this.edge = [x0, z0, x0 + span, 2735]
-    this.streets = [...roads, coastalRoad].map(([, , , rank, width, ...flat]) => {
+  constructor({ roads, map }: SceneData, { grid: { x0, z0, nx, nz }, tileSize }: Manifest) {
+    this.edge = [x0, z0, x0 + nx * tileSize, z0 + nz * tileSize]
+    this.streets = roads.map(([, , , rank, width, ...flat]) => {
       const pts = flat.map((v) => v / 10)
       return { pts, half: width / 20, rank, box: boxOf(pts, width / 20 + 3) }
     })
     const shapes = (rings: number[][]) => rings.map((pts) => ({ pts, box: boxOf(pts) }))
-    const coast = [x0, z0 + span, 258, z0 + span, 342, 1785, 455, 2200, 604, 2735, x0, 2735], west = [x0 - 4000, z0 - 4000, x0 + 1, z0 - 4000, x0 + 1, 7000, x0 - 4000, 7000]
-    this.areas = { sea: shapes([...map.sea, coast, west]), lake: shapes(map.lake), green: shapes(map.green) }
+    const west = [x0 - 4000, z0 - 4000, x0 + 1, z0 - 4000, x0 + 1, 9000, x0 - 4000, 9000]
+    this.areas = { sea: shapes([...map.sea, west]), lake: shapes(map.lake), green: shapes(map.green) }
   }
 
   /** Walls of a tile that has loaded: closed outlines, one after the other. */

@@ -25,6 +25,7 @@ import { Police } from './Police'
 import { along, angle, bearing, distance, Roads, type Point } from './Roads'
 import { Save } from './Save'
 import { hospital, PRICE, ROUNDS, Spots, station } from './Spots'
+import { Talk } from './Talk'
 
 const FARE = 76 // whoever rides along for money
 const LOOT = 45 // seconds that dropped money lies around
@@ -44,6 +45,7 @@ export class Sandbox {
   readonly foot: Player
   readonly sound = new Sound()
   readonly feed: Feed
+  readonly talk: Talk
   readonly effects: Effects
   /** The vehicle the player drives. */
   ride: Motor | null = null
@@ -86,18 +88,18 @@ export class Sandbox {
   private readonly bounds
 
   constructor(
-    scene: Scene, data: SceneData, manifest: Manifest, private traffic: Traffic, private fields: Fields, readonly collision: Collision, garage: Garage, crowd: Crowd,
+    scene: Scene, data: SceneData, manifest: Manifest, private traffic: Traffic, readonly fields: Fields, readonly collision: Collision, garage: Garage, crowd: Crowd,
     readonly save = new Save(false),
   ) {
-    const { x0, z0, n } = manifest.grid,
-      span = n * manifest.tileSize
-    this.bounds = { x0: x0 + 6, z0: z0 + 6, x1: x0 + span - 6, z1: 2562 }
+    const { grid: { x0, z0, nx, nz }, tileSize } = manifest
+    this.bounds = { x0: x0 + 6, z0: z0 + 6, x1: x0 + nx * tileSize - 6, z1: z0 + nz * tileSize - 6 }
     this.roads = new Roads(data)
     this.motors = new Motors(collision, this.bounds, fields, this.roads, traffic)
     this.folk = new Folk(this.roads, collision, fields)
     this.police = new Police(this.roads, collision, this.motors, this.folk)
     this.foot = new Player(collision, fields, this.bounds)
     this.feed = new Feed(save.progress.tips)
+    this.talk = new Talk(this.folk)
     this.effects = new Effects(scene)
     this.markers = new Markers(scene, fields)
     this.spots = new Spots(this.roads, this.folk, collision, this.markers)
@@ -151,6 +153,7 @@ export class Sandbox {
     this.onMove()
     if (near) return
     this.traffic.restart(seed)
+    this.talk.clear()
     this.previous.clear()
     this.plans.clear()
     this.kerbs.clear()
@@ -252,6 +255,7 @@ export class Sandbox {
       this.door(m, 'open')
       if (who) {
         this.folk.knock(who, m, 2.6, 0)
+        this.talk.say(who, officer ? 'halt' : 'jacked', 1.4, true)
         if (Math.random() < 0.3 && !foot.armed) who.then = 'fight'
         if (officer) this.police.charge('carjacking', m)
         else this.police.crime('carjacking', m, who)
@@ -320,6 +324,8 @@ export class Sandbox {
       this.sound.play('reload')
       return this.save.write()
     }
+    const who = this.stranger
+    if (who) return this.talk.chat(who, this.foot, this.district)
     this.horn()
   }
   /** T: start or stop taking fares. */
@@ -347,8 +353,10 @@ export class Sandbox {
     const till = this.spots.at(this.foot), { cash, bank } = this.save.progress
     if (till?.kind === 'atm') return cash ? `Press [E] to pay in LKR ${cash.toLocaleString('en-US')}` : 'You have no cash to pay in'
     if (till?.kind === 'ammo') return cash + bank < PRICE ? `${ROUNDS} rounds cost LKR ${PRICE}` : `Press [E] to buy ${ROUNDS} rounds for LKR ${PRICE}`
-    return ''
+    return this.stranger ? 'Press [E] to talk' : ''
   }
+  /** Somebody to talk to. Nobody chats with a gun in their face or the police around. */
+  private get stranger() { return this.foot.armed || this.police.stars ? undefined : this.talk.near(this.target) }
 
   // --- Trouble -----------------------------------------------------------------------------------------------------
 
@@ -415,6 +423,7 @@ export class Sandbox {
       this.door(m, 'open')
       this.door(m, 'door', 0.6)
       if (!who) continue
+      this.talk.say(who, 'crash', this.talk.lift(who), true)
       if (plan.what === 'fight' && !this.ride && distance(who, this.foot) < 16) this.folk.set(who, 'fight', 14)
       else {
         who.report = { crime: 'crash', at: { x: m.x, z: m.z }, told: false, time: 0 }
@@ -625,7 +634,6 @@ export class Sandbox {
     this.motors.step(dt, this.ride, input)
     if (this.ride) Object.assign(foot, { x: this.ride.x, z: this.ride.z, y: this.ride.y })
     else this.trample()
-    this.roads.constrain(this.player)
   }
   /** Vehicles that run into the player on foot. */
   private trample() {
@@ -656,7 +664,7 @@ export class Sandbox {
     for (const line of this.roads.segments) {
       if (waiting >= 9) return
       const far = distance(line.a, p)
-      if (far > 190 || far < 25 || line.length < 16 || line.a.z > 1300) continue
+      if (far > 190 || far < 25 || line.length < 16) continue
       const key = `${line.a.x.toFixed()},${line.a.z.toFixed()}`, luck = Math.abs(Math.imul(Math.round(line.a.x * 13 + line.a.z * 7), 0x9e3779b1)) >>> 8
       if (luck % 3 || this.kerbs.has(key)) continue
       const kind = (['scooter', 'tuktuk', 'scooter', 'hatch', 'tuktuk', 'sedan', 'van'] as const)[(luck >> 4) % 7], { radius, span } = handling[kind], side = luck & 1024 ? 1 : -1
@@ -780,6 +788,7 @@ export class Sandbox {
       if (mate) people.sit(m.driver.id + 1, 'officer', m.kind, mate, dt, false, 0, undefined, m.driver.as + 1)
     }
     folk.update(dt, this.target, live ? motors.list : [], live && this.honk > 0, people, this.seen)
+    if (live) this.talk.update(dt, this.target, police.stars > 0 && police.seen)
     people.finish()
 
     // --- Lights and noise
@@ -796,7 +805,7 @@ export class Sandbox {
       throttle: this.throttle,
       horn: horn ? { kind: horn.kind, at: horn === ride ? undefined : horn } : null,
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
-      coastal: p.x < 170 || p.z > 1740,
+      coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24, // the shore runs south-east
       ear: { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) },
       others: [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !m.wreck).map(({ id, kind, x, z, speed }) => ({ id: -10 - id, kind, x, z, speed }))],
     })

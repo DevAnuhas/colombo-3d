@@ -30,10 +30,11 @@ export const ROOF = { flat: 0, tiled: 1, sheeted: 2, bare: 3 } as const
 export const LETTERS = [
   'HILTON', 'BANK OF CEYLON', 'CITY OF DREAMS', 'NAWALOKA', 'FORT RAILWAY STATION', 'SHANGRI-LA', 'ONE GALLE FACE', 'GALLE FACE HOTEL', 'GRAND ORIENTAL HOTEL', 'CARGILLS',
   'SEYLAN TOWERS', 'HNB', 'SAMPATH BANK', "PEOPLE'S BANK", 'GRAND HYATT', 'CINNAMON GRAND', 'CINNAMON LAKESIDE', 'TAJ SAMUDRA', 'GALADARI', 'ITC RATNADIPA',
+  'MUSEUM',
 ] as const
 
 /** Cells of the sign atlas, drawn in world/textures.ts: shop boards first, then food stalls, then LETTERS. */
-export const SIGNS = { shop: 48, stall: 8, across: 4, down: 19 } as const
+export const SIGNS = { shop: 48, stall: 8, across: 4, down: 20 } as const
 
 /** Whole storeys that exactly fill the wall, in millimetres because that is how the vertices carry them. */
 export function storeys(style: number, base: number, top: number) {

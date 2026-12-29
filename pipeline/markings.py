@@ -10,6 +10,7 @@ import numpy as np
 import shapely
 from shapely.ops import substring
 
+from common import squares
 from controls import Graph
 
 MARKED = {"trunk", "primary", "secondary", "tertiary"}
@@ -101,7 +102,7 @@ def paint(streets):
     lined += [r["island"].buffer(0.9) for r in streets["rings"] if r["island"].area > 30]
     band = shapely.union_all(lined).difference(shapely.union_all([c["line"].buffer(1.9, cap_style="flat") for c in streets["crossings"]]))
     shapely.prepare(band)
-    cells = shapely.box(*np.stack([a.ravel() for a in np.meshgrid(np.arange(-800, 2300, 100), np.arange(-1700, 1400, 100))]), *np.stack([a.ravel() for a in np.meshgrid(np.arange(-700, 2400, 100), np.arange(-1600, 1500, 100))]))
+    cells = squares(100)
     for part in shapely.get_parts(shapely.get_parts(shapely.intersection(shapely.intersection(inner, cells), shapely.intersection(band, cells)))):
         if part.geom_type == "LineString" and part.length > 0.05:
             strokes += [(*s, THIN) for s in pieces(part)]

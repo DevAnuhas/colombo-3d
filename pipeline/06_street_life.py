@@ -3,15 +3,17 @@
 Writes data/work/scene.json, which 07_outskirts.py adds to. Positions are integers in decimetres, angles in 1/256 turns.
 """
 
+import csv
 import json
 import math
 from collections import Counter, defaultdict
 
 import numpy as np
 import shapely
+from shapely.affinity import rotate
 from shapely.geometry import Point, box
 
-from common import EXTENT, RISE_UNITS, WORK, height_at, load, num, polygons, unit
+from common import EXTENT, GRID_NX, OVERRIDES, RISE_UNITS, TILE, WORK, height_at, load, num, polygons, unit
 from controls import RANK, Graph
 from markings import lane_plan
 
@@ -30,7 +32,7 @@ flyover = streets["flyover"]
 
 # Only lamps follow the ground up to a bridge; everything else keeps to the level.
 j, i = np.nonzero(rise > 0.1 * RISE_UNITS)
-step = EXTENT.length / 4 / (len(rise) - 1)
+step = GRID_NX * TILE / (rise.shape[1] - 1)
 banks = union(shapely.box(EXTENT.bounds[0] + (i - 1) * step, EXTENT.bounds[1] + (j - 1) * step, EXTENT.bounds[0] + (i + 1) * step, EXTENT.bounds[1] + (j + 1) * step))
 blocked = union([surface["road"].buffer(0.7), surface["rail"].buffer(1.2), surface["water"].buffer(0.6), footprints.buffer(0.9), deck, banks, flyover.buffer(2)])
 shapely.prepare([blocked, footprints, surface["road"], surface["water"]])
@@ -157,7 +159,7 @@ def plant(x, z, species, origin, forced=False):
 
 
 def coastal(x, z):
-    return x < 60 + max(0, z) * 0.32 and z > -420
+    return x < 60 + min(max(0, z), 1335) * 0.32 + max(0, z - 1335) * 0.25 and z > -420
 
 
 def species_at(x, z, key):
@@ -232,9 +234,9 @@ parks = union([p for c, p in green_areas if c in ("park", "garden", "wood", "for
 scatter(parks, 9.5, 0.8, "parks", species_at)
 scatter(surface["grass"].difference(parks).difference(play), 12, 0.6, "lawns", species_at)
 port = box(-780, -1665, 900, -980)
-gardens = surface["land"].difference(port)
-scatter(gardens.intersection(box(1200, -400, 2220, 1335)), 12, 0.7, "gardens", species_at)
-scatter(gardens.difference(box(1200, -400, 2220, 1335)), 15, 0.42, "gardens", species_at)
+gardens, leafy = surface["land"].difference(port), box(1200, -400, 2720, 3100)  # Union Place to Cinnamon Gardens
+scatter(gardens.intersection(leafy), 12, 0.7, "gardens", species_at)
+scatter(gardens.difference(leafy), 15, 0.42, "gardens", species_at)
 scatter(union([parks, surface["grass"].difference(play)]), 11, 0.4, "shrubs", lambda *_: BUSH)
 
 # Seema Malaka stands clear of our own planting (mapped trees, which come first in the list, stay) except for its Bodhi tree.
@@ -242,6 +244,14 @@ temple, before = box(1034, 1090, 1092, 1156), len(trees)
 trees = [t for i, t in enumerate(trees) if i < source["mapped"] or not temple.contains(Point(t[:2]))]
 trees.append((1083.6, 1137.4, BROAD, 1.1, 0.3))
 print(f"street life: {before - len(trees) + 1} plants cleared around Seema Malaka")
+
+# Lawns that are open in reality. Trees somebody mapped stay.
+with open(OVERRIDES / "lawns.csv", newline="") as f:
+    lawns = [(r["name"], rotate(box(x - w / 2, z - d / 2, x + w / 2, z + d / 2), float(r["turn"]))) for r in csv.DictReader(f) for x, z, w, d in [[float(r[k]) for k in ("x", "z", "wide", "deep")]]]
+for name, lawn in lawns:
+    before = len(trees)
+    trees = [t for i, t in enumerate(trees) if i < source["mapped"] or not lawn.contains(Point(t[:2]))]
+    print(f"street life: {before - len(trees)} plants cleared: {name}")
 
 # --- Street furniture ----------------------------------------------------------------------------------------------
 

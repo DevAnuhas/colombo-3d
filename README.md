@@ -7,7 +7,8 @@ far you get with the police behind you. The streets and buildings come from open
 
 https://github.com/user-attachments/assets/05015a07-26fd-4a71-a2cc-4147d4558fa7
 
-The map covers 3 x 3 km: Fort, Galle Face, Beira Lake, Slave Island, Pettah and the Lotus Tower, and a stretch of Marine Drive.
+The map covers 3.5 x 5.5 km: Fort, Pettah, Galle Face, Slave Island, Beira Lake and the Lotus Tower in the north, then Kollupitiya,
+Cinnamon Gardens and Independence Square, down to Bambalapitiya and Marine Drive.
 
 ## Controls
 
@@ -37,6 +38,8 @@ Click the picture once if the mouse does not turn the camera. Sound, look speed,
   the minimap, and the stars flash until they give up.
 - **Money** you carry is gone when you are wasted or busted. Pay it in at a cash machine to keep it. Mission pay goes straight
   to the bank.
+- **People speak Sinhala**, with English underneath. Walk up to somebody and press E to talk. Drivers, passengers, witnesses and the
+  police all have something to say. Pick Sinhala, English or both in the settings.
 - Vehicles dent, smoke, burn and blow up. Drivers you hit get out, drive off, call the police or come after you.
 - Money, ammunition, records and settings are saved in the browser.
 
@@ -82,7 +85,7 @@ works too: serve `web/dist`.
 
 ## How it fits together
 
-Static files only: an offline pipeline bakes OpenStreetMap and Overture Maps into 144 binary tiles of 250 m, and a Three.js
+Static files only: an offline pipeline bakes OpenStreetMap and Overture Maps into 308 binary tiles of 250 m, and a Three.js
 app streams them.
 
 - `pipeline/` runs in order: `fetch.sh`, `01_extract`, `02_streets`, `03_merge_buildings`, `04_heights`, `05_roads_water`, `06_street_life`, `07_outskirts`, `08_tile`.
@@ -92,15 +95,19 @@ app streams them.
 - Buildings that reach into a carriageway are cut back to the pavement by `03_merge_buildings.py`.
 - The timing of the lights is an estimate and lives in `web/src/street/lights.ts`.
 - Flyovers are a second level above the flat city: `web/src/street/flyovers.ts` draws them and tells wheels, traffic and collision how high the deck is.
-- Only about 2% of buildings have a mapped height. The rest are stable guesses by neighbourhood; correct one by adding a row to `pipeline/overrides/heights.csv`.
+- Only about 2% of buildings have a mapped height. Most of the rest (84%) take theirs from Google Open Buildings 2.5D, which `pipeline/satellite.py` cuts out: on average 5 m off where the real height is known, against 11 m for a guess. What it does not see is a stable guess by neighbourhood. Correct a building by adding a row to `pipeline/overrides/heights.csv`.
+- `pipeline/overrides/lawns.csv` lists open lawns that get no invented trees.
 - Facade style, wall colour and roof are guessed by neighbourhood and building type; `pipeline/overrides/facades.csv` corrects single buildings.
 - Landmarks and named towers are modelled in code from photos, on their mapped outlines. `pipeline/overrides/heroes.json` lists them: `parts` names the outlines a model reads, `replaces` hides mapped buildings the model already covers. The models are in `web/src/world/landmarks/` (`towers.ts` holds the ordinary high-rises), wall patterns in `web/src/kit/looks.ts`. Seema Malaka and the Red Mosque are in `web/src/world/heroes.ts` and `redMosque.ts`. The app stops at startup if the list names a tower nothing draws.
 - Tiles carry footprints, heights and facade traits, not meshes. `web/src/kit/` extrudes them in a worker, with ledges, signs, awnings and rooftop plant for buildings close to the camera.
 - Bridges over water get a deck, parapets and piers from `pipeline/bridges.py`. Everything is stored flat; one height map per tile (`rise`) says how far a deck and its approaches lift the ground, and the meshes, traffic, tuk-tuk and camera all read that same map.
-- Beyond the 3 x 3 km you can drive in, `07_outskirts.py` adds a coarse city from the same map data, 1.5 km deep, so the world has no visible edge.
+- The size of the map is in `pipeline/common.py`, with the same area as two boxes in `fetch.sh` and as constants in `08_tile.mjs`.
+- Beyond what you can drive in, `07_outskirts.py` adds a coarse city from the same map data, 1.5 km deep, so the world has no visible edge.
 - The texture worker combines CC0 WebP scans and procedural layers into texture arrays. Windows and shop interiors are ray-cast in the facade shader.
 - `web/src/street/` holds trees, lamps, bus halts and the traffic, which drives on the left along the mapped roads.
 - The names of the districts are in `web/src/places.ts`.
+- What people say is in `web/src/game/lines.ts`, each line in Sinhala and English. `Talk.ts` decides who says what and when, and
+  `web/src/ui/Speech.ts` draws the bubbles.
 - `web/src/game/` is the game. `Sandbox.ts` holds it together and runs in fixed steps of 1/120 s; `Motors.ts` has every vehicle off the rails (yours, parked, police, and traffic somebody hit) with its driver, `Folk.ts` everybody on foot, `Police.ts` stars and patrols, `Player.ts` and `Combat.ts` the fighting, `Jobs.ts` the four jobs, `Save.ts` what is kept in the browser. `Audio.ts` mixes the recordings in `web/src/sounds/`, which load after the first click or key, and `Engine.ts` runs an engine through its gears.
 - Ambient traffic follows its lanes (`web/src/street/Traffic.ts`) until something hits it or somebody takes it. Then `Motors.loosen` hands it over to the physics, with its driver.
 - `web/src/ride/` is input, vehicle physics and collision. A vehicle is a capsule with tyres that hold a certain sideways force, more or less of it by `Handling.ts`.
@@ -116,11 +123,11 @@ app streams them.
 ## Data
 
 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL) and [Overture Maps Foundation](https://docs.overturemaps.org/attribution/),
-including Google Open Buildings (CC BY 4.0) and Microsoft ML Buildings (ODbL). The credits
+including Google Open Buildings (CC BY 4.0) and Microsoft ML Buildings (ODbL), with heights from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) (CC BY 4.0). The credits
 screen in the game says so and has the links. The licence asks for that, so it has to stay.
 
 The vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6 (CC BY 4.0), the
 people and their motion on work by Quaternius (CC0). The sounds are
-recordings under CC0 and CC BY. The typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (OFL 1.1). [`credits.html`](web/public/credits.html) has the links; the app must keep linking to it.
+recordings under CC0 and CC BY. The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [Noto Sans Sinhala](https://github.com/notofonts/sinhala) (OFL 1.1). [`credits.html`](web/public/credits.html) has the links; the app must keep linking to it.
 
 Satellite images were only looked at to check and measure streets. No image or traced outline is in the repo.

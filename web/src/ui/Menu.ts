@@ -5,15 +5,18 @@ import type { Sandbox } from '../game/Sandbox'
 import { tongues, type JobId } from '../game/Save'
 import { levels, type Graphics } from '../render/Graphics'
 import { times, type Lighting } from '../render/Lighting'
+import { names, naming, type Hit } from '../names'
 import type { CityMap, Paint } from './CityMap'
 import logo from '../../../assets/logo.svg'
 import { signs, stamp } from './icons'
+import { drawLabels } from './Labels'
 import { loader } from './Loader'
 import { ROUTE } from './Radar'
 
 const paint: Paint = { land: '#2b2d49', water: '#1b4256', green: '#2d4148', edge: '#1d1e33', roads: ['#5a5d7a', '#8a8da8', '#c3c5d6'], building: '#373a59' }
 const tabs = ['Map', 'Jobs', 'Settings', 'Controls', 'Credits'] as const
 type Tab = (typeof tabs)[number]
+type Rect = [x0: number, y0: number, x1: number, y1: number]
 const keys: [string, string][] = [
   ['W A S D', 'Drive or run'], ['Mouse', 'Look around'], ['F', 'Get in or out'], ['Space', 'Handbrake or jump'], ['Shift', 'Sprint'], ['E', 'Use, or horn'], ['Left click', 'Punch or shoot'], ['Right click', 'Aim'],
   ['1  2  Q', 'Fists, pistol, swap'], ['R', 'Reload'], ['T', 'Start or stop fares'], ['C', 'Look behind'], ['V', 'Camera distance'], ['M', 'Map'], ['Esc', 'Pause'],
@@ -37,9 +40,9 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
   // --- The big map ---------------------------------------------------------------------------------------------------
 
   const map = () => {
-    pane.innerHTML = '<canvas tabindex="0" role="application" aria-label="Map of Colombo. Arrow keys move it, plus and minus zoom, Enter sets a destination."></canvas><ul class="legend"></ul><div class="tools"><button type="button" data-map="me">Where am I</button><button type="button" data-map="off">Remove pin</button></div>'
+    pane.innerHTML = '<canvas tabindex="0" role="application" aria-label="Map of Colombo. Arrow keys move it, plus and minus zoom, Enter sets a destination."></canvas><ul class="legend"></ul><search class="find"><input type="search" placeholder="Find a place or street" aria-label="Find a place or street" autocomplete="off" spellcheck="false" enterkeyhint="go"><ul hidden></ul><p role="status" hidden></p></search><div class="tools"><button type="button" data-map="me">Where am I</button><button type="button" data-map="off">Remove pin</button></div>'
     const canvas = el<HTMLCanvasElement>('.pane canvas'), c = canvas.getContext('2d')!, { player } = game, density = Math.min(devicePixelRatio, 2)
-    let w = 0, h = 0, x = player.x, z = player.z, scale = 0.42, due = 0
+    let w = 0, h = 0, x = player.x, z = player.z, scale = 0.42, due = 0, labels: ReturnType<typeof drawLabels> = [], panels: Rect[] = []
     const all = () => [...game.spots.blips, ...game.jobs.blips]
     const draw = () => {
       due = 0
@@ -62,6 +65,8 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       }
       c.setTransform(density, 0, 0, density, 0, 0)
       const at = (p: Point) => [w / 2 + (p.x - x) * scale, h / 2 + (p.z - z) * scale] as const
+      const signed = [...all().map((b) => at(b)), ...(game.pin ? [at(game.pin)] : []), at(player)]
+      if (names) labels = drawLabels(c, names, { w, h, x, z, scale }, [...panels, ...signed.map(([sx, sy]): Rect => [sx - 12, sy - 12, sx + 12, sy + 12])])
       for (const b of all()) stamp(c, b.icon, ...at(b), 10.5)
       if (game.pin) stamp(c, 'pin', ...at(game.pin), 12)
       const [px, py] = at(player)
@@ -90,10 +95,13 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       scale = next
       clampTo()
     }
+    /** The road next to a place: its middle may be out of reach of a tuk-tuk. */
+    const beside = (p: Point) => { const { x, z } = game.roads.kerb(p); return { x, z } }
     const mark = (ox: number, oy: number) => {
       const p = { x: x + (ox - w / 2) / scale, z: z + (oy - h / 2) / scale }, near = all().find((b) => distance(b, p) * scale < 14)
+      const named = labels.find(({ box }) => ox > box[0] && ox < box[2] && oy > box[1] && oy < box[3])?.place
       if (game.pin && distance(game.pin, p) * scale < 16) game.pin = null
-      else game.pin = near ? { x: near.x, z: near.z } : p
+      else game.pin = near ? { x: near.x, z: near.z } : named ? beside(named) : p
       game.plan()
       again()
     }
@@ -102,6 +110,8 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       h = canvas.clientHeight
       canvas.width = Math.round(w * density)
       canvas.height = Math.round(h * density)
+      const home = canvas.getBoundingClientRect() // names keep clear of what lies on the map
+      panels = ['.legend', '.find input', '.tools'].map((s) => el(s).getBoundingClientRect()).map((r) => [r.left - home.left, r.top - home.top, r.right - home.left, r.bottom - home.top])
       draw()
     })
     watch.observe(canvas)
@@ -137,6 +147,53 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const show = (p: Point) => { x = p.x; z = p.z; scale = Math.max(scale, 0.8); clampTo() }
     el('[data-map=me]').onclick = () => show(player)
     el('[data-map=off]').onclick = () => { game.pin = null; game.plan(); again() }
+
+    const find = el<HTMLInputElement>('.find input'), list = el('.find ul'), none = el('.find p')
+    let hits: Hit[] = [], chosen = 0
+    const pick = (hit: Hit) => {
+      find.value = hit.name
+      list.hidden = none.hidden = true
+      hits = []
+      game.pin = hit.kind === 'Street' ? { x: hit.x, z: hit.z } : beside(hit)
+      game.plan()
+      scale = Math.max(scale, 1.1)
+      show(hit)
+      canvas.focus({ preventScroll: true }) // puts a phone's keyboard away
+    }
+    const far = (p: Point) => { const d = distance(p, player); return d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km` }
+    const look = () => {
+      hits = names?.search(find.value, player) ?? []
+      chosen = 0
+      list.replaceChildren(...hits.map((hit, i) => {
+        const row = document.createElement('li'), button = document.createElement('button'), name = document.createElement('span'), facts = document.createElement('small')
+        name.textContent = hit.name
+        facts.textContent = `${hit.kind}, ${far(hit)}`
+        button.type = 'button'
+        button.append(name, facts)
+        button.classList.toggle('chosen', !i)
+        button.onclick = () => pick(hit)
+        row.append(button)
+        return row
+      }))
+      list.hidden = !hits.length
+      none.hidden = !!hits.length || !find.value.trim()
+      none.textContent = names ? 'Nothing here has that name.' : 'The names have not loaded.'
+    }
+    find.oninput = look
+    find.onfocus = () => { if (find.value) { find.select(); look() } }
+    find.onkeydown = (e) => {
+      const by = { ArrowDown: 1, ArrowUp: -1 }[e.code]
+      if (by && hits.length) {
+        chosen = (chosen + by + hits.length) % hits.length
+        ;[...list.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('chosen', i === chosen))
+        list.children[chosen].scrollIntoView({ block: 'nearest' })
+      } else if (e.key === 'Enter' && hits.length) pick(hits[chosen])
+      else return
+      e.preventDefault()
+    }
+    canvas.addEventListener('pointerdown', () => { list.hidden = none.hidden = true })
+    if (!names) void naming.then(() => { if (canvas.isConnected) { draw(); if (find.value) look() } })
+
     const kinds = [...new Set(all().map((b) => b.icon))].filter((k) => k !== 'gate') as Icon[], legend = el('.legend')
     for (const icon of kinds) {
       const row = document.createElement('li'), button = document.createElement('button'), sign = document.createElement('canvas')
@@ -255,6 +312,14 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
   })
   addEventListener('keydown', (e) => {
     if (!mode || loader.on || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.target instanceof HTMLInputElement && e.target.type === 'search' && (e.code !== 'Escape' || e.target.value)) { // M and P are letters here, and Escape empties the box first
+      if (e.code !== 'Escape') return
+      e.target.value = ''
+      e.target.dispatchEvent(new Event('input'))
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      return
+    }
     if (e.code === 'Escape' || e.code === 'KeyP' || (e.code === 'KeyM' && tab === 'Map')) {
       if (mode === 'title' || e.repeat) return
       if (started) close()

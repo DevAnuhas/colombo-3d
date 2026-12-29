@@ -32,7 +32,7 @@ Click the picture once if the mouse does not turn the camera. Sound, look speed,
 ## How it plays
 
 - **Jobs** start at the yellow markers. Tuk-tuk fares, a race down Galle Road, cars stolen to order, and a bag of cash in
-  Pettah. Set a destination on the map, or pick a job in the menu, and the minimap shows the way.
+  Pettah. Search the map for a place or street, click its name, or pick a job in the menu, and the minimap shows the way.
 - **The police** only come when somebody saw what you did and got through on the phone, or when an officer saw it. One or
   two stars and they try to arrest you, from three up they shoot. Break out of their sight, keep out of the blue cones on
   the minimap, and the stars flash until they give up.
@@ -88,7 +88,7 @@ works too: serve `web/dist`.
 Static files only: an offline pipeline bakes OpenStreetMap and Overture Maps into 308 binary tiles of 250 m, and a Three.js
 app streams them.
 
-- `pipeline/` runs in order: `fetch.sh`, `01_extract`, `02_streets`, `03_merge_buildings`, `04_heights`, `05_roads_water`, `06_street_life`, `07_outskirts`, `08_tile`.
+- `pipeline/` runs in order: `fetch.sh`, `01_extract`, `02_streets`, `03_merge_buildings`, `04_heights`, `05_roads_water`, `06_street_life`, `07_outskirts`, `08_tile`, `09_names`.
 - Coordinates are metres from 6.9270, 79.8450: x east, y up, z south.
 - `02_streets.py` turns mapped ways into streets: one carriageway per street with rounded corners, traffic islands, roundabouts, lane markings, stop lines, crossings, lights and signs. One-way streets and banned turns come from OpenStreetMap, and traffic, police and job routes read the same graph.
 - What the map lacks was measured on satellite images and sits in `pipeline/overrides/`: `roads.csv` (kerbs and lanes), `roundabouts.csv`, `islands.csv`, `lights.csv` (junctions with lights the map does not have) and `flyovers.csv` (heights). A row in the wrong place stops the build with a message.
@@ -96,6 +96,7 @@ app streams them.
 - The timing of the lights is an estimate and lives in `web/src/street/lights.ts`.
 - Flyovers are a second level above the flat city: `web/src/street/flyovers.ts` draws them and tells wheels, traffic and collision how high the deck is.
 - Only about 2% of buildings have a mapped height. Most of the rest (84%) take theirs from Google Open Buildings 2.5D, which `pipeline/satellite.py` cuts out: on average 5 m off where the real height is known, against 11 m for a guess. What it does not see is a stable guess by neighbourhood. Correct a building by adding a row to `pipeline/overrides/heights.csv`.
+- `09_names.py` collects what places and streets are called into `web/src/names.json`, which the big map, its search and the street name on screen read (`web/src/names.ts`, `web/src/ui/Labels.ts`). Correct, hide or promote a name with a row in `pipeline/overrides/names.csv`; one with coordinates adds a name.
 - `pipeline/overrides/lawns.csv` lists open lawns that get no invented trees.
 - Facade style, wall colour and roof are guessed by neighbourhood and building type; `pipeline/overrides/facades.csv` corrects single buildings.
 - Landmarks and named towers are modelled in code from photos, on their mapped outlines. `pipeline/overrides/heroes.json` lists them: `parts` names the outlines a model reads, `replaces` hides mapped buildings the model already covers. The models are in `web/src/world/landmarks/` (`towers.ts` holds the ordinary high-rises), wall patterns in `web/src/kit/looks.ts`. Seema Malaka and the Red Mosque are in `web/src/world/heroes.ts` and `redMosque.ts`. The app stops at startup if the list names a tower nothing draws.

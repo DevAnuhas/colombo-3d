@@ -2,6 +2,7 @@
 import type { Sandbox } from '../game/Sandbox'
 import { angle, bearing } from '../game/Roads'
 import type { Settings } from '../game/Save'
+import { names } from '../names'
 import { glyphs, svg } from './icons'
 
 const money = (n: number) => `LKR ${n.toLocaleString('en-US')}`
@@ -23,7 +24,7 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
     </div>
     <div class="radar" role="img" aria-label="Minimap"></div>
     <div class="words"><p class="line" role="status"></p><p class="objective" role="status"></p></div>
-    <div class="place"><div class="gauges"></div><p class="speed" hidden></p><p class="name"></p><p class="area"></p></div>
+    <div class="place"><div class="gauges"></div><p class="speed" hidden></p><p class="name"></p><p class="area"></p><p class="road"></p></div>
     <div class="banner" role="alert" hidden></div>
     <p class="loading" role="status"></p>`
   const el = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!
@@ -31,8 +32,8 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
   const show = (node: HTMLElement, on: boolean) => { if (node.hidden === on) node.hidden = !on }
   const lit = (node: HTMLElement, on: boolean) => node.classList.toggle('on', on)
   const health = el('.health'), stamina = el('.stamina'), prompt = el('.prompt'), tip = el('.tip'), offer = el('.offer'), stars = el('.stars'), purse = el('.purse'), arms = el('.arms'), radar = el('.radar'), line = el('.line'), objective = el('.objective')
-  const gauges = el('.gauges'), speed = el('.speed'), name = el('.name'), area = el('.area'), banner = el('.banner'), hurt = el('.hurt'), sight = el('.sight'), loading = el('.loading'), [bank, cash] = [el('.bank span'), el('.cash span')], html = document.documentElement
-  let last = { money: '', prompt: '', tip: '', gauges: '', banner: null as unknown, district: '', stars: -1 }, rich = 7, here = 0
+  const gauges = el('.gauges'), speed = el('.speed'), name = el('.name'), area = el('.area'), road = el('.road'), banner = el('.banner'), hurt = el('.hurt'), sight = el('.sight'), loading = el('.loading'), [bank, cash] = [el('.bank span'), el('.cash span')], html = document.documentElement
+  let last = { money: '', prompt: '', tip: '', gauges: '', banner: null as unknown, where: '', stars: -1 }, rich = 7, here = 0, asked = 0, street = ''
   prompt.addEventListener('click', () => act(last.prompt.includes('[F]') ? 'interact' : 'use'))
   offer.addEventListener('click', () => act('fares'))
 
@@ -98,11 +99,18 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
       if (!speed.hidden) text(speed, `${Math.round(Math.abs(ride!.speed) * 3.6)} km/h`)
       lit(name, !!feed.name)
       if (feed.name) text(name, feed.name)
-      if ((here -= dt) < -1) {
-        const { district } = game
-        if (district !== last.district) { last.district = district; text(area, district); here = 4 }
+      here -= dt
+      if ((asked -= dt) < 0) {
+        asked = 0.4
+        const { player } = game, on = names?.streetAt(player) ?? '', spot = names?.landmarkAt(player) ?? game.district
+        if (on === street || !on) { // twice in a row, so that crossing a street does not count as being on it
+          const where = `${spot}|${street}`
+          if (where !== last.where) { last.where = where; text(area, spot); text(road, street); here = 5 }
+        }
+        if (on) street = on
       }
       lit(area, here > 0)
+      lit(road, here > 0)
 
       show(sight, !over && (foot.aiming || foot.raised > 0 || (!!ride && foot.armed)))
       sight.classList.toggle('tight', foot.aiming)

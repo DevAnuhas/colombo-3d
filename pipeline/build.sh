@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Full pipeline: raw data -> web/public/tiles
+# Full pipeline: raw data -> web/public/tiles and web/src/names.json
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ./pipeline/fetch.sh
@@ -7,3 +7,4 @@ for step in 01_extract 02_streets 03_merge_buildings 04_heights 05_roads_water 0
   uv run --project pipeline python "pipeline/$step.py"
 done
 node pipeline/08_tile.mjs
+uv run --project pipeline python pipeline/09_names.py

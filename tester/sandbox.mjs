@@ -90,6 +90,37 @@ const scenes = {
     await t.done()
   },
 
+  async names() {
+    const t = await start('names'), { page, ev } = t
+    const says = (road, area) => t.until(`on ${road}, at ${area}`, ([road, area]) => document.querySelector('.road').textContent === road && document.querySelector('.area').textContent === area, [road, area])
+    await says('Galle Face Centre Road', 'Galle Face')
+    await t.key('m')
+    const find = page.locator('.find input'), first = page.locator('.find .chosen')
+    await find.pressSequentially('nelum pok') // with an M and a P in it, which are keys elsewhere
+    assert.equal(await ev(() => sim.playing), false, 'letters typed in the search stay there')
+    assert.match(await first.textContent(), /^Nelum Pokuna Theatre/)
+    await t.key('Enter')
+    await t.until('the search sets a destination beside the place', () => sim.target && Math.hypot(sim.target.x - 2008, sim.target.z - 1797) < 160 && sim.route.length > 1)
+    await t.shot('names')
+    await find.fill('st michaels')
+    assert.match(await first.textContent(), /^St Michael.s Church/)
+    await find.fill('cafe')
+    const cafes = await page.locator('.find li').allTextContents()
+    assert.ok(cafes.length > 4 && cafes.every((c) => /Café|Cafe/i.test(c)), 'a kind of place lists places of that kind')
+    await find.fill('r. a. de mel')
+    assert.match(await first.textContent(), /^R\. A\. de Mel Mawatha\s*Street/)
+    await find.fill('zzzz')
+    assert.ok(await page.locator('.find p').isVisible() && !(await page.locator('.find ul').isVisible()), 'says so when nothing has that name')
+    t.pass('the search finds names, kinds and streets')
+    await t.key('Escape')
+    assert.deepEqual([await find.inputValue(), await ev(() => sim.playing)], ['', false], 'Escape empties the search first')
+    await t.key('Escape')
+    await t.until('and then resumes', () => sim.playing)
+    await t.put({ x: 2060, z: 1300 })
+    await t.until('the screen says which landmark one is at', () => document.querySelector('.area').textContent === 'Town Hall')
+    await t.done()
+  },
+
   async driving() {
     const t = await start('driving'), { page, ev } = t
     await t.down('w')

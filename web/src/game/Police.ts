@@ -134,7 +134,7 @@ export class Police {
 
   private sees(p: Point, h: number, player: Target, range = SIGHT) {
     const far = distance(p, player)
-    return far < range && (far < 11 || Math.abs(angle(bearing(p, player), h)) < HALF) && this.collision.clear(p.x, p.z, player.x, player.z) === 1
+    return Math.hypot(far, player.y) < range && (far < 11 || Math.abs(angle(bearing(p, player), h)) < HALF) && this.collision.clear(p.x, p.z, player.x, player.z) === 1
   }
 
   private dispatch(player: Target, seen: (p: Point) => boolean) {
@@ -222,7 +222,7 @@ export class Police {
   }
 
   private drive(unit: Unit, motor: Motor, player: Target, ride: Motor | null, dt: number, seen: (p: Point) => boolean) {
-    const p = (motor.pilot ??= pilot('chase')), far = distance(motor, player), slow = !ride || ride.pace < 2.2
+    const p = (motor.pilot ??= pilot('chase')), far = distance(motor, player), slow = Math.abs(player.y - motor.y) < 3 && (!ride || ride.pace < 2.2)
     const { known } = this
     if (known) unit.post = null
     // The first car follows; the others aim ahead, to cut the player off.
@@ -278,7 +278,7 @@ export class Police {
     const goal = this.known ? player : this.search(unit, who, dt)
     if (this.stars < 3 || !sees) {
       who.act = this.stars >= 3 ? { gun: true } : undefined
-      const reach = ride ? ride.gap(who) : far
+      const reach = Math.abs(player.y - who.y) > 3 ? Infinity : ride ? ride.gap(who) : far
       if (sees && reach < 1.15 && (!ride || ride.pace < 1.6)) {
         folk.move(who, bearing(who, player), 0, dt)
         who.act = { aim: { pitch: -0.1, twist: 0, kick: 0 } }

@@ -1,5 +1,5 @@
-// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, crimes, the police, all four
-// jobs, and the phone layout. Every scene has its own page, and three run at a time. Screenshots go to tester/out/.
+// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, flying, crimes, the police, all
+// four jobs, and the phone layout. Every scene has its own page, and three run at a time. Screenshots go to tester/out/.
 // Usage: pnpm build && pnpm preview in one terminal, then pnpm verify:game [url] [scene...]
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
@@ -340,6 +340,59 @@ const scenes = {
     await t.done()
   },
 
+  async helicopter() {
+    const t = await start('helicopter'), { page, ev } = t
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    await ev(() => { const h = sim.vehicles.filter((v) => v.kind === 'helicopter').sort((a, b) => Math.hypot(a.x - sim.position.x, a.z - sim.position.z) - Math.hypot(b.x - sim.position.x, b.z - sim.position.z))[0]; sim.game.foot.place(h.x + 2.6, h.z + 1, 0); sim.game.onMove() })
+    await t.until('one stands on Galle Face Green', () => /fly the helicopter/.test(document.querySelector('.boxes').textContent))
+    await t.key('f')
+    await t.until('F gets in, and nobody minds', () => sim.game.flyer && sim.stars === 0)
+    await t.down('Space')
+    await t.until('Space climbs', () => sim.game.flyer.y > 40)
+    await t.up('Space')
+    await t.key('f')
+    await t.until('nobody gets out in the air', () => sim.game.feed.line === 'Land first' && sim.game.flyer)
+    await t.down('w')
+    await t.until('W flies', () => sim.game.flyer.speed > 35 && /m up, \d+ km\/h/.test(document.querySelector('.speed').textContent))
+    await t.shot('fly')
+    await t.up('w')
+    await t.until('letting go hovers', () => Math.abs(sim.game.flyer.speed) < 1 && sim.game.flyer.y > 30)
+    // Towards the Lotus Tower, at the height of its shaft.
+    const air = async (x, y, z, heading) => { await ev(([x, y, z, heading]) => { const { game } = sim, f = game.flyer; f.teleport(x, z, heading); Object.assign(f, { y, vy: 0, landed: false }); game.onMove() }, [x, y, z, heading]); await t.settled() }
+    const tower = await ev(() => { let best = { h: 0 }; for (let x = 1300; x < 1700; x += 2) for (let z = -100; z < 300; z += 2) { const h = sim.game.fields.roofs.at(x, z); if (h > best.h) best = { x, z, h } } return best })
+    assert.ok(tower.h > 300, 'the Lotus Tower is there to fly into')
+    await air(tower.x, 90, tower.z + 110, 0)
+    await t.down('w')
+    await t.until('a tower stops it, and it goes on flying', () => sim.game.flyer.collisions > 0 && sim.game.flyer.hp > 0 && sim.health > 0)
+    await t.wait(1500)
+    await t.up('w')
+    assert.ok(await ev(() => sim.game.fields.roofs.at(sim.game.flyer.x, sim.game.flyer.z) < sim.game.flyer.y), 'it is not inside the tower')
+    // Down on a flat roof, then a walk over its edge.
+    const roof = await ev(() => {
+      const { roofs } = sim.game.fields, flat = (x, z, h) => { for (let a = -8; a <= 8; a += 4) for (let c = -8; c <= 8; c += 4) if (Math.abs(roofs.at(x + a, z + c) - h) > 0.3) return false; return true }
+      for (let x = 0; x < 1500; x += 3) for (let z = 200; z < 2000; z += 3) {
+        const h = roofs.at(x, z)
+        if (h > 9 && h < 14 && flat(x, z, h)) for (const [dx, dz, heading] of [[0, -1, 0], [1, 0, Math.PI / 2], [0, 1, Math.PI], [-1, 0, -Math.PI / 2]]) {
+          const way = Array.from({ length: 26 }, (_, i) => roofs.at(x + dx * i, z + dz * i)), edge = way.findIndex((w) => w < h - 1)
+          if (edge > 0 && edge < 18 && way.slice(edge + 1).every((w) => w === 0) && way.slice(0, edge).every((w) => Math.abs(w - h) < 0.3)) return { x, z, h, heading }
+        }
+      }
+    })
+    await air(roof.x, roof.h + 10, roof.z, roof.heading)
+    await t.down('Shift')
+    await t.until('Shift lands it on a roof, unharmed', (h) => sim.game.flyer.landed && Math.abs(sim.game.flyer.y - h) < 0.6, roof.h)
+    await t.up('Shift')
+    await t.shot('roof')
+    await t.key('f')
+    await t.until('F gets out onto the roof', (h) => sim.mode === 'onfoot' && Math.abs(sim.game.foot.y - h) < 0.6, roof.h)
+    const hp = await ev(() => sim.health)
+    await t.down('w')
+    await t.until('walking over the edge falls to the street, and hurts', (hp) => sim.game.foot.y < 1 && sim.health < hp, hp)
+    await t.up('w')
+    await t.done()
+  },
+
   async phone() {
     const t = await start('phone', phone), { page, ev } = t
     const cdp = await page.context().newCDPSession(page), fingers = new Map(), send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...fingers.values()] })
@@ -373,8 +426,8 @@ const scenes = {
     await t.until('Shoot shoots', (clip) => sim.game.foot.clip < clip, clip)
     await page.tap('[data-do=aim]')
     await ev(() => sim.game.police.alarm(1, sim.position))
-    // Nothing may sit on top of anything else, on any common phone or tablet, upright or sideways, driving or walking.
-    const parts = ['.radar', '.halt', '.corner', '.vitals', '.boxes', '.stick', '.thumbs.driving button', '.thumbs.walking button', '.words', '.place']
+    // Nothing may sit on top of anything else, on any common phone or tablet, upright or sideways, walking, driving or flying.
+    const parts = ['.radar', '.halt', '.corner', '.vitals', '.boxes', '.stick', '.thumbs.driving button', '.thumbs.walking button', '.thumbs.flying button', '.words', '.place']
     const clashes = () => ev((parts) => {
       const boxes = parts.flatMap((p) => [...document.querySelectorAll('#hud ' + p)].map((n) => [p, n.getBoundingClientRect()])).filter(([, b]) => b.width && b.height), found = []
       for (const [i, [p, a]] of boxes.entries()) {
@@ -383,22 +436,40 @@ const scenes = {
       }
       return found
     }, parts)
-    for (const riding of [false, true]) {
-      if (riding) {
+    for (const how of ['on foot', 'driving', 'flying']) {
+      if (how === 'driving') {
         await ev(() => sim.game.police.reset())
         await page.tap('[data-do=enter]')
         await t.until('Enter gets back in', () => sim.mode === 'driving')
         await ev(() => sim.game.jobs.begin('fares'))
       }
+      if (how === 'flying') {
+        await page.tap('[data-do=exit]')
+        await t.until('Exit gets out again', () => sim.mode === 'onfoot')
+        await ev(() => { const h = sim.vehicles.find((v) => v.kind === 'helicopter'); sim.game.foot.place(h.x + 2.6, h.z + 1, 0); sim.game.onMove() })
+        await page.tap('[data-do=enter]')
+        await t.until('Enter gets into the helicopter', () => sim.game.flyer)
+        await press(1, '[data-do=climb]')
+        await t.until('Up climbs', () => sim.game.flyer.y > 25)
+        await lift(1)
+        await press(1, '.stick', 0)
+        fingers.set(1, { ...fingers.get(1), y: fingers.get(1).y - 40 })
+        await send('touchMove')
+        await t.until('the stick flies it', () => sim.game.flyer.speed > 12)
+        await lift(1)
+        await press(1, '[data-do=sink]')
+        await t.until('Down comes down', () => sim.game.flyer.vy < -1)
+        await lift(1)
+      }
       for (const [width, height] of [[390, 844], [320, 568], [360, 740], [430, 932], [844, 390], [667, 375], [820, 1180]]) {
         await page.setViewportSize({ width, height })
         await t.wait(220)
-        assert.deepEqual(await clashes(), [], `${width} x ${height}, ${riding ? 'driving' : 'on foot'}`)
+        assert.deepEqual(await clashes(), [], `${width} x ${height}, ${how}`)
       }
-      t.pass(`seven screen sizes ${riding ? 'driving' : 'on foot'}, nothing overlaps`)
+      t.pass(`seven screen sizes ${how}, nothing overlaps`)
       await page.setViewportSize(phone.viewport)
       await t.wait(200)
-      await t.shot(riding ? 'phone-drive' : 'phone-walk')
+      await t.shot({ 'on foot': 'phone-walk', driving: 'phone-drive', flying: 'phone-fly' }[how])
     }
     await page.tap('.halt')
     await t.until('the pause button pauses', () => !sim.playing)

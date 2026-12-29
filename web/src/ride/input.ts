@@ -96,12 +96,12 @@ export function createInput(canvas: HTMLCanvasElement, root: HTMLElement, { act,
     touch,
     get behind() { return held.has('behind') },
     /** Once for every frame that moves the game on: a click shorter than that must not get lost. */
-    read(driving: boolean): Input {
+    read(driving: boolean, flying = false): Input {
       const fire = held.has('fire') || clicked || touch.fire || touch.tapped
       clicked = touch.tapped = false
       return {
         sprint: held.has('sprint') || touch.sprint,
-        throttle: axis('up', 'down') || (driving ? touch.pedal : touch.y),
+        throttle: axis('up', 'down') || (driving && !flying ? touch.pedal : touch.y),
         steer: axis('right', 'left') || touch.x,
         brake: held.has('brake') || touch.handbrake,
         aim: held.has('aim') || touch.aim,

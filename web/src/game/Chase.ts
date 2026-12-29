@@ -1,6 +1,6 @@
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
-import type { Collision } from '../ride/Collision'
-import type { Ground } from './Handling'
+import { OVERHEAD, type Collision } from '../ride/Collision'
+import type { Fields } from '../world/surfaces'
 import { angle, bearing, distance } from './Roads'
 import type { Sandbox } from './Sandbox'
 
@@ -21,7 +21,7 @@ export class Chase {
   private aims = 0
   private widen = 0
   private clock = 0
-  constructor(private camera: PerspectiveCamera, private collision: Collision, private ground: Ground) {}
+  constructor(private camera: PerspectiveCamera, private collision: Collision, private ground: Fields) {}
 
   reset(h: number) {
     this.yaw = h
@@ -62,8 +62,14 @@ export class Chase {
     return Math.max(0.4, free)
   }
 
+  /** How much of the way back is clear of roofs, from a point so many metres up to one `dy` higher. */
+  private roofs({ x, z }: { x: number; z: number }, y: number, dx: number, dy: number, dz: number) {
+    for (let i = 1; i <= 14; i++) if (this.ground.roofs.at(x + (dx * i) / 14, z + (dz * i) / 14) > y + (dy * i) / 14 - 0.4) return Math.max(0.12, (i - 1) / 14)
+    return 1
+  }
+
   update(dt: number, game: Sandbox, fov: number) {
-    const { camera, ground } = this, { ride, foot, player: p } = game, narrow = camera.aspect < 1
+    const { camera, ground } = this, { ride, foot, player: p, flyer } = game, narrow = camera.aspect < 1
     this.idle += dt
     this.clock += dt
     this.aims += ((foot.aiming && !ride ? 1 : 0) - this.aims) * Math.min(1, dt * 12)
@@ -75,20 +81,23 @@ export class Chase {
       // Behind the vehicle, but looking a little into a slide.
       const slide = ride.speed > 3 ? Math.atan2(ride.slip, ride.speed) * 0.45 : 0
       this.yaw += angle(ride.heading + slide, this.yaw) * Math.min(1, dt * 3.6)
-      this.pitch += (0.16 - this.pitch) * Math.min(1, dt * 2)
+      this.pitch += ((flyer ? 0.2 + Math.min(0.16, p.y * 0.0012) : 0.16) - this.pitch) * Math.min(1, dt * 2)
     }
     const yaw = this.yaw + (this.behind ? Math.PI : 0), { aims } = this, k = ZOOMS[this.zoom]
-    const long = ride ? (ride.spec.radius + ride.spec.span) * 1.25 + 3.7 : 3.5
+    const long = flyer ? 13.5 : ride ? (ride.spec.radius + ride.spec.span) * 1.25 + 3.7 : 3.5
     const back = ride ? (long * k + pace * 0.035) * (narrow ? 1.25 : 1) : MathUtils.lerp(long * k * (narrow ? 1.12 : 1), narrow ? 2.5 : 1.75, aims)
-    const side = ride ? 0 : MathUtils.lerp(0.34, 0.56, aims) * (narrow ? 0.6 : 1), up = ride ? ride.spec.tall * 0.72 + 0.62 : MathUtils.lerp(1.58, 1.63, aims) - Math.min(0.75, foot.down > 0.9 ? 0.75 : 0)
+    const side = ride ? 0 : MathUtils.lerp(0.34, 0.56, aims) * (narrow ? 0.6 : 1), up = flyer ? 3.4 : ride ? ride.spec.tall * 0.72 + 0.62 : MathUtils.lerp(1.58, 1.63, aims) - Math.min(0.75, foot.down > 0.9 ? 0.75 : 0)
     dir.set(Math.sin(yaw) * Math.cos(this.pitch), -Math.sin(this.pitch), -Math.cos(yaw) * Math.cos(this.pitch))
     const fx = p.x + Math.cos(yaw) * side, fz = p.z + Math.sin(yaw) * side, base = p.y + ground.height(p.x, p.z, p.y) * (ride ? 0 : 1) + game.air * 0.5
     const bx = -dir.x * back, bz = -dir.z * back
-    let free = Math.max(0.12, this.collision.clear(p.x, p.z, fx + bx, fz + bz) - 0.07)
+    const high = p.y + game.air > OVERHEAD
+    let free = high ? 1 : Math.max(0.12, this.collision.clear(p.x, p.z, fx + bx, fz + bz) - 0.07)
+    if (high || flyer) free = Math.min(free, this.roofs(p, base + up, fx + bx - p.x, -dir.y * back, fz + bz - p.z))
     if (!ride && base + up + this.pitch * back < p.y + 3) free = Math.min(free, this.vehicles(p, fx + bx - p.x, fz + bz - p.z))
     this.reach = free < this.reach ? free : this.reach + (free - this.reach) * Math.min(1, dt * 4)
     eye.set(p.x + (fx + bx - p.x) * this.reach, base + up - dir.y * back * this.reach, p.z + (fz + bz - p.z) * this.reach)
-    eye.y = Math.max(eye.y, ground.rise(eye.x, eye.z, p.y) + ground.height(eye.x, eye.z, p.y) + 0.28)
+    const near = high ? eye.y : p.y
+    eye.y = Math.max(eye.y, ground.rise(eye.x, eye.z, near) + ground.height(eye.x, eye.z, near) + 0.28)
     const shake = game.shake ** 2 * 0.32
     if (shake > 1e-4) {
       eye.x += Math.sin(this.clock * 61) * shake * 0.6

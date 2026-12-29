@@ -2,7 +2,7 @@ import { handling, type Spec } from '../game/Handling'
 import type { Collision, Obstacle } from './Collision'
 
 /** `brake` is the handbrake. The foot brake is throttle against the way it rolls. */
-export interface Controls { throttle: number; steer: number; brake: boolean }
+export interface Controls { throttle: number; steer: number; brake: boolean; /** Up or down, for whoever flies. */ lift?: number }
 
 const SLACK = 0.01 // metres of overlap that count as touching
 const PIVOT = 1.6 // rad/s, how fast it swivels on the spot when something is in the way

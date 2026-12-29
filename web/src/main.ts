@@ -81,7 +81,7 @@ async function start() {
   renderer.initTexture(fields.texture)
   const { tiles: materials, water } = createMaterials(library, fields)
   const streamer = new TileStreamer(scene, manifest, materials, collision, tilesUrl, fields, renderer, TRAILER ? EVERYTHING : undefined)
-  addHeroes(scene, manifest, materials.buildings, collision, assets.replaced)
+  addHeroes(scene, manifest, materials.buildings, collision, fields.roofs, assets.replaced)
   const plants = plantTrees(scene, street, collision)
   const scatters = [...plants.scatters, ...furnish(scene, street, collision)]
   fields.decks = new Decks(street)
@@ -162,7 +162,8 @@ async function start() {
     if (menu.mode === 'pause' && !stale) return // time stands still, and so may the graphics card
     if (game.over && game.over.time < 2) dt *= 0.4 // the end comes slowly
     const { player } = game
-    streamer.update(player.x, player.z)
+    streamer.update(player.x, player.z, player.y)
+    sky.rise(fixedView ? 0 : player.y)
     if (streamer.covers(player.x, player.z, waiting ? 150 : 0)) {
       if (waiting) hud.loading(null)
       waiting = false
@@ -170,7 +171,7 @@ async function start() {
       if (playing) {
         chase.behind = input.behind
         if (input.touch.fire && game.foot.armed) chase.assist(game)
-        if ((owed += dt) >= STEP) for (const controls = input.read(!!game.ride); owed >= STEP; owed -= STEP) game.step(STEP, controls, chase.yaw)
+        if ((owed += dt) >= STEP) for (const controls = input.read(!!game.ride, !!game.flyer); owed >= STEP; owed -= STEP) game.step(STEP, controls, chase.yaw)
       }
     } else {
       if (loader.on) loader.part('city', streamer.loadedCount / (streamer.loadedCount + streamer.pendingCount))
@@ -221,11 +222,12 @@ async function start() {
     get objective() { return game.feed.objective },
     get target() { const t = game.jobs.target ?? game.pin; return t ? { x: t.x, z: t.z } : null },
     get route() { return game.route.map(({ x, z }) => ({ x, z })) },
-    get vehicles() { return game.motors.list.map((m) => ({ id: m.id, kind: m.kind, x: m.x, z: m.z, heading: m.heading, pace: m.pace, hp: m.hp, dents: [...m.dents], driver: m.driver?.role ?? null, mine: m === game.ride, wreck: m.wreck })) },
+    get vehicles() { return game.motors.list.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, z: m.z, heading: m.heading, pace: m.pace, hp: m.hp, dents: [...m.dents], driver: m.driver?.role ?? null, mine: m === game.ride, wreck: m.wreck })) },
     get people() { return [...game.folk.all()].map(({ id, x, z, role, mood, hp, heading, speed }) => ({ id, x, z, role, mood, hp, heading, speed })) },
     get speech() { return game.talk.now.map(({ line: [si, en] }) => ({ si, en })) },
     get muted() { return game.sound.muted },
     get jumpHeight() { return game.air },
+    get flying() { return !!game.flyer?.aloft },
     get position() { return { x: game.player.x, y: height(), z: game.player.z } },
     get speed() { return game.ride ? game.ride.speed : game.foot.speed },
     get heading() { return game.player.heading },

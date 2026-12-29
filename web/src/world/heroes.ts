@@ -1,5 +1,5 @@
 /** Everything modelled by hand: the shrines here and in redMosque.ts, the towers and public buildings in landmarks/. */
-import { Mesh, type Material, type Scene } from 'three'
+import { Mesh, Vector3, type Material, type Scene } from 'three'
 import type { Collision } from '../ride/Collision'
 import type { Manifest } from '../tiles/format'
 import { geometryOf } from '../tiles/TileStreamer'
@@ -7,6 +7,7 @@ import { landmarks } from './landmarks'
 import { Site } from './landmarks/site'
 import { Model, modelMaterial, type Finish } from './model'
 import { redMosque } from './redMosque'
+import { Cover, type Roofs } from './roofs'
 import { MIRRORED } from './water'
 
 type P3 = [number, number, number]
@@ -87,13 +88,16 @@ function seemaMalaka() {
 
 const CELL = 500 // metres; what stands in one cell becomes one mesh
 
-export function addHeroes(scene: Scene, { heroes }: Manifest, facade: Material, collision: Collision, replaced: ReadonlySet<string> = new Set()) {
-  const material = modelMaterial()
+export function addHeroes(scene: Scene, { heroes }: Manifest, facade: Material, collision: Collision, roofs: Roofs, replaced: ReadonlySet<string> = new Set()) {
+  const material = modelMaterial(), cover = new Cover(), corner = new Vector3()
   const settle = (mesh: Mesh) => {
     mesh.castShadow = mesh.receiveShadow = true
     mesh.layers.enable(MIRRORED)
     mesh.updateMatrixWorld()
     mesh.matrixAutoUpdate = false
+    const { position, posTop } = mesh.geometry.attributes, at = posTop ?? position, points = new Float32Array(at.count * 3)
+    for (let i = 0; i < at.count; i++) corner.set(at.getX(i), at.getY(i), at.getZ(i)).applyMatrix4(mesh.matrixWorld).toArray(points, i * 3)
+    cover.add(points, mesh.geometry.index!.array)
     scene.add(mesh)
   }
   const stand = (geometry: ReturnType<Model['build']>, [x, z]: [number, number], turn: number) => {
@@ -121,4 +125,5 @@ export function addHeroes(scene: Scene, { heroes }: Manifest, facade: Material, 
     settle(mesh)
     collision.add(mesh.name, Float32Array.from(site.obstacles), new Float32Array())
   }
+  roofs.write(cover.finish())
 }

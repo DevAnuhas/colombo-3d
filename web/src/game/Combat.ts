@@ -89,7 +89,7 @@ export class Combat {
     this.motors.blast(motor, BLAST)
     const hit: [Person, number][] = []
     for (const who of this.folk.all()) {
-      const share = 1 - distance(who, motor) / BLAST
+      const share = Math.abs(who.y - motor.y) > BLAST ? 0 : 1 - distance(who, motor) / BLAST
       if (share <= 0) continue
       this.folk.knock(who, motor, 3 + share * 7, 30 + share * 130, 2 + share * 3)
       hit.push([who, share])
@@ -98,5 +98,5 @@ export class Combat {
     return hit
   }
   /** How much of a blast somebody at `p` gets. */
-  share(motor: Point, p: Point) { return Math.max(0, 1 - distance(motor, p) / BLAST) }
+  share(motor: Motor, p: Point & { y: number }) { return Math.max(0, 1 - Math.hypot(distance(motor, p), motor.y - p.y) / BLAST) }
 }

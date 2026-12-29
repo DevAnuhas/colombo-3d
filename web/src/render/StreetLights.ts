@@ -75,8 +75,13 @@ export class StreetLights {
     traffic: (Point & Pick<Car, 'y' | 'heading' | 'kind'>)[],
     patrols: Car[],
   ) {
-    this.beam.intensity = car ? night * 385 : 0
-    if (car) {
+    this.beam.intensity = car ? night * (car.air ? Math.min(5200, 300 + 5.5 * ((car.y ?? 0) - this.ground.rise(car.x, car.z, car.y)) ** 2) : 385) : 0
+    this.beam.distance = car?.air ? 190 : 36
+    if (car?.air) { // a searchlight, down and ahead, and dimmer the closer the ground is
+      const lamp = along(car, car.heading, 2), to = along(car, car.heading, 24)
+      this.beam.position.set(lamp.x, (car.y ?? 0) + 0.4, lamp.z)
+      this.beam.target.position.set(to.x, (car.y ?? 0) - (car.air.landed ? 2 : 17), to.z)
+    } else if (car) {
       const spec = handling[car.kind],
         d = spec.span + spec.radius
       const lamp = along(car, car.heading, d),
@@ -113,7 +118,7 @@ export class StreetLights {
         if (distance(patrol, p) < 100) {
           put(pools, patrol, this.ground.rise(patrol.x, patrol.z, patrol.y) + 0.06, 4.8, 5.5, flash, patrol.heading)
         }
-      if (car) {
+      if (car && !car.air) {
         const spec = handling[car.kind],
           tail = along(car, car.heading, -spec.span - spec.radius - 0.45)
         put(pools, tail, this.ground.rise(tail.x, tail.z, car.y) + 0.04, 1.9, car.braking ? 2.1 : 1.15, red, car.heading)

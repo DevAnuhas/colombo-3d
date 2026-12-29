@@ -9,6 +9,7 @@ export function createTouch(canvas: HTMLCanvasElement, root: HTMLElement, look: 
   root.insertAdjacentHTML('beforeend', `
     <div class="stick" role="img" aria-label="Stick. Slide your left thumb to steer or walk."><i></i></div>
     <div class="thumbs driving"><button type="button" data-do="exit">Exit</button><button type="button" data-do="horn">Horn</button><button type="button" data-do="drift">Drift</button><button type="button" data-do="back">Brake</button><button type="button" data-do="go">Go</button></div>
+    <div class="thumbs flying"><button type="button" data-do="exit">Exit</button><button type="button" data-do="sink">Down</button><button type="button" data-do="climb">Up</button></div>
     <div class="thumbs walking"><button type="button" data-do="jump">Jump</button><button type="button" data-do="enter">Enter</button><button type="button" data-do="swap">Weapon</button><button type="button" data-do="sprint">Run</button><button type="button" data-do="aim">Aim</button><button type="button" data-do="fire"><span>Punch</span><span>Shoot</span></button></div>
     <button class="halt" type="button" aria-label="Pause">${svg(glyphs.pause)}</button>`)
   const state: Touch = { x: 0, y: 0, pedal: 0, sprint: false, handbrake: false, aim: false, fire: false, tapped: false }
@@ -75,6 +76,8 @@ export function createTouch(canvas: HTMLCanvasElement, root: HTMLElement, look: 
     back: (on) => (state.pedal = on ? -1 : 0), // reverses once stopped, like S
     drift: (on) => (state.handbrake = on),
     sprint: (on) => (state.sprint = on),
+    climb: (on) => (state.handbrake = on), // the same as Space and Shift
+    sink: (on) => (state.sprint = on),
     fire(on) { state.fire = on; if (on) state.tapped = true },
     exit: (on) => on && act('interact'),
     enter: (on) => on && act('interact'),

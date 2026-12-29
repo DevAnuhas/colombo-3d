@@ -3,78 +3,22 @@
  * drive on the same tyres, shove each other about, take damage and, in the end, blow up.
  */
 import type { Collision } from '../ride/Collision'
-import { Vehicle, type Controls } from '../ride/Vehicle'
-import type { Role } from '../render/wardrobe'
+import type { Controls } from '../ride/Vehicle'
 import type { Traffic } from '../street/Traffic'
 import type { Fields } from '../world/surfaces'
-import { handling, type Car, type Kind } from './Handling'
+import { flies, handling, type Kind } from './Handling'
+import { Helicopter } from './Helicopter'
+import { clamp, FUSE, Motor, pilot, type Pilot } from './Motor'
 import { along, angle, bearing, distance, type Point, type Roads } from './Roads'
+
+export { Motor, pilot }
+export type { Occupant, Pilot, Errand } from './Motor'
 
 const STRIKE = 1.4 // m/s; traffic hit harder than this leaves its lane
 const RESTITUTION = 0.12, SCRAPE = 0.28
-const SMOKES = 0.35 // share of the health below which it smokes
 const MOST = 26
-const FUSE = 4.5 // seconds from the first flames to the bang
 
-/** Whoever sits in it. `as` picks who that is, `id` tells them apart from everybody else. */
-export interface Occupant { id: number; as: number; role: Role | 'officer' }
-export type Errand = 'wait' | 'leave' | 'flee' | 'chase' | 'park'
-export interface Pilot { errand: Errand; time: number; pace: number; path: Point[]; reroute: number; stuck: number; back: number; turn: number; goal: Point | null; /** Metres to the left of the middle of the road. */ keep: number; ram: boolean }
-
-export const pilot = (errand: Errand, pace = 9): Pilot => ({ errand, pace, time: 0, path: [], reroute: 0, stuck: 0, back: 0, turn: 1, goal: null, keep: 1.9, ram: false })
-
-const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n))
 const HANDBRAKE: Controls = { throttle: 0, steer: 0, brake: true }
-
-export class Motor extends Vehicle {
-  hp: number
-  readonly full: number
-  /** How far the front, the back, the left and the right side are pushed in, from 0 to 1. */
-  readonly dents: [number, number, number, number] = [0, 0, 0, 0]
-  driver: Occupant | null = null
-  /** Picks the passengers, if there are any. */
-  guests?: number
-  pilot: Pilot | null = null
-  /** The player has driven it, or a job is about it, so it stays where it is. */
-  owned = false
-  siren = false
-  honk = 0
-  /** Seconds until a burning one blows up. */
-  fuse = Infinity
-  wreck = false
-  /** Seconds since the player knocked it about. */
-  grudge = Infinity
-  constructor(collision: Collision, bounds: Motors['bounds'], ground: Fields, readonly id: number, readonly kind: Kind, public color: string) {
-    super(collision, bounds, (x, z, near) => ground.rise(x, z, near))
-    this.spec = handling[kind]
-    this.hp = this.full = 1000 * this.spec.tough
-  }
-  get car(): Car {
-    const { kind, color, x, y, z, heading, speed, steer, braking } = this
-    return { kind, color, x, y, z, heading, speed, steer, braking }
-  }
-  get pace() { return Math.hypot(this.speed, this.slip) }
-  get smokes() { return !this.wreck && this.hp < this.full * SMOKES }
-  /** The nearest place on its middle line. */
-  spine(p: Point) {
-    const dx = p.x - this.x, dz = p.z - this.z, sin = Math.sin(this.heading), cos = Math.cos(this.heading)
-    return along(this, this.heading, clamp(dx * sin - dz * cos, this.spec.span))
-  }
-  /** From its side to a point. */
-  gap(p: Point) { return distance(this.spine(p), p) - this.spec.radius }
-  hurt(damage: number) {
-    if (this.wreck) return
-    this.hp -= damage
-    if (this.hp <= 0 && this.fuse === Infinity) this.fuse = FUSE
-  }
-  /** Push the bodywork in where something hit it. */
-  dent(at: Point, blow: number) {
-    const dx = at.x - this.x, dz = at.z - this.z, sin = Math.sin(this.heading), cos = Math.cos(this.heading)
-    const ahead = (dx * sin - dz * cos) / (this.spec.span + this.spec.radius), aside = (dx * cos + dz * sin) / this.spec.radius
-    const side = Math.abs(ahead) > Math.abs(aside) * 0.8 ? (ahead > 0 ? 0 : 1) : aside < 0 ? 2 : 3
-    this.dents[side] = Math.min(1, this.dents[side] + Math.max(0, blow - 1.5) * 0.05)
-  }
-}
 
 /** `blow` is how much speed the harder hit one changed by, in m/s. Without `b` it was a wall. */
 export interface Crash { a: Motor; b: Motor | null; blow: number; at: Point }
@@ -92,7 +36,7 @@ export class Motors {
   ) {}
 
   add(kind: Kind, color: string, { x, y = 0, z, heading }: Point & { y?: number; heading: number }, speed = 0) {
-    const motor = new Motor(this.collision, this.bounds, this.ground, ++this.count, kind, color)
+    const motor = new (flies(kind) ? Helicopter : Motor)(this.collision, this.bounds, this.ground, ++this.count, kind, color)
     motor.teleport(x, z, heading, y)
     motor.speed = speed
     this.list.push(motor)
@@ -124,12 +68,12 @@ export class Motors {
     for (const m of this.list) {
       m.grudge += dt
       m.honk -= dt
-      if (m.wreck) { if (m.pace > 0.05 || m.spin) m.step(dt, HANDBRAKE); continue }
+      if (m.wreck) { if (m.aloft || m.pace > 0.05 || m.spin) m.step(dt, HANDBRAKE); continue }
       if (m.smokes && m.fuse === Infinity) m.hp -= dt * 4 // it only gets worse
       if (m.hp <= 0 && m.fuse === Infinity) m.fuse = FUSE
       if ((m.fuse -= dt) <= 0) { this.bang(m); continue }
       const controls = m === mine ? input : m.pilot && m.driver ? this.steer(m, m.pilot, dt) : HANDBRAKE
-      if (controls === HANDBRAKE && m.pace < 0.02 && Math.abs(m.spin) < 0.02) { m.speed = m.slip = m.spin = 0; m.steer *= 0.9; m.braking = m.sliding = false; continue }
+      if (controls === HANDBRAKE && !m.aloft && !(m instanceof Helicopter && m.rotor) && m.pace < 0.02 && Math.abs(m.spin) < 0.02) { m.speed = m.slip = m.spin = 0; m.steer *= 0.9; m.braking = m.sliding = false; continue }
       m.step(dt, m.smokes && controls.throttle ? { ...controls, throttle: controls.throttle * 0.7 } : controls)
       if (m.impact > 2.5) {
         const at = along(m, m.heading, m.end * (m.spec.span + m.spec.radius))
@@ -231,10 +175,10 @@ export class Motors {
 
   /** Throw everything near an explosion about. */
   blast(at: Motor, reach: number) {
-    for (const c of [...this.others]) if (distance(c, at) < reach + 1) this.loosen(c.id)
+    for (const c of [...this.others]) if (distance(c, at) < reach + 1 && Math.abs(c.y - at.y) < reach) this.loosen(c.id)
     for (const m of this.list) {
       const far = distance(m, at)
-      if (m === at || far > reach + 1) continue
+      if (m === at || far > reach + 1 || Math.abs(m.y - at.y) > reach) continue
       const h = bearing(at, m), force = (1 - far / (reach + 2)) * 9000, spot = m.spine(at)
       m.push(Math.sin(h) * force, -Math.cos(h) * force, spot.x - m.x, spot.z - m.z)
       m.hurt(900 * (1 - far / (reach + 2)))

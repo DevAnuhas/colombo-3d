@@ -33,8 +33,8 @@ export function createRadar(frame: HTMLElement, city: CityMap) {
     update(dt: number, game: Sandbox, yaw: number) {
       if (!w || frame.hidden || (handheld && frames++ % 2)) return
       const { player, ride, police, jobs, spots, foot } = game, seen = police.seen && police.stars > 0, wanted = police.stars > 0
-      tilt += ((ride ? 0.88 : 0) - tilt) * Math.min(1, dt * 4)
-      const zoom = (ride ? 1.5 - Math.min(0.62, ride.pace * 0.024) : 1.9) * Math.min(1.15, w / 300)
+      tilt += ((game.flyer ? 0.6 : ride ? 0.88 : 0) - tilt) * Math.min(1, dt * 4)
+      const zoom = (game.flyer ? 1.2 - Math.min(0.78, game.flyer.y * 0.006) : ride ? 1.5 - Math.min(0.62, ride.pace * 0.024) : 1.9) * Math.min(1.15, w / 300)
       scale += (zoom - scale) * Math.min(1, dt * 1.6)
       const ax = w, ay = h * 2, sin = Math.sin(yaw), cos = Math.cos(yaw), { x, z } = player
 
@@ -47,7 +47,8 @@ export function createRadar(frame: HTMLElement, city: CityMap) {
       c.scale(scale, scale)
       c.translate(-x, -z)
       const reach = Math.hypot(w, h * 2) / scale
-      city.draw(c, 'radar', paint, handheld ? 1.6 : 2.4, [Math.max(city.edge[0] - 500, x - reach), Math.max(city.edge[1] - 500, z - reach), x + reach, z + reach])
+      city.draw(c, 'radar', paint, scale < 0.84 ? 1 : handheld ? 1.6 : 2.4, [ // from high up it shows more squares than it keeps fine ones
+        Math.max(city.edge[0] - 500, x - reach), Math.max(city.edge[1] - 500, z - reach), x + reach, z + reach])
       const { route } = game
       if (route.length) {
         c.beginPath()
@@ -91,7 +92,7 @@ export function createRadar(frame: HTMLElement, city: CityMap) {
       }
       const r = handheld ? 7 : 8.5
       if (!wanted || jobs.active) {
-        for (const b of [...spots.blips, ...jobs.blips]) if (b.rim || distance(b, player) < 260) place(b, !!b.rim, (px, py) => stamp(o, b.icon, px, py, r))
+        for (const b of [...spots.blips, ...jobs.blips]) if (b.rim || distance(b, player) < 260 / Math.min(1, scale)) place(b, !!b.rim, (px, py) => stamp(o, b.icon, px, py, r))
       }
       if (game.pin && !jobs.target) place(game.pin, true, (px, py) => stamp(o, 'pin', px, py, r))
       const beat = Math.floor(performance.now() / 240) % 2

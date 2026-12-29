@@ -154,6 +154,8 @@ export class MeshBuilder {
   bend(rise: Uint8Array) { bend(this.pos.subarray(0, this.count * 4), this.q, rise) }
 
   get empty() { return this.indices === 0 }
+  /** Corners of triangles so far. */
+  get corners() { return this.indices }
 
   finish(): DecodedMesh {
     const n = this.count * 4, wide = this.count > 65535, idx = this.idx.subarray(0, this.indices)

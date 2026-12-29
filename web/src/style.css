@@ -148,11 +148,12 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 0.45em; border-radius:
 .touch .stick { left: calc(var(--left) + 4px); bottom: calc(var(--bottom) + 8px); display: block; width: var(--stick); height: var(--stick); border-radius: 50%; background: rgb(18 19 34 / 0.34); box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.32); }
 .stick i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: rgb(246 243 238 / 0.82); translate: calc(var(--x, 0) * 44px) calc(var(--y, 0) * 44px); }
 .touch .thumbs { right: var(--right); bottom: calc(var(--bottom) + 8px); display: grid; grid-template-columns: repeat(3, var(--key)); gap: 9px; justify-content: end; }
-.touch .on-foot .driving, .touch.on-foot .driving, .touch:not(.on-foot) .walking { display: none; }
+.touch .on-foot .driving, .touch.on-foot .driving, .touch:not(.on-foot) .walking, .touch.flying .thumbs.driving, .touch:not(.flying) .thumbs.flying { display: none; }
 .thumbs button { display: grid; place-items: center; height: var(--key); border-radius: 50%; background: rgb(18 19 34 / 0.5); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.36); font-weight: 650; font-size: 13px; font-stretch: 88%; touch-action: none; }
 .thumbs [data-down], .thumbs [aria-pressed='true'] { background: var(--paper); color: var(--night); }
 .thumbs [data-do='exit'] { grid-column: 2; }
-.thumbs [data-do='go'], .thumbs [data-do='fire'] { background: rgb(255 95 162 / 0.82); box-shadow: none; font-size: 16px; }
+.thumbs.flying [data-do='exit'] { grid-column: auto; }
+.thumbs [data-do='go'], .thumbs [data-do='climb'], .thumbs [data-do='fire'] { background: rgb(255 95 162 / 0.82); box-shadow: none; font-size: 16px; }
 .touch.armed [data-do='fire'] span:first-child, .touch:not(.armed) [data-do='fire'] span:last-child { display: none; }
 .touch .halt { top: var(--top); left: calc(var(--left) + var(--radar) + 10px); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(18 19 34 / 0.5); }
 .touch .radar { bottom: auto; top: var(--top); border-radius: 12px; }
@@ -164,17 +165,20 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 0.45em; border-radius:
 .touch .boxes .tip { font-size: 14px; }
 .touch .words { bottom: calc(var(--bottom) + 2 * var(--key) + 34px); width: calc(100vw - 28px); font-size: 16px; }
 .touch .place { bottom: calc(var(--bottom) + 2 * var(--key) + 94px); font-size: 16px; }
+.touch.flying .place { bottom: calc(var(--bottom) + max(var(--key) + 86px, var(--stick) + 74px)); }
+.touch.flying .words { bottom: calc(var(--bottom) + max(var(--key) + 26px, var(--stick) + 18px)); }
+.touch .place .speed { font-size: 22px; }
 .touch .purse { font-size: 16px; }
 .touch .stars svg { width: 20px; height: 20px; }
 @media (orientation: landscape) and (max-height: 560px) {
   .touch #hud { --radar: 156px; --key: 56px; }
   .touch .thumbs { grid-template-columns: repeat(5, var(--key)); }
-  .touch .walking { grid-template-columns: repeat(3, var(--key)); }
+  .touch .walking, .touch .thumbs.flying { grid-template-columns: repeat(3, var(--key)); }
   .touch .thumbs [data-do='exit'] { grid-column: auto; }
   /* between the stick and the buttons */
   .touch .words { left: calc(var(--left) + var(--stick) + 16px); right: calc(var(--right) + 5 * var(--key) + 48px); bottom: calc(var(--bottom) + 4px); width: auto; translate: none; font-size: 15px; }
-  .touch.on-foot .words { right: calc(var(--right) + 3 * var(--key) + 30px); }
-  .touch .place { bottom: calc(var(--bottom) + var(--key) + 26px); }
+  .touch.on-foot .words, .touch.flying .words { right: calc(var(--right) + 3 * var(--key) + 30px); bottom: calc(var(--bottom) + 4px); }
+  .touch .place, .touch.flying .place { bottom: calc(var(--bottom) + var(--key) + 26px); }
   .touch .halt { left: calc(var(--left) + var(--radar) + 10px); }
   .touch.on-foot .place { bottom: calc(var(--bottom) + 2 * var(--key) + 34px); }
   .touch .boxes { top: var(--top); left: calc(var(--left) + var(--radar) + 66px); max-width: 230px; }

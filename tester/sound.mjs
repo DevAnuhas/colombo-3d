@@ -26,6 +26,7 @@ async function render(name) {
   const cars = [pass(1, 'tuktuk', 3, 9, -5), pass(2, 'ctb-bus', 6, -8, -9), pass(3, 'hatch', 8, 13, -5), pass(4, 'scooter', 5, -11, -8)]
   const scenes = {
     tuktuk: drive('tuktuk', 17, 9), hatch: drive('hatch', 33, 11), bus: drive('ctb-bus', 17, 10), scooter: drive('scooter', 22, 7),
+    helicopter: { long: 14, at: (t) => ({ car: { kind: 'helicopter', speed: go(t, 4, 8, 50), rotor: Math.min(1, Math.max(0.15, (t - 1.1) / 2)) }, throttle: t > 3 && t < 11 ? 1 : 0, horn: null, up: Math.max(0, t - 3) * 10 }), events: [] },
     mayhem: {
       long: 15,
       at: (t) => ({ car: null, throttle: 0, horn: null, siren: t > 10.5 ? Math.min(0.95, (t - 10.5) / 4) : 0, others: cars.map((c) => c(t)) }),
@@ -55,7 +56,7 @@ function save(name, pcm) {
   h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
   writeFileSync(`${out}sound-${name}.wav`, Buffer.concat([h, pcm]))
 }
-for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'mayhem', 'crashes']) {
+for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes']) {
   const { peak, start, later, wav } = await page.evaluate(render, name)
   save(name, Buffer.from(wav, 'base64'))
   console.log(name.padEnd(8), 'peak', peak.toFixed(2), ' idling', start.toFixed(3), ' halfway', later.toFixed(3))

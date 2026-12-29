@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder'
 import { relief, shell, type Solid } from '../kit/buildings'
 import { decks, edges } from '../kit/edges'
 import { bend, MeshBuilder, sphereOf } from '../kit/MeshBuilder'
+import { Cover } from '../world/roofs'
 import type { DecodedMesh, DecodedTile, DecodeReply, DecodeRequest, MeshKind } from './format'
 
 const MAGIC = 0x32544c43
@@ -103,11 +104,17 @@ function decode(id: string, raw: Uint8Array): DecodedTile {
   const shells = new MeshBuilder(header.solids?.q ?? LINE_UNIT)
   decks(shells, lines, deck && mesh(deck))
   if (rise) shells.bend(rise)
+  const first = shells.corners // decks are streets, not roofs
   for (const s of solids) shell(shells, s)
   // Towers carry their own ledges and fins at any distance; there are fewer than a hundred of them.
   if (id === 'base') for (const s of solids) relief(shells, s)
 
-  const [ox, oz] = header.o
+  const [ox, oz] = header.o, buildings = shells.empty ? undefined : shells.finish(), roofs = new Cover()
+  if (buildings && (close || id === 'base')) { // nobody gets to the city beyond the grid
+    const { pos, scale } = buildings, points = new Float32Array((pos.length / 4) * 3)
+    for (let i = 0, n = 0; i < pos.length; i += 4) { points[n++] = pos[i] * scale + ox; points[n++] = pos[i + 1] * scale; points[n++] = pos[i + 2] * scale + oz }
+    roofs.add(points, buildings.idx, first)
+  }
   const walls: number[] = [], shore: number[] = []
   const segments = (out: number[], line: Float64Array, closed: boolean) => {
     for (let i = 0; i + (closed ? 0 : 3) < line.length; i += 2) {
@@ -122,9 +129,9 @@ function decode(id: string, raw: Uint8Array): DecodedTile {
     origin: header.o,
     meshes: {
       ...Object.fromEntries(flat),
-      ...(!shells.empty && { buildings: shells.finish() }),
+      ...(buildings && { buildings }),
     },
-    walls: Float32Array.from(walls), shore: Float32Array.from(shore), fields, rise,
+    walls: Float32Array.from(walls), shore: Float32Array.from(shore), roofs: roofs.finish(), fields, rise,
   }
 }
 
@@ -153,7 +160,7 @@ self.onmessage = async ({ data }: MessageEvent<DecodeRequest>) => {
     if (!response.ok) throw new Error(`${response.status} for ${data.url}`)
     const [packed] = await Promise.all([response.arrayBuffer(), MeshoptDecoder.ready])
     const tile = decode(id, inflateSync(new Uint8Array(packed)))
-    reply({ id, tile }, [...Object.values(tile.meshes).flatMap(buffersOf), tile.walls.buffer, tile.shore.buffer, ...[tile.fields, tile.rise].flatMap((a) => (a ? [a.buffer] : []))])
+    reply({ id, tile }, [...Object.values(tile.meshes).flatMap(buffersOf), tile.walls.buffer, tile.shore.buffer, tile.roofs.buffer, ...[tile.fields, tile.rise].flatMap((a) => (a ? [a.buffer] : []))])
   } catch (error) {
     reply({ id, error: String(error) })
   }

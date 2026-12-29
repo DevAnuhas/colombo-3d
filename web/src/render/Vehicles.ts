@@ -1,12 +1,14 @@
 import {
-  BoxGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Sphere, Vector2, Vector3,
+  BoxGeometry, CircleGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, Sphere, Vector2, Vector3,
   type BufferGeometry, type PerspectiveCamera, type Scene,
 } from 'three'
 import { bike, handling, type Car, type Ground, type Kind, type Spec } from '../game/Handling'
 import { contactShade } from '../world/model'
+import { DISCS } from './helicopter'
 import type { Garage, Part, VehicleModel } from './models'
 import type { Seat } from './People'
 
+const LEAN = 1.6 // metres above its skids, where a helicopter tips over
 const NEAR = 46 // metres from the camera; beyond, one coarse mesh with dark windows does
 const MOST = 72 // of a kind at once
 const parts: Part[] = ['body', 'glass', 'wheel', 'steer', 'far']
@@ -118,11 +120,30 @@ class Batch {
 
 interface Pose { travel: number; steer: number; pitch: number; lean: number; speed: number; body: Matrix4; level: number; seen: boolean }
 const white = new Color('#ffffff'), beacons = [[new Color('#3a0705'), new Color('#ff2114').multiplyScalar(9)], [new Color('#050d3a'), new Color('#1f45ff').multiplyScalar(11)]]
-const chassis = new Matrix4(), body = new Matrix4(), fork = new Matrix4(), wheel = new Matrix4(), turn = new Matrix4(), size = new Vector3()
+const power = new Color(), chassis = new Matrix4(), body = new Matrix4(), fork = new Matrix4(), wheel = new Matrix4(), turn = new Matrix4(), size = new Vector3()
 const place = new Matrix4(), pivot = new Vector3(), spot = new Vector3()
 const clamp = (n: number, limit: number) => Math.max(-limit, Math.min(limit, n))
 /** These steer with bars that carry the front wheel along. */
 const barred = (kind: Kind) => kind === 'tuktuk' || bike(kind)
+
+/** What is left to see of blades that turn too fast. */
+function blur() {
+  const mesh = new InstancedMesh(new CircleGeometry(1, 48).rotateX(-Math.PI / 2), new ShaderMaterial({
+    transparent: true, depthWrite: false, side: DoubleSide,
+    vertexShader: 'varying vec2 vAt; varying float vPower; void main() { vAt = position.xz; vPower = instanceColor.r; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `
+      varying vec2 vAt;
+      varying float vPower;
+      void main() {
+        float r = length(vAt), a = atan(vAt.y, vAt.x);
+        float sweep = 0.75 + 0.25 * sin(a * 4.0), rim = smoothstep(0.93, 0.95, r) * (1.0 - smoothstep(0.985, 1.0, r));
+        gl_FragColor = vec4(mix(vec3(0.05, 0.055, 0.065), vec3(0.8, 0.6, 0.12), rim), (smoothstep(0.04, 0.12, r) * (1.0 - smoothstep(0.985, 1.0, r)) * 0.17 * sweep + rim * 0.12) * vPower);
+      }`,
+  }), 24)
+  mesh.frustumCulled = false
+  mesh.setColorAt(0, white)
+  return mesh
+}
 
 /** Draws every vehicle there is: traffic, parked, patrols and the player's. */
 export class Vehicles {
@@ -132,6 +153,7 @@ export class Vehicles {
   private readonly shade: InstancedMesh
   /** Red and blue on the roof of police cars. */
   private readonly lights = new InstancedMesh(new BoxGeometry(0.44, 0.1, 0.24), new MeshBasicMaterial(), 24)
+  private readonly discs = blur()
   private readonly frustum = new Frustum()
   private readonly sphere = new Sphere()
   private camera!: PerspectiveCamera
@@ -142,19 +164,21 @@ export class Vehicles {
     this.shade.frustumCulled = false
     this.lights.setColorAt(0, white)
     this.lights.frustumCulled = false
-    scene.add(this.shade, this.lights)
+    scene.add(this.shade, this.lights, this.discs)
   }
 
   begin(camera: PerspectiveCamera) {
     this.camera = camera
     this.frustum.setFromProjectionMatrix(turn.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const batch of Object.values(this.batches)) batch.begin()
-    this.shade.count = this.lights.count = 0
+    this.shade.count = this.lights.count = this.discs.count = 0
     for (const pose of this.poses.values()) pose.seen = false
   }
 
   /** `id` tells vehicles apart from frame to frame. */
-  draw(id: number, car: Car, dt: number, { flashing = false, dents, burnt }: State = {}) {
+  draw(id: number, car: Car, dt: number, state: State = {}) {
+    if (car.air) return this.fly(id, car, car.air, state)
+    const { flashing = false, dents, burnt } = state
     const { kind, x, y, z } = car, spec = handling[kind], batch = this.batches[kind], { model } = batch, { ground, camera } = this
     let pose = this.poses.get(id)
     if (!pose) this.poses.set(id, (pose = { travel: 0, steer: car.steer, pitch: 0, lean: 0, speed: car.speed, body: new Matrix4(), level: 0, seen: true }))
@@ -211,6 +235,46 @@ export class Vehicles {
     }
   }
 
+  /** A helicopter: it is where it says it is, whatever is below. */
+  private fly(id: number, { kind, x, y = 0, z, heading, color: name }: Car, { pitch, roll, rotor, angle, landed }: NonNullable<Car['air']>, { dents, burnt }: State) {
+    const batch = this.batches[kind], { model } = batch, { camera } = this
+    let pose = this.poses.get(id)
+    if (!pose) this.poses.set(id, (pose = { travel: 0, steer: 0, pitch: 0, lean: 0, speed: 0, body: new Matrix4(), level: 0, seen: true }))
+    pose.seen = true
+    const away = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z)
+    this.sphere.center.set(x, y + 1.5, z)
+    this.sphere.radius = 7.5
+    pose.level = this.frustum.intersectsSphere(this.sphere) ? (away < NEAR * 1.3 ? 2 : 1) : away < 90 ? 1 : 0
+    if (!pose.level) return
+    body.makeRotationY(-heading).setPosition(x, y + LEAN, z).multiply(turn.makeRotationX(-pitch)).multiply(turn.makeRotationZ(-roll)).multiply(turn.makeTranslation(0, -LEAN, 0))
+    pose.body.copy(body)
+    if (landed) {
+      turn.makeRotationY(-heading).setPosition(x, y + 0.02, z).scale(size.set(1.7, 1, 2.5))
+      this.shade.setMatrixAt(this.shade.count++, turn)
+    }
+    let color = this.colors.get(name)
+    if (!color) this.colors.set(name, (color = new Color(name)))
+    const strobe = burnt ? BURNT : rotor > 0.1 && performance.now() % 1100 < 90 ? 4 : 0
+    if (pose.level === 1) batch.put('far', body, color, 0, strobe, dents)
+    else {
+      batch.put('body', body, color, 0, strobe, dents)
+      if (!burnt) batch.put('glass', body, color, 0, strobe, dents)
+    }
+    const disc = (r: number) => {
+      if (rotor < 0.3 || this.discs.count >= 24) return
+      this.discs.setMatrixAt(this.discs.count, turn.copy(wheel).scale(size.setScalar(r)))
+      this.discs.setColorAt(this.discs.count++, power.setScalar((rotor - 0.3) / 0.7))
+    }
+    const { at } = model.hubs[0]
+    wheel.copy(body).multiply(turn.makeTranslation(at.x, at.y, at.z)).multiply(turn.makeRotationY(angle))
+    batch.put('wheel', wheel, color, 0, burnt ? BURNT : 0)
+    disc(DISCS.main)
+    wheel.copy(body).multiply(turn.makeTranslation(model.pivot.x, model.pivot.y, model.pivot.z)).multiply(turn.makeRotationX(angle * 4))
+    batch.put('steer', wheel, color, 0, burnt ? BURNT : 0)
+    wheel.multiply(turn.makeRotationZ(Math.PI / 2))
+    disc(DISCS.tail)
+  }
+
   /** Where somebody sits this frame, unless nobody could see them there: from afar the windows are dark. */
   seat(id: number, kind: Kind, name: string): Seat | null {
     const pose = this.poses.get(id), { model } = this.batches[kind], at = model.seats.get(name), bars = barred(kind)
@@ -227,11 +291,11 @@ export class Vehicles {
 
   finish() {
     for (const batch of Object.values(this.batches)) batch.finish()
-    for (const mesh of [this.shade, this.lights]) {
+    for (const mesh of [this.shade, this.lights, this.discs]) {
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = true
     }
-    this.lights.instanceColor!.needsUpdate = true
+    this.lights.instanceColor!.needsUpdate = this.discs.instanceColor!.needsUpdate = true
     for (const [id, pose] of this.poses) if (!pose.seen) this.poses.delete(id)
   }
 }

@@ -1,6 +1,6 @@
 /** The player on foot: running, jumping, getting hurt and getting up again. */
 import type { Act } from '../render/acting'
-import type { Collision } from '../ride/Collision'
+import { OVERHEAD, type Collision } from '../ride/Collision'
 import type { Controls } from '../ride/Vehicle'
 import type { Fields } from '../world/surfaces'
 import { along, angle, bearing, type Point } from './Roads'
@@ -42,6 +42,8 @@ export class Player {
   private left = false
   private kick = 0
   private vy = 0
+  /** How fast the last fall ended, in m/s, until somebody asks. */
+  private fall = 0
   private vx = 0
   private vz = 0
   private back = true
@@ -52,7 +54,7 @@ export class Player {
   constructor(private collision: Collision, private ground: Fields, private bounds: { x0: number; x1: number; z0: number; z1: number }) {}
 
   place(x: number, z: number, heading = this.heading, y = 0) {
-    Object.assign(this, { x, z, heading, y: this.ground.rise(x, z, y), speed: 0, air: 0, vy: 0, vx: 0, vz: 0, down: 0, punch: 0, reloading: 0, raised: 0, aiming: false })
+    Object.assign(this, { x, z, heading, y: this.ground.rise(x, z, y), speed: 0, air: 0, vy: 0, vx: 0, vz: 0, down: 0, punch: 0, reloading: 0, raised: 0, aiming: false, fall: 0 })
   }
   heal() {
     this.hp = this.stamina = 100
@@ -73,10 +75,17 @@ export class Player {
     this.vx = Math.sin(h) * force
     this.vz = -Math.cos(h) * force
     this.vy = Math.min(4, force * 0.35)
-    this.air = 0.02
+    this.air = Math.max(this.air, 0.02)
     this.fell = 0
     this.down = seconds + RISE
     this.aiming = false
+  }
+
+  /** What a fall just did. Jumping about does nothing. */
+  landed() {
+    const { fall } = this
+    this.fall = 0
+    return Math.max(0, fall - 9)
   }
 
   /** Every second counts, in a vehicle as well. */
@@ -105,7 +114,7 @@ export class Player {
   }
 
   step(dt: number, input: Input, yaw: number, pitch: number) {
-    const { collision } = this
+    const { collision } = this, was = { x: this.x, z: this.z }
     if (this.down > 0) {
       this.down -= dt
       this.fell += dt
@@ -145,14 +154,43 @@ export class Player {
     }
     this.x = Math.min(this.bounds.x1, Math.max(this.bounds.x0, this.x))
     this.z = Math.min(this.bounds.z1, Math.max(this.bounds.z0, this.z))
-    this.y = this.ground.rise(this.x, this.z, this.y)
+    const high = this.y + this.air
+    if (high > OVERHEAD) { // up on the roofs the walls are what stands higher
+      const { roofs } = this.ground, blocked = (x: number, z: number) => roofs.at(x, z) > high + 1.2
+      if (blocked(this.x, this.z)) {
+        if (!blocked(this.x, was.z)) this.z = was.z
+        else if (!blocked(was.x, this.z)) this.x = was.x
+        else Object.assign(this, was)
+      }
+    }
+    const level = this.ground.rise(this.x, this.z, this.air > 1.5 ? high : this.y)
+    if (this.y - level > 0.6) this.air += this.y - level // over the edge
+    else if (level - this.y > 0.6) this.air = Math.max(0, this.air - (level - this.y))
+    this.y = level
     this.vy -= dt * 11.5
     this.air = Math.max(0, this.air + this.vy * dt)
-    if (!this.air) this.vy = 0
+    if (this.air) return
+    if (this.vy < -7) {
+      this.fall = -this.vy
+      this.escape()
+    }
+    this.vy = 0
+  }
+  /** Whoever comes down along a wall may end up behind it. */
+  private escape() {
+    const { ground, collision } = this, open = (x: number, z: number) => !ground.indoors(x, z) && !collision.circle(x, z, 0.35)
+    if (this.y > OVERHEAD || open(this.x, this.z)) return
+    for (let r = 0.5; r < 40; r += 0.5) for (let k = 0; k < 16; k++) {
+      const at = along(this, (k * Math.PI) / 8, r)
+      if (!open(at.x, at.z)) continue
+      this.x = at.x
+      this.z = at.z
+      return
+    }
   }
   /** Never through a wall, however hard the push. */
   private shift(dx: number, dz: number) {
-    const share = this.collision.clear(this.x, this.z, this.x + dx, this.z + dz)
+    const share = this.y + this.air > OVERHEAD ? 1 : this.collision.clear(this.x, this.z, this.x + dx, this.z + dz)
     this.x += dx * (share < 1 ? share * 0.9 : 1)
     this.z += dz * (share < 1 ? share * 0.9 : 1)
   }

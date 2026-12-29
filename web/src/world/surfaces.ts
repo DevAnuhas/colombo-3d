@@ -6,6 +6,7 @@ import { Color, DataTexture, FloatType, LinearFilter, MeshStandardMaterial, NoCo
 import { lookTable } from '../kit/looks'
 import { riseAt } from '../kit/MeshBuilder'
 import { OVERHEAD } from '../ride/Collision'
+import { Roofs } from './roofs'
 import type { Decks } from '../street/flyovers'
 import type { Manifest, MeshKind } from '../tiles/format'
 import { NOISE, NOISE_MAP } from './atmosphere'
@@ -26,12 +27,14 @@ export class Fields {
   private readonly lifted: Uint8Array
   private readonly x0: number
   private readonly z0: number
+  readonly roofs: Roofs
   /** The flyovers above this ground. */
   decks?: Decks
 
   constructor(private readonly manifest: Manifest) {
     this.wide = (manifest.samples - 1) * manifest.grid.nx + 1
     this.deep = (manifest.samples - 1) * manifest.grid.nz + 1
+    this.roofs = new Roofs(manifest)
     this.data = new Uint8Array(this.wide * this.deep * 4)
     for (let i = 0; i < this.data.length; i += 4) this.data[i] = this.data[i + 2] = 255 // no wall and no shore nearby
     this.lifted = new Uint8Array(this.wide * this.deep)
@@ -56,12 +59,27 @@ export class Fields {
     return { patch, x, y }
   }
 
-  /** How far a bridge, or the bank leading up to it, lifts the street here. On a flyover for what was as high as `near`. */
+  /** The roof under what was as high as `near`, or 0. On a flyover the buildings beside it do not count. */
+  private roof(x: number, z: number, near: number) {
+    const top = this.roofs.under(x, z, near)
+    return top && top > (this.decks?.under(x, z, near) ?? 0) + 2.5 ? top : 0
+  }
+
+  /** How far a bridge, or the bank leading up to it, lifts the street here. On a flyover or a roof for what was as high as `near`. */
   rise(x: number, z: number, near = 0) {
     const u = (x - this.x0) / FIELD_STEP, v = (z - this.z0) / FIELD_STEP
     const ground = u < 0 || v < 0 || u > this.wide - 1 || v > this.deep - 1 ? 0 : riseAt(this.lifted, this.wide, u, v, this.deep)
-    return Math.max(ground, this.decks?.under(x, z, near) ?? 0)
+    return Math.max(ground, this.decks?.under(x, z, near) ?? 0, this.roof(x, z, near))
   }
+
+  private sample(x: number, z: number, channel: number) {
+    const i = Math.round((x - this.x0) / FIELD_STEP), j = Math.round((z - this.z0) / FIELD_STEP)
+    return this.data[(Math.min(this.deep - 1, Math.max(0, j)) * this.wide + Math.min(this.wide - 1, Math.max(0, i))) * 4 + channel]
+  }
+  /** On the water side of the shore. Under a bridge as well. */
+  wet(x: number, z: number) { return this.sample(x, z, 2) > 84 }
+  /** Within somebody's walls. */
+  indoors(x: number, z: number) { return this.sample(x, z, 0) < 4 }
 
   /** Reject candidate sidewalk spawns inside footprints or the ramp of a flyover, across a shore or in the carriageway. */
   sidewalk(x: number, z: number) {
@@ -73,7 +91,7 @@ export class Fields {
 
   /** Height above the street: the pavement stands 12 cm above the carriageway, with the kerb rounded off for the wheels. */
   height(x: number, z: number, near = 0) {
-    if (this.decks?.under(x, z, near) !== undefined) return 0
+    if (this.decks?.under(x, z, near) !== undefined || this.roof(x, z, near)) return 0
     const u = (x - this.x0) / FIELD_STEP, v = (z - this.z0) / FIELD_STEP, i = Math.floor(u), j = Math.floor(v)
     if (i < 0 || j < 0 || i >= this.wide - 1 || j >= this.deep - 1) return 0
     const at = (a: number, b: number) => this.data[(b * this.wide + a) * 4 + 1], f = u - i, g = v - j

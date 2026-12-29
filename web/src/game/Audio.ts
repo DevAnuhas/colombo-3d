@@ -1,5 +1,5 @@
 import index from '../sounds/index.json'
-import { Engine, glide } from './Engine'
+import { Engine, glide, Rotor } from './Engine'
 import { hasDoors, type Kind } from './Handling'
 
 type Take = keyof typeof index.takes
@@ -8,7 +8,9 @@ export type Noise = Take | Tune
 interface Spot { x: number; z: number }
 interface Running extends Spot { id: number; kind: Kind; speed: number }
 export interface Scene {
-  car: { kind: Kind; speed: number; sliding?: boolean } | null
+  car: { kind: Kind; speed: number; sliding?: boolean; /** From 0 to 1. */ rotor?: number } | null
+  /** Metres above the city: the higher, the less one hears of it. */
+  up?: number
   throttle: number
   /** Whose horn is heard, and where, unless it is the player's own. */
   horn: { kind: Kind; at?: Spot } | null
@@ -38,7 +40,7 @@ export class Mixer {
   private readonly wind: GainNode
   /** Every engine is here. One built any sooner would miss some of its tapes for good. */
   private ready = false
-  private mine?: Engine
+  private mine?: Engine | Rotor
   private readonly around = new Map<number, Engine>()
   private readonly last: Partial<Record<Take, number>> = {}
   private cries: number[] = []
@@ -82,7 +84,7 @@ export class Mixer {
     glide(ring.gain.gain, volume, this.ctx.currentTime, over)
     glide(ring.source.playbackRate, rate, this.ctx.currentTime)
   }
-  private engine(kind: Kind, both: boolean) {
+  private engine(kind: Exclude<Kind, 'helicopter'>, both: boolean) {
     return new Engine(this.ctx, this.out, kind, (name) => this.tapes.get(name), both)
   }
   /** How something over there sounds from here. */
@@ -92,14 +94,17 @@ export class Mixer {
   }
 
   update(dt: number, scene: Scene, volume: number) {
-    const { car, throttle, horn, siren, coastal, others } = scene, now = this.ctx.currentTime, pace = car ? Math.abs(car.speed) : 0
+    const { car, throttle, horn, siren, coastal, up = 0 } = scene, others = scene.others.filter((c) => c.kind !== 'helicopter'), quiet = 1 / (1 + (up / 60) ** 1.5), now = this.ctx.currentTime, pace = car ? Math.abs(car.speed) : 0
     this.ear = scene.ear
     glide(this.out.gain, volume, now, 0.05)
     if (this.mine && this.mine.kind !== car?.kind) {
       this.mine.stop()
       this.mine = undefined
     }
-    if (car && this.ready) (this.mine ??= this.engine(car.kind, true)).run(dt, car.speed, Math.abs(throttle))
+    if (car?.kind === 'helicopter') {
+      const rotor = (this.mine ??= new Rotor(this.ctx, this.out)) as Rotor
+      rotor.run(dt, car.rotor ?? 0, Math.abs(throttle))
+    } else if (car && this.ready) (this.mine ??= this.engine(car.kind, true) as Engine | Rotor).run(dt, car.speed, Math.abs(throttle))
 
     // Whoever is heard already goes first, or two cars at the edge would keep swapping places.
     const rank = (o: { c: Running; far: number }) => (this.around.has(o.c.id) ? o.far * 0.8 : o.far)
@@ -111,7 +116,7 @@ export class Mixer {
       }
     for (const { c, far, volume, pan } of near) {
       let engine = this.around.get(c.id)
-      if (!engine) this.around.set(c.id, (engine = this.engine(c.kind, false)))
+      if (!engine) this.around.set(c.id, (engine = this.engine(c.kind as Engine['kind'], false)))
       engine.run(dt, c.speed, c.speed > 1 ? 0.45 : 0, volume * 0.75, pan, far)
     }
 
@@ -119,8 +124,8 @@ export class Mixer {
     for (const name of ['horn-bus', 'horn-car', 'horn-tuktuk'] as const) this.ring(name, name === toot ? 0.5 * (horn!.at ? this.hear(horn!.at, 14).volume : 1) : 0, 0.012)
     this.ring('skid', car?.sliding && pace > 3 ? Math.min(0.5, 0.2 + pace * 0.02) : 0, 0.06, 0.85 + Math.min(0.3, pace * 0.012))
     this.ring('siren', siren * siren * 0.4)
-    this.ring('coast', coastal ? 0.55 : 0, 1.2)
-    this.ring('street', coastal ? 0.16 : 0.4, 1.2)
+    this.ring('coast', coastal ? 0.55 * quiet : 0, 1.2)
+    this.ring('street', (coastal ? 0.16 : 0.4) * quiet, 1.2)
     glide(this.wind.gain, Math.min(0.12, pace * pace * 0.00014), now)
   }
   hush() { glide(this.out.gain, 0, this.ctx.currentTime, 0.05) }

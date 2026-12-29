@@ -14,6 +14,8 @@ const RELIEF_SLACK = 90 // metres past `relief` before close-up detail is droppe
 export interface Reach {
   /** Metres from the player to the nearest edge of a tile. */
   tiles: number
+  /** The same for whoever looks down from high up, and how many tiles that takes. */
+  aloft?: [tiles: number, maxTiles: number]
   /** A full radius is about three quarters of this; the rest is the LRU tail. */
   maxTiles: number
   /** Ledges, awnings, kerbs and railings are built inside this distance. */
@@ -71,10 +73,12 @@ export class TileStreamer {
   /** True once the ground and walls exist here and up to `around` metres away, so it is safe to drive. */
   covers(x: number, z: number, around = 0) { return this.manifest.tiles.every((tile) => this.loaded.has(tile.id) || this.distance(tile, x, z) > around) }
 
-  update(x: number, z: number) {
+  /** `up` is how high above the street the player is. */
+  update(x: number, z: number, up = 0) {
+    const { tiles, maxTiles, aloft = [tiles, maxTiles] } = this.reach, share = Math.min(1, Math.max(0, (up - 15) / 85)), within = tiles + ((aloft[0] - tiles) * share || 0), most = maxTiles + ((aloft[1] - maxTiles) * share || 0)
     const near = this.manifest.tiles
       .map((tile) => ({ tile, distance: this.distance(tile, x, z) }))
-      .filter((t) => t.distance < this.reach.tiles)
+      .filter((t) => t.distance < within)
       .sort((a, b) => a.distance - b.distance)
     this.wanted = new Set(near.map((t) => t.tile.id))
 
@@ -97,7 +101,7 @@ export class TileStreamer {
       } else if (distance > this.reach.relief + RELIEF_SLACK && this.relief.delete(id)) this.drop(id, 'relief')
     }
     for (const id of this.loaded.keys()) {
-      if (this.loaded.size <= this.reach.maxTiles + this.resident.length) break
+      if (this.loaded.size <= most + this.resident.length) break
       if (id.startsWith('t_') && !this.wanted.has(id)) this.evict(id)
     }
   }
@@ -138,6 +142,7 @@ export class TileStreamer {
       if (kind === 'water') this.water.push(mesh)
     }
     this.collision.add(id, tile.walls, tile.shore)
+    this.fields.roofs.write(tile.roofs)
     const ref = this.manifest.tiles.find((t) => t.id === id)
     if (ref && tile.fields) {
       const { patch, x, y } = this.fields.write(ref.tx, ref.tz, tile.fields, tile.rise)

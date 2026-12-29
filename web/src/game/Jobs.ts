@@ -9,7 +9,7 @@ import { rides, type Line } from './lines'
 import type { Sandbox } from './Sandbox'
 import type { JobId } from './Save'
 
-export type Icon = JobId | 'goal' | 'person' | 'gate' | 'car' | 'atm' | 'ammo' | 'hospital' | 'station' | 'pin'
+export type Icon = JobId | 'goal' | 'person' | 'gate' | 'car' | 'atm' | 'ammo' | 'hospital' | 'station' | 'helicopter' | 'pin'
 export interface Blip extends Point { icon: Icon; label: string; /** Stays on the edge of the minimap when it is out of view. */ rim?: boolean }
 
 export const catalogue: Record<JobId, { title: string; brief: string; pay: string; near: Point }> = {
@@ -65,7 +65,7 @@ export class Jobs {
   /** The start marker the player stands in. */
   get here() {
     const { player, police } = this.game
-    return this.active || police.stars ? undefined : this.starts.find((s) => distance(s, player) < 4.2)
+    return this.active || police.stars || this.game.flyer || this.game.foot.y > 3 ? undefined : this.starts.find((s) => distance(s, player) < 4.2)
   }
   get title() { return this.active ? catalogue[this.active].title : '' }
 
@@ -326,7 +326,7 @@ export class Jobs {
     const next = MEDALS.find(([, limit]) => this.time < limit)
     this.gauges = [{ label: 'Time', text: clock(this.time) }, { label: 'Checkpoint', text: `${this.gate + 1}/${this.spots.length}` }, ...(next ? [{ label: next[0], text: clock(next[1]) }] : [])]
     if (!next) return this.fail('Too slow')
-    if (!this.stay(!!ride, dt, 'Get back in a vehicle', 12, 'You left the race')) return
+    if (!this.stay(!!ride && !game.flyer, dt, 'Get back in a vehicle on wheels', 12, 'You left the race')) return
     feed.objective = this.gate === 0 ? 'Drive through the checkpoints' : ''
     if (distance(player, this.spots[this.gate]) > 11) return
     game.sound.play('tick')
@@ -402,7 +402,7 @@ export class Jobs {
     this.step = 'drop'
     this.target ??= game.roads.kerb({ x: 800, z: 880 }, 2)
     feed.objective = 'Take the bag to the boat house by Beira Lake'
-    if (distance(player, this.target) > 4.5 || (ride && ride.pace > 1)) return
+    if (distance(player, this.target) > 4.5 || (ride && (ride.aloft || ride.pace > 1))) return
     this.pass(8000, ['Not a rupee missing'])
   }
 }

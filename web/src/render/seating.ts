@@ -31,6 +31,7 @@ export const driving: Record<Kind, Place> = {
   sedan: { clip: 'drive', at: [0, -0.04, 0.05], lean: -0.27, foot: [0.13, -0.2, -0.74], tip: -0.5, knees: 0.2, wheel: { r: 0.152, up: 0, at: 1.25 } },
   van: { clip: 'drive', at: [0, 0, 0.03], lean: -0.06, foot: [0.14, -0.3, -0.46], tip: -0.2, knees: 0.3, wheel: { r: 0.25, up: 0.146, at: 1.5 } },
   'ctb-bus': { clip: 'drive', at: [0, 0, 0.03], lean: 0.02, foot: [0.16, -0.34, -0.42], tip: -0.15, knees: 0.35, wheel: { r: 0.245, up: 0, at: 1.45 } },
+  helicopter: { clip: 'drive', lean: -0.06, foot: [0.13, -0.2, -0.6], tip: -0.3, knees: 0.3, lap: [0.09, 0.2, -0.36] },
 }
 export const riding: Record<Kind, Place> = {
   tuktuk: { clip: 'sit', at: [0, -0.04, 0.06], lean: -0.1, foot: [0.12, -0.36, -0.42], lap: [0.12, 0.13, -0.32] },
@@ -40,6 +41,7 @@ export const riding: Record<Kind, Place> = {
   sedan: { clip: 'sit', at: [0, -0.04, 0.05], lean: -0.28, foot: [0.12, -0.24, -0.7], tip: -0.35, lap: [0.12, 0.13, -0.3] },
   van: { clip: 'sit', at: [0, 0, 0.03], lean: -0.08, foot: [0.12, -0.32, -0.42], lap: [0.12, 0.13, -0.3] },
   'ctb-bus': { clip: 'sit', at: [0, 0, 0.02], lean: -0.06, foot: [0.12, -0.4, -0.36], lap: [0.12, 0.13, -0.3] },
+  helicopter: { clip: 'sit', lean: -0.08, foot: [0.13, -0.22, -0.55], lap: [0.12, 0.13, -0.3] },
 }
 
 const HIPS = 0.095 // from the seat to the joint of the hips

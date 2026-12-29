@@ -8,7 +8,7 @@ import { People } from '../render/People'
 import { StreetLights } from '../render/StreetLights'
 import { Vehicles } from '../render/Vehicles'
 import { looks, persona, type Role } from '../render/wardrobe'
-import { Collision } from '../ride/Collision'
+import { Collision, OVERHEAD } from '../ride/Collision'
 import type { SceneData } from '../street/scene'
 import type { Traffic } from '../street/Traffic'
 import type { Manifest } from '../tiles/format'
@@ -18,13 +18,14 @@ import { Combat } from './Combat'
 import { Feed } from './Feed'
 import { Folk, type Person, type Target } from './Folk'
 import { bike, handling, hasDoors, paint, type Kind } from './Handling'
+import { Helicopter } from './Helicopter'
 import { Jobs } from './Jobs'
 import { Motors, pilot, type Crash, type Motor } from './Motors'
 import { CLIP, Player, type Input, type Weapon } from './Player'
 import { Police } from './Police'
 import { along, angle, bearing, distance, Roads, type Point } from './Roads'
 import { Save } from './Save'
-import { hospital, PRICE, ROUNDS, Spots, station } from './Spots'
+import { hospital, pads, PRICE, ROUNDS, Spots, station } from './Spots'
 import { Talk } from './Talk'
 
 const FARE = 76 // whoever rides along for money
@@ -74,6 +75,8 @@ export class Sandbox {
   private readonly loot: (Point & { y: number; money: number; time: number })[] = []
   private readonly previous = new Map<number, Traffic['positions'][number]>()
   private readonly kerbs = new Set<string>()
+  /** Helipads that have had their helicopter since the player came by. */
+  private readonly manned = new Set<Point>()
   private camera?: PerspectiveCamera
   /** Somebody plays, rather than films. */
   private live = false
@@ -108,6 +111,7 @@ export class Sandbox {
     this.vehicles = new Vehicles(scene, fields, garage)
     this.lights = new StreetLights(scene, data, fields, garage)
     this.jobs = new Jobs(this)
+    this.markers.helipads(pads)
     this.foot.ammo = save.progress.ammo
     this.foot.clip = save.progress.clip
     this.motors.onCrash = (crash) => this.crashed(crash)
@@ -127,6 +131,8 @@ export class Sandbox {
 
   /** Whatever the player moves: the vehicle, or themselves. */
   get player() { return this.ride ?? this.foot }
+  /** The helicopter, if that is what the player sits in. */
+  get flyer() { return this.ride instanceof Helicopter ? this.ride : null }
   get kind(): Kind | null { return this.ride?.kind ?? null }
   get mode() { return this.ride ? 'driving' : 'onfoot' }
   get air() { return this.ride ? 0 : this.foot.air }
@@ -157,6 +163,7 @@ export class Sandbox {
     this.previous.clear()
     this.plans.clear()
     this.kerbs.clear()
+    this.manned.clear()
     this.loot.length = 0
     this.effects.clear()
     this.collision.movers = []
@@ -175,6 +182,7 @@ export class Sandbox {
     this.over = this.boarding = null
     this.foot.heal()
     this.motors.clear()
+    this.manned.clear()
     this.start()
   }
   /** Whether the player could notice something there. */
@@ -183,13 +191,14 @@ export class Sandbox {
     if (!camera) return true
     const eye = camera.position, far = Math.hypot(p.x - eye.x, p.z - eye.z)
     if (far > 230) return false
-    return frustum.containsPoint(spot.set(p.x, (this.player.y ?? 0) + 1, p.z)) && this.collision.clear(eye.x, eye.z, p.x, p.z) === 1
+    const above = (this.player.y ?? 0) > 12 // then one looks down at the street, over the houses
+    return frustum.containsPoint(spot.set(p.x, above ? 1 : (this.player.y ?? 0) + 1, p.z)) && (above || this.collision.clear(eye.x, eye.z, p.x, p.z) === 1)
   }
 
   // --- What the player does ----------------------------------------------------------------------------------------
 
   horn() {
-    if (this.ride) this.honk = 0.42
+    if (this.ride && !this.flyer) this.honk = 0.42
   }
   jump() {
     if (!this.ride && !this.boarding) this.foot.jump()
@@ -214,7 +223,7 @@ export class Sandbox {
       if (Math.abs(c.y - p.y) > 2 || ('wreck' in c && (c.wreck || c.fuse < Infinity))) continue
       const spec = handling[c.kind], dx = p.x - c.x, dz = p.z - c.z, dot = dx * Math.sin(c.heading) - dz * Math.cos(c.heading)
       const d = distance(p, along(c, c.heading, Math.max(-spec.span, Math.min(spec.span, dot)))) - spec.radius
-      if (d < gap && this.collision.clear(p.x, p.z, c.x, c.z) === 1) {
+      if (d < gap && (p.y > OVERHEAD || this.collision.clear(p.x, p.z, c.x, c.z) === 1)) {
         gap = d
         best = c
       }
@@ -264,7 +273,7 @@ export class Sandbox {
     if (b.time < (jack ? 1.05 : 0.5)) return
     this.boarding = null
     if (m.siren || m.kind === 'police') this.police.lose(m)
-    if (!jack && !m.owned) this.police.crime('theft', m)
+    if (!jack && !m.owned && m.kind !== 'helicopter') this.police.crime('theft', m) // those are there for anybody
     m.pilot = m.driver = null
     m.guests = undefined
     m.owned = true
@@ -273,6 +282,7 @@ export class Sandbox {
     foot.aiming = false
     this.door(m, 'door')
     this.feed.call(m.spec.label)
+    if (m.kind === 'helicopter') this.feed.teach('[Space] goes up, [Shift] comes down. [W] and [S] fly forward and back, [A] and [D] turn. Land before you get out.', 'Up and Down climb and descend, the stick flies forward, back and round. Land before you get out.')
     if (m.kind === 'tuktuk' && !this.jobs.active) this.feed.teach('Press [T] in a tuk-tuk to take fares. Yellow markers are other jobs.', 'Tap Take fares to pick people up. Yellow markers are other jobs.')
     // Too many old ones about: the first ones may go.
     this.motors.list.filter((o) => o.owned && o !== m).slice(0, -5).forEach((o) => { o.owned = false; o.grudge = 0 })
@@ -280,11 +290,13 @@ export class Sandbox {
   getOut() {
     const m = this.ride
     if (!m) return
+    if (m.aloft && m.fuse === Infinity) return this.feed.say('Land first', 2)
+    const high = m.y > OVERHEAD
     let exit: Point | undefined
     for (const end of [0, -m.spec.span, m.spec.span, m.spec.span + m.spec.radius + 0.6]) {
       for (const side of [1, -1]) {
         const at = along(m, m.heading, end, end > m.spec.span ? 0 : side * (m.spec.radius + 0.6))
-        if (this.collision.circle(at.x, at.z, 0.34, m.y) || this.collision.clear(m.x, m.z, at.x, at.z) < 1) continue
+        if (this.collision.circle(at.x, at.z, 0.34, m.y) || (high ? !m.aloft && Math.abs(this.fields.rise(at.x, at.z, m.y) - m.y) > 1 : this.collision.clear(m.x, m.z, at.x, at.z) < 1)) continue
         exit = at
         break
       }
@@ -295,6 +307,7 @@ export class Sandbox {
     this.ride = null
     this.honk = 0
     this.foot.place(exit.x, exit.z, m.heading, m.y)
+    if (m.aloft) this.foot.air = Math.max(0, m.y - this.foot.y)
     this.door(m, 'open')
     this.door(m, 'door', 0.55)
     if (pace < 6.5) return
@@ -350,6 +363,7 @@ export class Sandbox {
     if (this.over || this.boarding) return ''
     if (here) return `Press [E] to start ${here.id === 'race' ? 'the Galle Road Run' : here.id === 'fares' ? 'taking fares' : here.id === 'order' ? 'a car order' : 'the Pettah pickup'}`
     if (this.ride) return this.ride.fuse < Infinity ? 'Press [F] to get out!' : ''
+    if (this.nearest()?.kind === 'helicopter') return 'Press [F] to fly the helicopter'
     const till = this.spots.at(this.foot), { cash, bank } = this.save.progress
     if (till?.kind === 'atm') return cash ? `Press [E] to pay in LKR ${cash.toLocaleString('en-US')}` : 'You have no cash to pay in'
     if (till?.kind === 'ammo') return cash + bank < PRICE ? `${ROUNDS} rounds cost LKR ${PRICE}` : `Press [E] to buy ${ROUNDS} rounds for LKR ${PRICE}`
@@ -441,13 +455,14 @@ export class Sandbox {
   }
 
   private crashed({ a, b, blow, at }: Crash) {
-    const { ride } = this, mine = !!ride && (a === ride || b === ride), y = this.fields.rise(at.x, at.z, a.y) + 0.6
+    const { ride } = this, mine = !!ride && (a === ride || b === ride), y = (a.aloft ? a.y + 1 : this.fields.rise(at.x, at.z, a.y)) + 0.6
     this.sound.play('crash', Math.min(1.2, blow / 7), mine ? undefined : at)
     if (blow > 2.2 && distance(at, this.player) < 120) this.effects.sparks(at.x, y, at.z, Math.min(18, Math.round(blow * 1.6)), a.vx, a.vz)
     for (const m of [a, b]) if (m && m !== ride) this.rattle(m, blow)
     if (!mine) return
     this.shake = Math.min(1, this.shake + blow * 0.06)
     this.jobs.bumped(blow)
+    if (this.flyer?.smokes) this.feed.say('It will not hold much longer. Land now!')
     const other = a === ride ? b : a
     if (other && blow > 1.8) {
       if (other.driver?.role === 'officer') { if (blow > 2.6 && ride.pace > 2) this.police.charge('assault on an officer', at) }
@@ -496,7 +511,7 @@ export class Sandbox {
   }
   /** An officer shoots at the player. */
   private shotAt(by: Person | Motor) {
-    const { ride, player } = this, far = distance(by, player), ground = this.fields.height(by.x, by.z, by.y)
+    const { ride, player } = this, far = Math.hypot(distance(by, player), player.y - by.y), ground = this.fields.height(by.x, by.z, by.y)
     if (this.over) return
     const h = bearing(by, player), out = 'spec' in by ? along(by, h, by.spec.radius + 0.3) : along(by, h, 0.7, 0.12)
     from.set(out.x, by.y + ground + ('spec' in by ? 1.25 : 1.45), out.z)
@@ -529,7 +544,7 @@ export class Sandbox {
       if (near) foot.heading += angle(bearing(foot, near), foot.heading) * 0.8
       return
     }
-    if (foot.reloading > 0 || (ride && ride.kind === 'ctb-bus')) return
+    if (foot.reloading > 0 || (ride && (ride.kind === 'ctb-bus' || ride.kind === 'helicopter'))) return
     if (!foot.clip) {
       if (fresh) this.sound.play('click')
       this.reload()
@@ -626,11 +641,21 @@ export class Sandbox {
       if (this.over.time > LINGER) return this.wake()
     }
     if (jobs.hold) input = { ...input, throttle: 0, brake: true }
-    this.throttle = input.throttle
+    const { flyer } = this
+    if (flyer) input = { ...input, lift: this.over ? 0 : Number(input.brake) - Number(input.sprint), brake: false }
+    this.throttle = flyer ? Math.max(input.lift! > 0 ? 1 : 0, Math.abs(input.throttle) * 0.55, Math.abs(input.steer) * 0.35) : input.throttle
     foot.rest(dt)
     this.attack(dt, input)
     if (this.boarding) this.board(dt)
-    else if (!this.ride) foot.step(dt, input, yaw, Math.asin(this.sights.dir.y))
+    else if (!this.ride) {
+      foot.step(dt, input, yaw, Math.asin(this.sights.dir.y))
+      const fall = foot.landed()
+      if (fall) {
+        this.sound.play('punch', 1.2)
+        this.hurt(fall * 8, foot)
+        if (!this.over) foot.knock(foot, 0, 0.8)
+      }
+    }
     this.motors.step(dt, this.ride, input)
     if (this.ride) Object.assign(foot, { x: this.ride.x, z: this.ride.z, y: this.ride.y })
     else this.trample()
@@ -674,6 +699,17 @@ export class Sandbox {
       this.kerbs.add(key)
       this.motors.add(kind, COLOURS[(luck >> 7) % COLOURS.length], { ...at, heading: line.heading + (side > 0 ? Math.PI : 0) })
       waiting++
+    }
+  }
+  /** One helicopter on every pad the player comes near. The next one only turns up once they have been away. */
+  private standBy() {
+    const p = this.player
+    for (const pad of pads) {
+      if (distance(pad, p) > 270) this.manned.delete(pad)
+      else if (!this.manned.has(pad) && !this.fields.wet(pad.x, pad.z)) { // which it is everywhere until the map is there
+        this.manned.add(pad)
+        if (!this.motors.list.some((m) => distance(m, pad) < 9)) this.motors.add('helicopter', pad.color, pad)
+      }
     }
   }
   private placeScooter() {
@@ -738,6 +774,7 @@ export class Sandbox {
         this.second = 1
         this.spots.settle(p)
         this.parkUp()
+        this.standBy()
         motors.tidy(p, this.seen, ride)
         Object.assign(this.save.progress, { ammo: foot.ammo, clip: foot.clip })
       }
@@ -795,7 +832,7 @@ export class Sandbox {
     const signs = live ? this.signs(dt) : []
     this.markers.update(now, p, signs)
     effects.update(dt)
-    const others = [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver)], sirens = motors.list.filter((m) => m.siren && m.driver)
+    const others = [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !(m instanceof Helicopter))], sirens = motors.list.filter((m) => m.siren && m.driver)
     this.lights.update(night, p, ride?.car ?? null, others, sirens)
     if (!live) return
     if (!ride && foot.speed > 1 && !foot.air && (this.stride += foot.speed * dt) > 1.25) { this.stride = 0; this.sound.play('step') }
@@ -803,6 +840,7 @@ export class Sandbox {
     this.sound.update({
       car: ride && !ride.wreck ? ride : null,
       throttle: this.throttle,
+      up: camera.position.y,
       horn: horn ? { kind: horn.kind, at: horn === ride ? undefined : horn } : null,
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
       coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24, // the shore runs south-east
@@ -815,7 +853,11 @@ export class Sandbox {
   private trail(m: Motor, dt: number) {
     const { effects, fields } = this
     if (distance(m, this.player) > 130) return
-    const y = fields.rise(m.x, m.z, m.y) + 0.8, nose = along(m, m.heading, (m.kind === 'ctb-bus' || m.kind === 'van' || m.kind === 'tuktuk' ? -0.75 : 0.75) * (m.spec.span + m.spec.radius))
+    if (m instanceof Helicopter && m.rotor > 0.8 && m.y < 40 && Math.random() < dt * 40) { // the wind from the blades
+      const { clearance } = m, at = along(m, Math.random() * 7, 2 + Math.random() * 4)
+      if (clearance < 6 && m.y < 3 + clearance) effects.dust(at.x, m.y - clearance + 0.1, at.z, 1, fields.wet(at.x, at.z) ? '#dfe9ec' : '#cdbf9f', 0.7)
+    }
+    const y = m.kind === 'helicopter' ? m.y + 2 : fields.rise(m.x, m.z, m.y) + 0.8, nose = along(m, m.heading, (m.kind === 'helicopter' ? -0.4 : m.kind === 'ctb-bus' || m.kind === 'van' || m.kind === 'tuktuk' ? -0.75 : 0.75) * (m.spec.span + m.spec.radius))
     if (m.smokes && Math.random() < dt * (m.hp < m.full * 0.15 ? 26 : 11)) effects.smoke(nose.x, y, nose.z, m.hp < m.full * 0.15)
     if (m.fuse < Infinity && Math.random() < dt * 60) effects.fire(nose.x, y, nose.z, 1.1)
     if (m.wreck && m.grudge < 1e4 && Math.random() < dt * 9) { effects.fire(m.x, y - 0.2, m.z, 1); effects.smoke(m.x, y + 0.6, m.z, true) }
@@ -854,7 +896,7 @@ export class Sandbox {
   /** Keep the route up to date, but never plan it more than twice a second. */
   private guide(dt: number) {
     const { player, planned } = this
-    if (this.pin && !this.jobs.target && distance(this.pin, player) < 14) this.pin = null
+    if (this.pin && !this.jobs.target && distance(this.pin, player) < (this.flyer ? 40 : 14)) this.pin = null
     if ((planned.due -= dt) > 0) return
     this.plan()
   }
@@ -862,6 +904,11 @@ export class Sandbox {
   plan(goal = this.jobs.target ?? this.pin) {
     const { player, planned } = this
     if (!goal) { this.route = []; planned.x = Infinity; return }
+    if (this.flyer) { // as the crow flies
+      Object.assign(planned, { x: Infinity, due: 0.5 })
+      this.route = [{ x: goal.x, z: goal.z }]
+      return
+    }
     if (distance(planned, player) < 9 && Math.hypot(planned.tx - goal.x, planned.tz - goal.z) < 4) return
     Object.assign(planned, { x: player.x, z: player.z, tx: goal.x, tz: goal.z, due: 0.5 })
     const way = this.roads.route(player, goal, !this.ride)

@@ -82,6 +82,8 @@ export class Lighting {
   private readonly sky = new Mesh(new SphereGeometry(6000, 48, 24), dome(false))
   private readonly fog = new FogExp2(0xffffff)
   private readonly environments
+  /** How far shadows reach for somebody on the street. */
+  private near = 310
   night = 0
 
   constructor(
@@ -118,7 +120,7 @@ export class Lighting {
     shadow.map?.dispose()
     shadow.map = null
     shadow.mapSize.setScalar(quality === 'High' ? 2048 : quality === 'Medium' ? 1024 : 512)
-    shadow.camera.far = quality === 'High' ? 310 : quality === 'Medium' ? 230 : 155
+    shadow.camera.far = this.near = quality === 'High' ? 310 : quality === 'Medium' ? 230 : 155
     shadow.normalBias = quality === 'High' ? 0.035 : 0.065
     shadow.bias = -0.00014
     shadow.radius = 1.25
@@ -134,6 +136,14 @@ export class Lighting {
     }
     shadow.camera.far = metres
     shadow.normalBias = Math.max(0.035, metres / size / 4)
+  }
+
+  /** Coarser shadows, but farther, for somebody `up` metres above the street. */
+  rise(up: number) {
+    const { shadow } = this.sun, far = Math.round((this.near + Math.min(900, Math.max(0, up - 12) * 3.2)) / 10) * 10
+    if (shadow.camera.far === far) return
+    shadow.camera.far = far
+    shadow.normalBias = Math.max(this.near > 300 ? 0.035 : 0.065, far / shadow.mapSize.x / 5)
   }
 
   get name() {

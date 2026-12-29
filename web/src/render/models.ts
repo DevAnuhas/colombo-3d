@@ -5,6 +5,7 @@ import {
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer/decoder'
 import { handling, type Kind } from '../game/Handling'
+import { helicopter } from './helicopter'
 import motionUrl from './motion.json?url'
 import type { Motion } from './Skeleton'
 import { looks, type Look } from './wardrobe'
@@ -93,7 +94,7 @@ function all<T>(jobs: Promise<T>[], step: (share: number) => void) {
 export type Garage = Record<Kind, VehicleModel>
 export async function loadGarage(step: (share: number) => void): Promise<Garage> {
   const kinds = Object.keys(handling) as Kind[]
-  const models = await all(kinds.map(vehicle), step)
+  const models = await all(kinds.map((kind) => (kind === 'helicopter' ? Promise.resolve(helicopter()) : vehicle(kind))), step)
   return Object.fromEntries(kinds.map((kind, i) => [kind, models[i]])) as Garage
 }
 

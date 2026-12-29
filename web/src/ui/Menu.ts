@@ -266,6 +266,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
   const controls = () => {
     pane.innerHTML = `<div class="scroll"><h3>Controls</h3><dl class="keys">${keys.map(([key, does]) => `<div><dt>${key.split('  ').map((k) => `<kbd>${k}</kbd>`).join('')}</dt><dd>${does}</dd></div>`).join('')}</dl>
       <p class="thumbs-only">Left thumb steers and walks. Slide anywhere else to look around. Tap the box at the top to use what it offers.</p>
+      <h3>The helicopter</h3><p>Helicopters wait on the pads marked on the map. Get in with F. <kbd>Space</kbd> goes up and <kbd>Shift</kbd> comes down, <kbd>W</kbd> and <kbd>S</kbd> fly forward and back, <kbd>A</kbd> and <kbd>D</kbd> turn. Let go of everything and it hovers. You can land on open ground and on roofs, and only get out once it stands. With thumbs, the stick flies it and Up and Down do the rest.</p>
       <h3>The police</h3><p>Someone has to see what you did and phone it in. If they do, you get stars. One or two and officers try to arrest you, from three on they shoot. Get out of their sight and the stars flash. Stay hidden until they are gone.</p></div>`
   }
   const about = () => {

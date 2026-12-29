@@ -8,12 +8,16 @@ export const handling = {
   'ctb-bus': { label: 'CTB bus', mass: 9700, force: 33000, max: 24, base: 5.6, radius: 1.26, span: 4.17, lock: 0.74, grip: 0.95, tall: 3, tough: 3.2 },
   scooter: { label: 'Scooter', mass: 175, force: 1150, max: 27, base: 1.34, radius: 0.37, span: 0.53, lock: 0.55, grip: 1.3, tall: 1.1, tough: 0.5 },
   police: { label: 'Police bike', mass: 300, force: 2700, max: 46, base: 1.54, radius: 0.42, span: 0.53, lock: 0.55, grip: 1.55, tall: 1.2, tough: 0.7 },
+  // Built in code by render/helicopter. The capsule is its cabin; game/Helicopter knows about the tail and the blades.
+  helicopter: { label: 'Helicopter', mass: 1400, force: 0, max: 58, base: 2.2, radius: 1.1, span: 1.5, lock: 0.5, grip: 1, tall: 2.6, tough: 1.3 },
 }
 export type Kind = keyof typeof handling
 /** On two wheels: it leans into a bend, and whoever rides it shows. */
 /** The others are open at the sides. */
 export const hasDoors = (kind: Kind) => kind === 'hatch' || kind === 'sedan' || kind === 'van'
 export const bike = (kind: Kind) => kind === 'scooter' || kind === 'police'
+/** It leaves the ground. */
+export const flies = (kind: Kind | null) => kind === 'helicopter'
 export type Spec = (typeof handling)[Kind]
 export interface Driver {
   x: number
@@ -24,6 +28,8 @@ export interface Driver {
   speed: number
   steer: number
   braking: boolean
+  /** Only for what flies: then `y` is where its skids are. */
+  air?: { pitch: number; roll: number; rotor: number; angle: number; landed: boolean }
 }
 /**
  * What is under a point: how far a bridge lifts the street, and how much higher the ground is than the street. `near` is

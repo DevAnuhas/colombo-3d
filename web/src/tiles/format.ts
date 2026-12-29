@@ -45,6 +45,8 @@ export interface DecodedTile {
   /** Collision segments in world metres: x0, z0, x1, z1 repeated. */
   walls: Float32Array<ArrayBuffer>
   shore: Float32Array<ArrayBuffer>
+  /** Heights of roofs, for world/roofs. */
+  roofs: Uint32Array<ArrayBuffer>
   /** Interleaved distance fields, `samples` squared times four. */
   fields?: Uint8Array<ArrayBuffer>
   /** How far bridge decks lift the ground, in steps of 5 mm on the same samples. Only where there is a bridge. */

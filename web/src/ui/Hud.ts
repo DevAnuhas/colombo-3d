@@ -1,6 +1,7 @@
 /** Everything on top of the picture while playing. Most of it only shows while it matters. */
 import type { Sandbox } from '../game/Sandbox'
 import { angle, bearing } from '../game/Roads'
+import { flies } from '../game/Handling'
 import type { Settings } from '../game/Save'
 import { names } from '../names'
 import { glyphs, svg } from './icons'
@@ -66,6 +67,7 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
       }
       rich -= dt
       lit(purse, rich > 0 || /LKR/.test(feed.prompt))
+      html.classList.toggle('flying', flies(game.kind))
       show(arms, !ride && foot.armed || (!!ride && foot.raised > 0))
       if (!arms.hidden) {
         if (!arms.firstElementChild!.innerHTML) arms.firstElementChild!.innerHTML = svg(glyphs.pistol, 30)
@@ -95,14 +97,16 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
       text(objective, over ? '' : feed.objective)
       const list = jobs.gauges.map((g) => `<p><span>${g.label}</span>${g.share === undefined ? `<b>${g.text}</b>` : `<i style="--full:${Math.max(0, g.share).toFixed(2)}"></i>`}</p>`).join('')
       if (list !== last.gauges) gauges.innerHTML = last.gauges = list
-      show(speed, settings.speed && !!ride)
-      if (!speed.hidden) text(speed, `${Math.round(Math.abs(ride!.speed) * 3.6)} km/h`)
+      const { flyer } = game
+      show(speed, !!flyer || (settings.speed && !!ride))
+      if (!speed.hidden) text(speed, `${flyer ? `${Math.max(0, Math.round(flyer.y))} m up, ` : ''}${Math.round(Math.abs(ride!.speed) * 3.6)} km/h`)
       lit(name, !!feed.name)
       if (feed.name) text(name, feed.name)
       here -= dt
       if ((asked -= dt) < 0) {
         asked = 0.4
-        const { player } = game, on = names?.streetAt(player) ?? '', spot = names?.landmarkAt(player) ?? game.district
+        const { player } = game, on = flyer && flyer.y > 25 ? '' : names?.streetAt(player) ?? '', spot = names?.landmarkAt(player) ?? game.district
+        if (flyer && flyer.y > 25) street = '' // up there one is not on any
         if (on === street || !on) { // twice in a row, so that crossing a street does not count as being on it
           const where = `${spot}|${street}`
           if (where !== last.where) { last.where = where; text(area, spot); text(road, street); here = 5 }
@@ -112,7 +116,7 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
       lit(area, here > 0)
       lit(road, here > 0)
 
-      show(sight, !over && (foot.aiming || foot.raised > 0 || (!!ride && foot.armed)))
+      show(sight, !over && (foot.aiming || foot.raised > 0 || (!!ride && foot.armed && !flyer)))
       sight.classList.toggle('tight', foot.aiming)
       show(hurt, !!game.hurtFrom && !over)
       if (game.hurtFrom) hurt.style.cssText = `rotate:${angle(bearing(game.player, game.hurtFrom), yaw).toFixed(2)}rad;opacity:${Math.max(0, 1 - game.hurtFrom.time).toFixed(2)}`

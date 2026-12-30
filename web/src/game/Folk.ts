@@ -6,6 +6,7 @@ import type { Collision } from '../ride/Collision'
 import { random } from '../world/plants'
 import type { Fields } from '../world/surfaces'
 import type { Motor } from './Motors'
+import { QUALITY, thrift } from '../quality'
 import type { Report } from './Police'
 import { along, angle, bearing, distance, type Point, type Roads, type Segment } from './Roads'
 
@@ -51,7 +52,7 @@ export interface Person extends Point {
 /** The player, as far as everybody else is concerned. */
 export interface Target extends Point { y: number; speed: number; heading: number; onFoot: boolean; down: boolean }
 
-const CROWD = 72
+const CROWD = QUALITY.crowd
 export const REACH = 1.25 // metres a punch goes
 
 export class Folk {
@@ -301,7 +302,7 @@ export class Folk {
       if (who.mood !== 'post' && who.mood !== 'go' && who.mood !== 'stand' && who.mood !== 'duty' && (far > 200 || (far > 45 && !seen(who) && who.time > (who.hp > 0 ? 6 : 22)))) this.others.splice(i, 1)
     }
     const posted = this.others.reduce((n, who) => n + (who.post ? 1 : 0), 0) // those who stand about count as well
-    const most = (this.slots.length + this.walkers.length) * (1 - 0.35 * this.rain) - Math.min(20, posted) // who can stays inside
+    const most = (this.slots.length + this.walkers.length) * (1 - 0.35 * this.rain) * thrift.share - Math.min(20, posted) // who can stays inside
     for (let tries = 0; this.slots.length && this.walkers.length < most && tries < 90; tries++) this.spawn(player)
     if (horn) this.scare(player, 13, 1.4, 0, 0)
 

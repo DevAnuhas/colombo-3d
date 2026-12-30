@@ -31,7 +31,7 @@ export class Markers {
   private readonly rings = new InstancedMesh(
     new CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0),
     new ShaderMaterial({
-      transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+      transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, blending: AdditiveBlending,
       uniforms: { time: { value: 0 } },
       vertexShader: 'varying vec2 at; varying vec3 tint; void main() { at = uv; tint = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec2 at; varying vec3 tint; uniform float time; void main() { float fade = pow(1.0 - at.y, 2.2); float line = smoothstep(0.06, 0.0, at.y) * 1.4; gl_FragColor = vec4(tint * (fade * (0.62 + 0.12 * sin(time * 2.6)) + line), 1.0); }',

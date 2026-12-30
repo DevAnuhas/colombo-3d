@@ -68,6 +68,7 @@ export class StreetLights {
       return { ...along({ x: x / 10, z: z / 10 }, t * TURN, 2.22), y: rise / 100 }
     })
     this.halos.layers.enable(MIRRORED)
+    this.beam.layers.enable(MIRRORED) // with another number of lights in the mirror every material would need a second shader for it
     scene.add(this.pools, this.halos, this.beam, this.beam.target)
   }
   update(

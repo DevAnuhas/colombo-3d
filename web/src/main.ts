@@ -58,10 +58,11 @@ async function start() {
 
   installHaze() // patches shader source, so it goes before anything compiles
   const canvas = document.querySelector<HTMLCanvasElement>('#view')!
-  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
   canvas.addEventListener('webglcontextrestored', () => location.reload()) // phones drop the context of a tab in the background; tiles do not keep what it takes to rebuild it
+  renderer.debug.checkShaderErrors = import.meta.env.DEV // asking for errors waits for the shader to be built
   renderer.info.autoReset = false // the mirror and the main view count as one frame
 
   const scene = new Scene(),
@@ -160,17 +161,25 @@ async function start() {
   let last = performance.now(),
     owed = 0,
     drawn = 0, // finished pictures so far
-    revealed = 0 // when the loading screen went
+    revealed = 0, // when the loading screen went
+    shaders: 'none' | 'building' | 'ready' = 'none'
+  const early = graphics.warm() // all but the map, while that is on its way
   renderer.setAnimationLoop((now: number) => {
     // the first timestamp can predate `last`: it is when the frame began
     let dt = Math.min(Math.max(0, now - last) / 1000, MAX_CATCH_UP)
     last = now
     if (menu.mode === 'pause' && !stale) return // time stands still, and so may the graphics card
     if (game.over && game.over.time < 2) dt *= 0.4 // the end comes slowly
-    const { player } = game
+    const began = performance.now(), { player } = game
     streamer.update(player.x, player.z, player.y)
     sky.rise(fixedView ? 0 : player.y)
     if (streamer.covers(player.x, player.z, waiting ? 150 : 0)) {
+      if (shaders === 'none') { // now that something of everything is in the scene
+        shaders = 'building'
+        loader.part('city')
+        void early.then(() => graphics.warm()).finally(() => { shaders = 'ready'; loader.part('shaders') })
+      }
+      if (shaders !== 'ready') return
       if (waiting) hud.loading(null)
       waiting = false
       stale = false
@@ -183,6 +192,7 @@ async function start() {
       if (loader.on) loader.part('city', streamer.loadedCount / (streamer.loadedCount + streamer.pendingCount))
       else hud.loading(districtAt(player.x, player.z))
       waiting = true
+      if (shaders !== 'ready') return // drawing now would hold up the page until every shader is there
     }
     if (fixedView) {
       camera.position.set(...fixedView.from)
@@ -205,6 +215,7 @@ async function start() {
       speech.update(game, camera)
     }
     paint(now / 1000, dt, !waiting)
+    graphics.busy += performance.now() - began
     if (!loader.on) return
     revealed = now
     if (!waiting && ++drawn > 3) loader.finish() // the first ones take long

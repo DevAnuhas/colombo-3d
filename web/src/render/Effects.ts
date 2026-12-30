@@ -35,7 +35,7 @@ export class Effects {
     for (let i = 0; i < MARKS; i++) index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2)
     marks.setAttribute('position', new BufferAttribute(new Float32Array(MARKS * 12), 3).setUsage(DynamicDrawUsage))
     marks.setIndex(index)
-    this.rubber = new Mesh(marks, new MeshBasicMaterial({ color: '#0b0b0c', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: 2 }))
+    this.rubber = new Mesh(marks, new MeshBasicMaterial({ color: '#0b0b0c', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: 2, forceSinglePass: true }))
     for (const mesh of [this.cloud, this.streaks, this.rubber]) {
       mesh.frustumCulled = false
       scene.add(mesh)

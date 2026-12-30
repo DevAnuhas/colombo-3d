@@ -2,7 +2,7 @@
 const root = document.querySelector<HTMLElement>('.loader')!, text = root.querySelector('p')!, bar = root.querySelector('i')!, hint = root.querySelector('.hint')!
 
 /** What there is to wait for, out of 100, as measured on a slow line. The missing 8 are the code, which is here by now. */
-const parts = { map: 2, streets: 6, surfaces: 8, vehicles: 30, people: 31, city: 15 }
+const parts = { map: 2, streets: 6, surfaces: 8, vehicles: 26, people: 27, city: 11, shaders: 12 }
 const loaded: Partial<Record<keyof typeof parts, number>> = {}
 const hints = [
   'If nobody sees it, nobody calls the police.',

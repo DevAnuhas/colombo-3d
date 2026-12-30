@@ -14,17 +14,31 @@ export interface Level {
 }
 
 const SHADOW_KEEP = 70 // objects this close are drawn even outside the view, for the shadows they throw into it
+const CELL = 90 // metres: whole squares of the map are ruled out before anybody looks at what stands in them
 const sphere = new Sphere(), frustum = new Frustum(), view = new Matrix4(), forward = new Vector3()
 
 export class Scatter {
   private readonly meshes: InstancedMesh[]
   private readonly used: number[]
+  private readonly cells: { x: number; y: number; z: number; /** To the farthest object in it, and the scale of the largest. */ reach: number; scale: number; members: Uint32Array }[]
   private readonly eye = new Vector3(Infinity, 0, 0)
   private readonly look = new Vector3()
 
   /** `radius` and `lift` describe the bounding sphere of one unscaled object. */
   constructor(scene: Scene, private readonly matrices: Float32Array, private readonly levels: Level[], private readonly radius: number, private readonly lift: number, private readonly colors?: Color[]) {
-    const count = matrices.length / 16
+    const count = matrices.length / 16, squares = new Map<string, number[]>()
+    for (let i = 0; i < matrices.length; i += 16) {
+      const key = `${Math.floor(matrices[i + 12] / CELL)},${Math.floor(matrices[i + 14] / CELL)}`, list = squares.get(key)
+      if (list) list.push(i)
+      else squares.set(key, [i])
+    }
+    this.cells = [...squares.values()].map((list) => {
+      const mid = (k: number) => { let low = Infinity, high = -Infinity; for (const i of list) { low = Math.min(low, matrices[i + k]); high = Math.max(high, matrices[i + k]) } return (low + high) / 2 }
+      const x = mid(12), y = mid(13), z = mid(14)
+      let reach = 0, scale = 0
+      for (const i of list) { reach = Math.max(reach, Math.hypot(matrices[i + 12] - x, matrices[i + 13] - y, matrices[i + 14] - z)); scale = Math.max(scale, matrices[i + 5]) }
+      return { x, y, z, reach, scale, members: Uint32Array.from(list) }
+    })
     this.used = levels.map(() => 0)
     this.meshes = levels.map((level) => {
       const mesh = new InstancedMesh(level.geometry, level.material, count)
@@ -49,7 +63,15 @@ export class Scatter {
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const { matrices, levels, meshes, used } = this, last = levels.at(-1)!.until
     used.fill(0)
-    for (let i = 0; i < matrices.length; i += 16) {
+    for (const cell of this.cells) {
+      const away = Math.hypot(cell.x - camera.position.x, cell.z - camera.position.z)
+      if (away - cell.reach > last) continue
+      if (away - cell.reach > SHADOW_KEEP) {
+        sphere.center.set(cell.x, cell.y, cell.z)
+        sphere.radius = cell.reach + (this.radius + Math.abs(this.lift)) * cell.scale + 3 + (away + cell.reach) * 0.06
+        if (!frustum.intersectsSphere(sphere)) continue
+      }
+      for (const i of cell.members) {
       const x = matrices[i + 12], y = matrices[i + 13], z = matrices[i + 14], distance = Math.hypot(x - camera.position.x, z - camera.position.z)
       if (distance > last) continue
       const scale = matrices[i + 5]
@@ -63,6 +85,7 @@ export class Scatter {
       const at = used[k]++
       ;(meshes[k].instanceMatrix.array as Float32Array).set(matrices.subarray(i, i + 16), at * 16)
       if (this.colors) meshes[k].setColorAt(at, this.colors[i / 16])
+      }
     }
     meshes.forEach((mesh, k) => {
       mesh.count = used[k]

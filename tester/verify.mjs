@@ -42,7 +42,8 @@ async function open(options) {
     const { position, speed, heading, collisions, lastHit, loadedTiles, pendingTiles, drawCalls, triangles, traffic } = window.sim
     return { ...position, speed, heading, collisions, lastHit, loadedTiles, pendingTiles, drawCalls, triangles, traffic }
   })
-  const settled = () => page.waitForFunction(() => window.sim?.loadedTiles > 0 && window.sim.pendingTiles === 0, null, { timeout: 60_000 })
+  // The tiles can be there before the shaders, and nothing moves until the loading screen has gone.
+  const settled = () => page.waitForFunction(() => window.sim?.loadedTiles > 0 && window.sim.pendingTiles === 0 && !document.querySelector('.loader'), null, { timeout: 60_000 })
   /** Does the minimap have the player on the road they are on, with the way ahead pointing up? */
   const onRoad = () => page.evaluate(() => {
     const map = document.querySelector('.radar .ground canvas'), copy = document.createElement('canvas'), paper = copy.getContext('2d', { willReadFrequently: true })

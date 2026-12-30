@@ -21,6 +21,8 @@ async function start(scene, options = desktop, query = '?test=1') {
   page.on('pageerror', (e) => problems.push(e.stack))
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
   page.on('requestfailed', (r) => problems.push(r.url()))
+  // Shaders built so far. Building one takes up to seconds, so after loading there must not be any more.
+  await page.addInitScript(() => { window.shaders = 0; const gl = WebGL2RenderingContext.prototype, link = gl.linkProgram; gl.linkProgram = function (p) { window.shaders++; return link.call(this, p) } })
   await page.goto(new URL(query, url).href)
   const settled = async () => {
     await page.waitForTimeout(150)
@@ -426,6 +428,30 @@ const scenes = {
     await t.until('a bus comes to the halt', () => halt.bus?.time > 1.8, undefined, 150_000)
     await t.shot('bus')
     await t.until('a bus stops, and people get on and off', () => sim.game.life.halts.count.on > 0 && sim.game.life.halts.count.off > 0, undefined, 150_000)
+    await t.done()
+  },
+  async smooth() {
+    const t = await start('smooth', phone), { ev } = t, before = await ev(() => shaders)
+    const calm = async (what, f, ms = 1200) => { await ev(f); await t.wait(ms); assert.equal(await ev(() => shaders) - before, 0, 'no shader is built for ' + what) }
+    await calm('the night', () => sim.sky.pick('Night'))
+    await calm('rain', () => { const w = sim.sky.weather; w.pick('Rain'); w.storm = w.rain = 1 }, 2000)
+    await calm('getting out', () => sim.game.interact())
+    await calm('a pistol', () => { const { game } = sim; game.foot.ammo = 50; game.foot.clip = 12; game.wield('pistol') })
+    await calm('the police', () => { sim.game.police.stars = 3 }, 3000)
+    await calm('a view from the air', () => sim.look([0, 220, 400], [300, 0, 0], 60), 2500)
+    await ev(() => { sim.look(); sim.teleport(1010, -1080, 0) })
+    await t.settled()
+    await calm('another part of town', () => {})
+    for (const level of ['Low', 'High', 'Medium']) {
+      await t.page.tap('.halt')
+      await t.page.tap('.pause nav [data-go=Settings]')
+      await t.page.tap(`[data-level=${level}]`)
+      await t.page.tap('.pause nav [data-go=play]')
+      await calm(level + ' graphics', () => {})
+      assert.equal(await ev(() => sim.graphicsQuality), level)
+      await t.shot('graphics-' + level.toLowerCase())
+    }
+    t.pass('no shader is built after loading, whatever happens')
     await t.done()
   },
   async helicopter() {

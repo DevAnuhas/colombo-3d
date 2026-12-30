@@ -8,6 +8,7 @@ import { Frustum, Matrix4, Sphere, Vector3, type PerspectiveCamera } from 'three
 import { handling, type Kind as VehicleKind } from '../game/Handling'
 import type { Collision } from '../ride/Collision'
 import { random } from '../world/plants'
+import { QUALITY, thrift } from '../quality'
 import { createFleet, type Kind } from './fleet'
 import { GREEN, Lights, WARN } from './lights'
 import { TURN, type SceneData } from './scene'
@@ -25,7 +26,7 @@ const PATIENCE = 1.5 // seconds at a junction before others have to let you go f
 const OVERDUE = 6 // seconds after which nobody may even roll into the space it is waiting for
 const BERTH = 5 // metres between a waiting vehicle and the player, enough to swing out from
 const CELL = 4
-const FEWEST = 44 // vehicles that stay on the road however bad the jam
+const FEWEST = 44 * QUALITY.traffic // vehicles that stay on the road however bad the jam
 const CALL = 7.5 // seconds a bus stands at a halt
 const PULL_IN = 12 // metres over which it leaves its lane for the kerb
 const APART = 2.5 // metres of height between a flyover and the street below it
@@ -136,7 +137,7 @@ export class Traffic {
     const bus = this.fleet.find((kind) => kind.name === 'ctb-bus')!
     for (let i = 0; i < data.stops.length; i += 4) this.berth(bus, i / 4, data.stops[i] / 10, data.stops[i + 1] / 10, data.stops[i + 2] * TURN)
 
-    for (const [k, kind] of this.fleet.entries()) for (let i = 0; i < kind.count; i++)
+    for (const [k, kind] of this.fleet.entries()) for (let i = 0; i < Math.round(kind.count * QUALITY.traffic); i++)
       this.cars.push({ kind, index: i, color: kind.colors[(i * 3 + k) % kind.colors.length], live: false, held: [], body: [] } as unknown as Car)
   }
 
@@ -164,7 +165,7 @@ export class Traffic {
     this.lights.now = this.now += step
     for (const car of this.cars) {
       if (car.live && Math.hypot(car.x - player.x, car.z - player.z) > GONE) this.retire(car)
-      if (!car.live) this.spawn(car, player)
+      if (!car.live && (!thrift.level || car.index < car.kind.count * QUALITY.traffic * thrift.share)) this.spawn(car, player)
       if (car.live) this.drive(car, step, player)
     }
     this.block(player)
@@ -231,8 +232,14 @@ export class Traffic {
       }
       return out
     })
+    const boxes = samples.map((list) => {
+      const box = [Infinity, Infinity, -Infinity, -Infinity]
+      for (const [x, z] of list) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], z); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], z) }
+      return box
+    })
     this.edges.forEach((edge, i) => this.edges.forEach((other, k) => {
-      const reach = edge.half + other.half
+      const reach = edge.half + other.half, a = boxes[i], b = boxes[k], room = reach + 2
+      if (a[0] - b[2] > room || b[0] - a[2] > room || a[1] - b[3] > room || b[1] - a[3] > room) return
       if (i === k || !edge.y !== !other.y || Math.abs(edge.pts[0] - other.pts[0]) > edge.length + other.length + reach || Math.abs(edge.pts[1] - other.pts[1]) > edge.length + other.length + reach) return
       for (const [x, z, dx, dz] of samples[i]) for (const [ox, oz, ex, ez] of samples[k]) {
         const rx = ox - x, rz = oz - z

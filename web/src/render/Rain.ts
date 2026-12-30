@@ -15,7 +15,7 @@ function scatter(count: number, vertexShader: string, fragmentShader: string, un
   geometry.index = quad.index
   geometry.attributes = { position: quad.attributes.position, uv: quad.attributes.uv, seed: new InstancedBufferAttribute(seeds, 3) }
   geometry.instanceCount = count
-  const mesh = new Mesh(geometry, new ShaderMaterial({ side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { ...uniforms, uAir: AIR, tNoise: NOISE_MAP }, vertexShader, fragmentShader }))
+  const mesh = new Mesh(geometry, new ShaderMaterial({ side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { ...uniforms, uAir: AIR, tNoise: NOISE_MAP }, vertexShader, fragmentShader }))
   mesh.frustumCulled = false
   mesh.renderOrder = 6
   return mesh

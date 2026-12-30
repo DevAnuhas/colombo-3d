@@ -1,7 +1,7 @@
 /** Who says what, and when. The words are in lines.ts, and ui/Speech.ts puts them over people's heads. */
 import { looks, persona } from '../render/wardrobe'
 import type { Folk, Mood, Person, Target } from './Folk'
-import { chats, lines, local, showers, type Line, type Topic } from './lines'
+import { chats, halts, lines, local, showers, type Line, type Topic } from './lines'
 import { angle, bearing, distance, type Point } from './Roads'
 
 export type Speaker = Point & { y: number }
@@ -52,9 +52,9 @@ export class Talk {
   near(player: Target): Person | undefined {
     if (!player.onFoot || player.down || this.partner) return
     let best: Person | undefined, gap = NEAR
-    for (const who of this.folk.walkers) {
+    for (const who of this.folk.all()) {
       const far = distance(who, player)
-      if (who.mood !== 'stroll' || far > gap || Math.abs(angle(bearing(player, who), player.heading)) > 1.1) continue
+      if ((who.mood !== 'stroll' && who.mood !== 'post') || far > gap || Math.abs(angle(bearing(player, who), player.heading)) > 1.1) continue
       best = who
       gap = far
     }
@@ -63,7 +63,7 @@ export class Talk {
   /** The player says something, and gets an answer. */
   chat(who: Person, player: Speaker, district: string) {
     const again = this.met.has(who), here = local[district]
-    const [ask, answer] = again ? [chats[0][0], this.pick<Line>(lines.busy)] : this.pick(this.folk.rain > 0.3 && Math.random() < 0.7 ? showers : here && Math.random() < 0.45 ? here : chats)
+    const [ask, answer] = again ? [chats[0][0], this.pick<Line>(lines.busy)] : this.pick(who.post?.bus && Math.random() < 0.7 ? halts : this.folk.rain > 0.3 && Math.random() < 0.7 ? showers : here && Math.random() < 0.45 ? here : chats)
     this.met.add(who)
     this.folk.set(who, 'chat', 7.5)
     this.say(player, ask, 2, true)

@@ -17,9 +17,21 @@ export interface Act {
   hands?: 'up' | 'head' | 'wave'
   phone?: boolean
   umbrella?: boolean
+  /** Chopping kottu with a blade in each hand, or paying out the string of a kite: how far through the round, from 0 to 1. */
+  chop?: number
+  string?: number
+  /** Something to eat or drink in the right hand, and how close to the mouth it is. */
+  snack?: { what: keyof typeof snacks; bite: number }
   /** Sitting on the heels. */
   duck?: number
 }
+
+/** What stalls sell, as a stretched ball: its size, its colour, and what it costs and does. */
+export const snacks = {
+  thambili: { size: [0.085, 0.1, 0.085], color: '#e07a12' },
+  isso: { size: [0.06, 0.02, 0.06], color: '#a8622a' },
+  kottu: { size: [0.1, 0.035, 0.08], color: '#efe6d2' },
+} satisfies Record<string, { size: [number, number, number]; color: string }>
 
 const to = new Vector3(), pole = new Vector3(), dir = new Vector3(), palm = new Vector3(), side = new Vector3(), hip = new Vector3(), feet = [new Vector3(), new Vector3()]
 const tilt = new Matrix4()
@@ -41,6 +53,9 @@ export function pistol() {
   return all.setIndex(index)
 }
 
+/** A blade for chopping kottu, held at the origin with its edge down. */
+export const chopper = () => mergeGeometries([new BoxGeometry(0.17, 0.11, 0.006).translate(0.12, -0.05, 0), new BoxGeometry(0.09, 0.03, 0.024)])
+
 /** Eight panels on a stick, which a hand holds at the origin. White takes the owner's colour, the stick stays dark. */
 export function umbrella() {
   const paint = (part: BufferGeometry, tone: number) => part.setAttribute('color', new BufferAttribute(new Float32Array(part.attributes.position.count * 3).fill(tone), 3))
@@ -53,7 +68,7 @@ export function umbrella() {
 const shoulder = (body: Skeleton, s: 'l' | 'r') => body.at[body.index[`upperarm_${s}`]]
 
 /** Bend a settled body into the act, and move `place`, where it stands, along with it. */
-export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, umbrella: covered, duck = 0 }: Act, place: Matrix4) {
+export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, umbrella: covered, chop, string, snack, duck = 0 }: Act, place: Matrix4) {
   if (duck > 0) {
     // Keep the feet where they are and lower the hips.
     const ankles = (['l', 'r'] as const).map((s, i) => feet[i].copy(body.at[body.index[`foot_${s}`]]))
@@ -95,6 +110,23 @@ export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard,
     const from = shoulder(body, 'r')
     body.reach('arm', 'r', to.set(from.x - 0.05, from.y - 0.13, from.z - 0.25), pole.set(0.7, -1, 0.3))
     body.grasp('r', dir.set(-0.8, 0, -0.6), palm.set(-0.6, 0, 0.8))
+  } else if (chop !== undefined) {
+    body.bow(0.2)
+    for (const s of ['l', 'r'] as const) { // one hand comes down as the other goes up
+      const sign = s === 'r' ? 1 : -1, from = shoulder(body, s), up = Math.max(0, Math.sin(chop * Math.PI * 2 + (s === 'r' ? 0 : Math.PI)))
+      body.reach('arm', s, to.set(sign * 0.12, from.y - 0.4 + up * 0.15, from.z - 0.34), pole.set(sign, -0.6, 0.5))
+      body.grasp(s, dir.set(-sign * 0.25, -0.15 + up * 0.5, -1).normalize(), palm.set(-sign, 0, 0).addScaledVector(dir, sign * dir.x).normalize())
+    }
+  } else if (string !== undefined) {
+    const pull = 0.5 + 0.5 * Math.sin(string * Math.PI * 2), r = shoulder(body, 'r')
+    body.reach('arm', 'r', to.set(r.x - 0.08, r.y + 0.02 + 0.16 * (1 - pull), r.z - 0.42 + 0.12 * pull), pole.set(0.8, -0.8, 0.2))
+    const l = shoulder(body, 'l')
+    body.reach('arm', 'l', to.set(l.x + 0.12, l.y - 0.3, l.z - 0.27), pole.set(-0.8, -0.8, 0.2))
+  } else if (snack) {
+    const head = body.at[body.index.Head], from = shoulder(body, 'r'), k = ease(Math.min(1, Math.max(0, snack.bite)))
+    to.set(from.x - 0.02, from.y - 0.24, from.z - 0.28).lerp(hip.set(head.x + 0.06, head.y - 0.03, head.z - 0.2), k)
+    body.reach('arm', 'r', to, pole.set(0.8, -1, 0.2))
+    body.grasp('r', dir.set(-0.75, 0.35, -0.55).normalize(), palm.set(-0.35, 0, 0.35).addScaledVector(dir, 0.35 * (dir.z - dir.x) * -1).normalize())
   } else if (hands) for (const s of ['l', 'r'] as const) {
     if (hands === 'wave' && s === 'l') continue
     const sign = s === 'r' ? 1 : -1, from = shoulder(body, s), head = body.at[body.index.Head]

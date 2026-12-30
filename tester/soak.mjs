@@ -85,14 +85,14 @@ function wrongWay(c) {
 
 if (!only || only === 'traffic') {
   const SECONDS = 300, WARM_UP = 10, seeds = seedsOf([4, 11, 12])
-  let overlaps = 0, closest = Infinity, longest = 0, strays = 0, samples = 0, jumped = 0, passed = 0, against = 0
+  let overlaps = 0, closest = Infinity, longest = 0, strays = 0, samples = 0, jumped = 0, passed = 0, against = 0, calls = 0, astray = 0
   for (const seed of seeds) for (const [name, x, z, heading, speed] of [
     ['Galle Face, parked in the lane', 74.8, 425.6, -0.35, 0], ['Galle Face, parked aside', 40, 425.6, -0.35, 0], ['Pettah, parked aside', 1020, -1090, 0.14, 0],
     ['Pettah, parked in the lane', 999, -1119, 0.14, 0], ['Red Mosque, facing one-way traffic', 706.3, -1319.1, 2.64, 0], ['Fort, parked', -213, -184, -0.28, 0], ['Beira Lake, parked on a junction', 828, 1157, 0.66, 0],
     ['Maradana, parked', 1700, 700, 0, 0], ['driving north from Galle Face', 74.8, 425.6, -0.35, 9], ['driving east through Slave Island', 300, 700, 1.4, 9],
   ]) {
     const collision = new Collision(), traffic = new Traffic(scene, collision, seed), camera = new PerspectiveCamera(60, 16 / 9, 0.4, 9000), player = { x, z, heading, speed }
-    const stopped = new Map(), before = new Map()
+    const stopped = new Map(), before = new Map(), boarding = new Set()
     let mine = { overlaps: 0, closest: Infinity, longest: 0, strays: 0, samples: 0, slow: 0, live: 0, worst: '' }, spent = 0
     for (let f = 0; f < SECONDS * 60; f++) {
       if (speed) { // a ghost that ignores the streets: the worst thing traffic can meet
@@ -106,7 +106,16 @@ if (!only || only === 'traffic') {
       traffic.update(1 / 60, player, camera)
       spent += performance.now() - began
       if (f < WARM_UP * 60 || f % 6) continue
-      const cars = traffic.positions
+      const cars = traffic.positions, calling = new Set()
+      for (const { id, stop, x, z, heading } of traffic.calling) {
+        const key = `${id}:${stop}`, door = { x: x + Math.sin(heading) * 2.1 - Math.cos(heading) * 1.3, z: z - Math.cos(heading) * 2.1 - Math.sin(heading) * 1.3 }, away = Math.hypot(scene.stops[stop * 4] / 10 - door.x, scene.stops[stop * 4 + 1] / 10 - door.z)
+        calling.add(key)
+        if (boarding.has(key)) continue
+        calls++
+        if (away > 12) { astray++; if (astray < 6) console.log(`      a bus stands ${away.toFixed(1)} m from its halt at ${x.toFixed(0)},${z.toFixed(0)}`) }
+      }
+      boarding.clear()
+      for (const key of calling) boarding.add(key)
       mine.live += cars.length
       for (const [i, c] of cars.entries()) {
         mine.samples++
@@ -142,6 +151,7 @@ if (!only || only === 'traffic') {
   check(longest <= 38, `longest standstill ${longest.toFixed(1)} s, less than one full cycle of the lights`)
   check(strays / samples < 1e-4, `${strays} wheels over the kerb, squeezing round the player`)
   check(passed > 50 && jumped === 0, `${jumped} of ${passed} vehicles at traffic lights went through on red`)
+  check(calls > 20 && astray === 0, `${calls} calls of buses at their halts, ${astray} of them too far off`)
   check(against === 0, `${against} vehicles the wrong way down a one-way street`)
 }
 

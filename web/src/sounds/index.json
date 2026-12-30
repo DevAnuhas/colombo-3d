@@ -153,6 +153,9 @@
   "man": 5,
   "woman": 6,
   "gasp": 3,
-  "hurt": 5
+  "hurt": 5,
+  "bark": 4,
+  "crow": 5,
+  "kottu": 3
  }
 }

@@ -26,6 +26,8 @@ import { Police } from './Police'
 import { along, angle, bearing, distance, Roads, type Point } from './Roads'
 import { Save } from './Save'
 import { hospital, pads, PRICE, ROUNDS, Spots, station } from './Spots'
+import { menu } from './Stalls'
+import { StreetLife } from './StreetLife'
 import { Talk } from './Talk'
 
 const FARE = 76 // whoever rides along for money
@@ -48,6 +50,7 @@ export class Sandbox {
   readonly feed: Feed
   readonly talk: Talk
   readonly effects: Effects
+  readonly life: StreetLife
   /** The vehicle the player drives. */
   ride: Motor | null = null
   /** How it ended, and since when. */
@@ -114,6 +117,7 @@ export class Sandbox {
     this.people = new People(scene, crowd)
     this.vehicles = new Vehicles(scene, fields, garage)
     this.lights = new StreetLights(scene, data, fields, garage)
+    this.life = new StreetLife(scene, data, this.roads, this.folk, collision, fields, traffic)
     this.jobs = new Jobs(this)
     this.markers.helipads(pads)
     this.foot.ammo = save.progress.ammo
@@ -121,6 +125,10 @@ export class Sandbox {
     this.motors.onCrash = (crash) => this.crashed(crash)
     this.motors.onBang = (motor) => this.exploded(motor)
     this.folk.onCall = (report) => this.police.call(report)
+    this.folk.onScare = (at, reach) => this.life.scare(at, reach)
+    this.life.stalls.onChop = (at, force) => this.sound.play('kottu', force, at)
+    this.life.strays.onBark = (at, force) => this.sound.play('bark', force, at)
+    this.life.crows.onCaw = (at) => this.sound.play('crow', 1, at)
     this.folk.onPunch = (by) => this.hurt(9, by, 'punch')
     this.folk.onCry = (who, how) => this.cry(who, how)
     this.folk.onStruck = (who, by, speed) => this.ranOver(who, by, speed)
@@ -173,6 +181,7 @@ export class Sandbox {
     this.collision.movers = []
     this.motors.clear(this.ride)
     this.folk.reset(seed)
+    this.life.clear()
     if (seed !== undefined) {
       this.vehicles.rest()
       this.people.rest()
@@ -341,6 +350,25 @@ export class Sandbox {
       this.sound.play('reload')
       return this.save.write()
     }
+    const { stall, pup } = this
+    if (stall) {
+      const { price, hp } = menu[stall.fare]
+      if (progress.cash + progress.bank < price) return this.feed.say('Not enough money')
+      if (this.foot.snack) return
+      const paid = Math.min(progress.cash, price)
+      progress.cash -= paid
+      progress.bank -= price - paid
+      this.foot.hp = Math.min(100, this.foot.hp + hp)
+      this.foot.stamina = 100
+      this.foot.snack = { what: stall.fare, left: 6 }
+      this.sound.play('cash')
+      this.talk.say(stall.seller!, stall.fare, this.talk.lift(stall.seller!), true)
+      return this.save.write()
+    }
+    if (pup) {
+      this.life.strays.pat(pup)
+      return this.talk.say(this.foot, 'dog', 2, true)
+    }
     const who = this.stranger
     if (who) return this.talk.chat(who, this.foot, this.district)
     this.horn()
@@ -371,8 +399,14 @@ export class Sandbox {
     const till = this.spots.at(this.foot), { cash, bank } = this.save.progress
     if (till?.kind === 'atm') return cash ? `Press [E] to pay in LKR ${cash.toLocaleString('en-US')}` : 'You have no cash to pay in'
     if (till?.kind === 'ammo') return cash + bank < PRICE ? `${ROUNDS} rounds cost LKR ${PRICE}` : `Press [E] to buy ${ROUNDS} rounds for LKR ${PRICE}`
-    return this.stranger ? 'Press [E] to talk' : ''
+    const { stall } = this
+    if (stall && this.foot.snack) return ''
+    if (stall) return cash + bank < menu[stall.fare].price ? `${menu[stall.fare].name[0].toUpperCase()}${menu[stall.fare].name.slice(1)} costs LKR ${menu[stall.fare].price}` : `Press [E] to buy ${menu[stall.fare].name} for LKR ${menu[stall.fare].price}`
+    return this.pup ? 'Press [E] to pat the dog' : this.stranger ? 'Press [E] to talk' : ''
   }
+  /** A food cart, or a dog, in front of the player. */
+  private get stall() { return this.foot.armed || this.police.stars || this.ride ? undefined : this.life.stalls.at(this.foot) }
+  private get pup() { return this.foot.armed || this.ride || this.foot.y > 3 ? undefined : this.life.strays.near(this.foot) }
   /** Somebody to talk to. Nobody chats with a gun in their face or the police around. */
   private get stranger() { return this.foot.armed || this.police.stars ? undefined : this.talk.near(this.target) }
 
@@ -834,6 +868,7 @@ export class Sandbox {
       if (mate) people.sit(m.driver.id + 1, 'officer', m.kind, mate, dt, false, 0, undefined, m.driver.as + 1)
     }
     folk.update(dt, this.target, live ? motors.list : [], live && this.honk > 0, people, this.seen)
+    this.life.update(dt, now, this.target, ride, [...motors.others, ...motors.list.filter((m) => m !== ride && m.pace > 1.5)], this.seen, sky)
     if (live) this.talk.update(dt, this.target, police.stars > 0 && police.seen)
     people.finish()
 

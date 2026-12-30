@@ -1,6 +1,6 @@
 import {
   BoxGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, MeshStandardMaterial, NearestFilter,
-  RGBAFormat, Sphere, Vector3, type BufferGeometry, type Material, type PerspectiveCamera, type Scene, type WebGLProgramParametersWithUniforms,
+  RGBAFormat, Sphere, SphereGeometry, Vector3, type BufferGeometry, type Material, type PerspectiveCamera, type Scene, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { Kind } from '../game/Handling'
 import { contactShade } from '../world/model'
@@ -8,7 +8,7 @@ import { MIRRORED } from '../world/water'
 import type { Crowd } from './models'
 import { driving, riding, sit, type Helm } from './seating'
 import { Skeleton, type Clip } from './Skeleton'
-import { act, pistol, umbrella, type Act } from './acting'
+import { act, chopper, pistol, snacks, umbrella, type Act } from './acting'
 import { looks, persona, type Look, type Persona, type Role } from './wardrobe'
 
 const NEAR = 15 // metres from the camera, through a normal lens; beyond, a tenth of the triangles does
@@ -123,6 +123,8 @@ export class People {
   private readonly guns = new InstancedMesh(pistol(), new MeshStandardMaterial({ color: '#15161a', roughness: 0.38, metalness: 0.6 }), 24)
   private readonly bags = new InstancedMesh(new BoxGeometry(0.2, 0.28, 0.44), new MeshStandardMaterial({ color: '#2b2f26', roughness: 0.9 }), 4)
   private readonly umbrellas = new InstancedMesh(umbrella(), new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.42 }), 96)
+  private readonly blades = new InstancedMesh(chopper(), new MeshStandardMaterial({ color: '#b9bec2', roughness: 0.3, metalness: 0.8 }), 12)
+  private readonly food = new InstancedMesh(new SphereGeometry(1, 12, 8), new MeshStandardMaterial({ roughness: 0.6 }), 24)
   private readonly frustum = new Frustum()
   private readonly sphere = new Sphere(new Vector3(), 1.3)
   private camera!: PerspectiveCamera
@@ -142,11 +144,12 @@ export class People {
     this.shade.frustumCulled = false
     this.umbrellas.setColorAt(0, color.set('#ffffff'))
     this.umbrellas.layers.enable(MIRRORED)
-    for (const prop of [this.phones, this.guns, this.bags, this.umbrellas]) {
+    this.food.setColorAt(0, color)
+    for (const prop of [this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food]) {
       prop.frustumCulled = false
       prop.castShadow = true
     }
-    scene.add(this.shade, this.phones, this.guns, this.bags, this.umbrellas)
+    scene.add(this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food)
   }
 
   begin(camera: PerspectiveCamera) {
@@ -155,7 +158,7 @@ export class People {
     this.frustum.setFromProjectionMatrix(place.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const { near, far } of Object.values(this.batches)) near.mesh.count = far.mesh.count = 0
     for (const life of this.lives.values()) life.seen = false
-    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = this.umbrellas.count = 0
+    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = this.umbrellas.count = this.blades.count = this.food.count = 0
   }
 
   /** `id` tells people apart from frame to frame. Who they are only depends on `as` and on their role. */
@@ -214,6 +217,14 @@ export class People {
       this.phones.setMatrixAt(this.phones.count++, held.multiplyMatrices(scaled, body.carried('hand_r', 0.085, -0.036, -0.012, carried)))
     if (does?.gun) this.arm()
     if (does?.bag && this.bags.count < 4) this.bags.setMatrixAt(this.bags.count++, held.multiplyMatrices(scaled, body.carried('hand_l', -0.24, 0, 0, carried)))
+    if (does?.chop !== undefined && this.blades.count < 11) for (const hand of ['hand_l', 'hand_r']) this.blades.setMatrixAt(this.blades.count++, held.multiplyMatrices(scaled, body.carried(hand, hand === 'hand_l' ? -0.1 : 0.1, -0.03, 0, carried)))
+    if (does?.snack && this.food.count < 24) {
+      const { size: [w, h, d], color: tint } = snacks[does.snack.what]
+      held.multiplyMatrices(scaled, body.carried('hand_r', 0.1, -0.03, 0, carried))
+      const [fx, fy, fz] = [held.elements[12], held.elements[13], held.elements[14]]
+      this.food.setMatrixAt(this.food.count, held.makeRotationY(-heading).scale(size.set(w, h, d)).setPosition(fx, fy + h * 0.6, fz))
+      this.food.setColorAt(this.food.count++, color.set(tint))
+    }
     if (does?.umbrella && this.umbrellas.count < 96) {
       held.multiplyMatrices(scaled, body.carried('hand_r', 0.09, 0, 0, carried))
       const [ux, uy, uz] = [held.elements[12], held.elements[13], held.elements[14]], gust = Math.sin(life.clock * 1.7 + id) * 0.05
@@ -259,8 +270,8 @@ export class People {
       near.finish()
       far.finish()
     }
-    this.umbrellas.instanceColor!.needsUpdate = true
-    for (const mesh of [this.shade, this.phones, this.guns, this.bags, this.umbrellas]) {
+    this.umbrellas.instanceColor!.needsUpdate = this.food.instanceColor!.needsUpdate = true
+    for (const mesh of [this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food]) {
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = true
     }

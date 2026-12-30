@@ -9,7 +9,7 @@ import type { Motor } from './Motors'
 import type { Report } from './Police'
 import { along, angle, bearing, distance, type Point, type Roads, type Segment } from './Roads'
 
-export type Mood = 'stroll' | 'flee' | 'dive' | 'down' | 'rise' | 'cower' | 'yield' | 'call' | 'fight' | 'stand' | 'go' | 'duty' | 'chat'
+export type Mood = 'stroll' | 'flee' | 'dive' | 'down' | 'rise' | 'cower' | 'yield' | 'call' | 'fight' | 'stand' | 'go' | 'duty' | 'chat' | 'post'
 export interface Person extends Point {
   id: number
   /** Picks who this is. */
@@ -45,6 +45,8 @@ export interface Person extends Point {
   purse: number
   /** Part of the crowd that walks the pavements of the streets nearby. */
   walk?: { line: Segment; side: number; sign: number; wait: number; pace: number }
+  /** Where somebody stands who is there for a reason, like a bus or a stall, and what they do. They come back to it. */
+  post?: Point & { heading: number; act?: Act; bus?: boolean }
 }
 /** The player, as far as everybody else is concerned. */
 export interface Target extends Point { y: number; speed: number; heading: number; onFoot: boolean; down: boolean }
@@ -69,6 +71,8 @@ export class Folk {
   onPunch: (by: Person) => void = () => {}
   /** A vehicle hit somebody at so many metres per second. */
   onStruck: (who: Person, by: Motor, speed: number) => void = () => {}
+  /** Something frightened everybody within so many metres. */
+  onScare: (at: Point, reach: number) => void = () => {}
   /** Somebody is heard: frightened, startled or hit. */
   onCry: (who: Person, how: 'scream' | 'gasp' | 'groan') => void = () => {}
   constructor(
@@ -77,9 +81,12 @@ export class Folk {
     private ground: Fields,
   ) {}
 
-  private valid(p: Point) {
-    return this.ground.sidewalk(p.x, p.z) && !this.collision.circle(p.x, p.z, 0.27)
+  /** Room to stand on the pavement or a lawn, for somebody or for something bigger. */
+  valid(p: Point, room = 0.27) {
+    return this.ground.sidewalk(p.x, p.z) && !this.collision.circle(p.x, p.z, room)
   }
+  /** Seeded, so that a film of the city comes out the same every time. */
+  dice() { return this.rand() }
   reset(seed?: number) {
     while (this.walkers.length) this.slots.push(this.walkers.pop()!.id)
     this.others.length = 0
@@ -127,20 +134,49 @@ export class Folk {
     if (i >= 0) this.others.splice(i, 1)
   }
 
+  /** Some place on a pavement nearby, and which way one walks from there. */
+  pavement(player: Point) {
+    if (!this.nearby.length) return
+    const line = this.nearby[Math.floor(this.rand() ** 1.55 * this.nearby.length)]
+    const sign = this.rand() > 0.5 ? 1 : -1,
+      side = (this.rand() > 0.5 ? 1 : -1) * (line.half + 0.72 + this.rand() * 1.55)
+    const p = along(line.a, line.heading, this.rand() * line.length, side)
+    const d = distance(player, p)
+    return d < 6 || d > 215 || !this.valid(p) ? undefined : { p, line, side, sign }
+  }
   private spawn(player: Point) {
     for (let i = 0; i < 32 && this.nearby.length; i++) {
-      const line = this.nearby[Math.floor(this.rand() ** 1.55 * this.nearby.length)]
-      const sign = this.rand() > 0.5 ? 1 : -1,
-        side = (this.rand() > 0.5 ? 1 : -1) * (line.half + 0.72 + this.rand() * 1.55)
-      const p = along(line.a, line.heading, this.rand() * line.length, side)
-      const d = distance(player, p)
-      if (d < 6 || d > 215 || !this.valid(p) || this.walkers.some((w) => distance(p, w) < 2.4)) continue
-      const id = this.slots.pop()!, who = this.person(p, id, id, 'street')
-      who.walk = { line, side, sign, wait: 0, pace: 1.05 + this.rand() * 0.65 }
-      who.heading = line.heading + (sign < 0 ? Math.PI : 0)
-      this.walkers.push(who)
+      const spot = this.pavement(player)
+      if (!spot || this.walkers.some((w) => distance(spot.p, w) < 2.4)) continue
+      this.enter(spot.p, spot)
       return
     }
+  }
+  private enter(p: Point & { y?: number }, { line, side, sign }: { line: Segment; side: number; sign: number }) {
+    const id = this.slots.pop()!, who = this.person(p, id, id, 'street')
+    who.walk = { line, side, sign, wait: 0, pace: 1.05 + this.rand() * 0.65 }
+    who.heading = line.heading + (sign < 0 ? Math.PI : 0)
+    this.walkers.push(who)
+    return who
+  }
+  /** Somebody gets off a bus and joins those who walk the pavement. */
+  alight(at: Point & { y: number }) {
+    if (!this.slots.length) return
+    let line: Segment | undefined, gap = 22
+    for (const l of this.nearby) {
+      const dot = Math.min(l.length, Math.max(0, (at.x - l.a.x) * Math.sin(l.heading) - (at.z - l.a.z) * Math.cos(l.heading))), d = distance(at, along(l.a, l.heading, dot))
+      if (d < gap) { gap = d; line = l }
+    }
+    if (!line) return
+    const side = (at.x - line.a.x) * Math.cos(line.heading) + (at.z - line.a.z) * Math.sin(line.heading)
+    const who = this.enter(at, { line, side: Math.sign(side) * (line.half + 1.1 + this.rand()), sign: this.rand() > 0.5 ? 1 : -1 })
+    who.heading = line.heading + (Math.sign(side) * Math.PI) / 2
+    return who
+  }
+  /** Send somebody back to where they belong. */
+  station(who: Person, post: NonNullable<Person['post']>) {
+    who.post = post
+    if (who.mood !== 'post') this.set(who, 'post')
   }
   private next(walk: NonNullable<Person['walk']>) {
     const end = walk.sign > 0 ? walk.line.b : walk.line.a
@@ -174,10 +210,11 @@ export class Folk {
   }
   /** A bang or a horn: everybody around gets away from it, and some just duck. Nobody screams at a horn. */
   scare(at: Point, reach: number, seconds: number, ducks = 0, screams = 0.6) {
+    this.onScare(at, reach)
     for (const who of this.all()) {
       const far = distance(who, at)
       if (far > reach || !this.up(who) || who.mood === 'duty' || who.mood === 'go' || who.mood === 'yield') continue
-      if ((who.mood === 'stroll' || who.mood === 'stand' || who.mood === 'chat') && Math.random() < screams) this.onCry(who, 'scream')
+      if ((who.mood === 'stroll' || who.mood === 'stand' || who.mood === 'chat' || who.mood === 'post') && Math.random() < screams) this.onCry(who, 'scream')
       if (who.mood === 'stroll' && Math.random() < ducks) this.set(who, 'cower', 3 + Math.random() * 4)
       else if (who.mood !== 'cower' && who.mood !== 'fight') this.flee(who, at, seconds * (0.7 + Math.random() * 0.6))
       who.from = { x: at.x, z: at.z }
@@ -200,7 +237,7 @@ export class Folk {
   /** Who can see something happen, nearest first. */
   witnesses(at: Point, reach: number) {
     const seen: Person[] = []
-    for (const who of this.all()) if (who.role !== 'officer' && this.up(who) && (who.mood === 'stroll' || who.mood === 'flee' || who.mood === 'stand' || who.mood === 'chat') && !who.report && distance(who, at) < reach && this.collision.clear(who.x, who.z, at.x, at.z) === 1) seen.push(who)
+    for (const who of this.all()) if (who.role !== 'officer' && this.up(who) && (who.mood === 'stroll' || who.mood === 'flee' || who.mood === 'stand' || who.mood === 'chat' || who.mood === 'post') && !who.report && distance(who, at) < reach && this.collision.clear(who.x, who.z, at.x, at.z) === 1) seen.push(who)
     return seen.sort((a, b) => distance(a, at) - distance(b, at))
   }
   /** Get out of a vehicle, or be thrown out of it. */
@@ -241,7 +278,7 @@ export class Folk {
   /** The same, but find a way round what it cannot slide along. */
   go(who: Person, heading: number, speed: number, dt: number) {
     if (!this.move(who, who.detour ?? heading, speed, dt)) who.detour = who.heading + 1.8 * (who.id % 2 ? 1 : -1)
-    else if (Math.random() < dt * 1.5) who.detour = undefined
+    else if (who.detour !== undefined && this.rand() < dt * 1.5) who.detour = undefined
   }
 
   // --- Every frame -------------------------------------------------------------------------------------------------
@@ -260,9 +297,11 @@ export class Folk {
     }
     for (let i = this.others.length - 1; i >= 0; i--) {
       const who = this.others[i], far = distance(player, who)
-      if (who.mood !== 'go' && who.mood !== 'stand' && who.mood !== 'duty' && (far > 200 || (far > 45 && !seen(who) && who.time > (who.hp > 0 ? 6 : 22)))) this.others.splice(i, 1)
+      if (who.mood === 'post' && who.time > 12 && distance(who, who.post!) > 0.6 && !seen(who)) Object.assign(who, { x: who.post!.x, z: who.post!.z, detour: undefined })
+      if (who.mood !== 'post' && who.mood !== 'go' && who.mood !== 'stand' && who.mood !== 'duty' && (far > 200 || (far > 45 && !seen(who) && who.time > (who.hp > 0 ? 6 : 22)))) this.others.splice(i, 1)
     }
-    const most = (this.slots.length + this.walkers.length) * (1 - 0.35 * this.rain) // who can stays inside
+    const posted = this.others.reduce((n, who) => n + (who.post ? 1 : 0), 0) // those who stand about count as well
+    const most = (this.slots.length + this.walkers.length) * (1 - 0.35 * this.rain) - Math.min(20, posted) // who can stays inside
     for (let tries = 0; this.slots.length && this.walkers.length < most && tries < 90; tries++) this.spawn(player)
     if (horn) this.scare(player, 13, 1.4, 0, 0)
 
@@ -393,6 +432,13 @@ export class Folk {
         return
       case 'duty':
         return
+      case 'post': {
+        const { post } = who, far = post ? distance(who, post) : 0
+        if (!post) return this.settle(who)
+        if (far > 0.3) this.go(who, bearing(who, post), Math.min(far > 7 ? 3 : 1.35, far * 3), dt)
+        else this.move(who, post.heading, 0, dt)
+        return
+      }
       case 'chat':
         this.move(who, bearing(who, player), 0, dt)
         if (over || !player.onFoot || distance(who, player) > 5) this.settle(who)
@@ -403,6 +449,7 @@ export class Folk {
   }
   /** Back to where people walk. */
   private settle(who: Person) {
+    if (who.post) return this.set(who, 'post')
     if (!who.walk) return this.set(who, 'flee', 20)
     this.set(who, 'stroll')
     who.walk.wait = 0
@@ -460,6 +507,7 @@ export class Folk {
       case 'call': return { phone: true }
       case 'fight': return { guard: true, punch: punch * (who.time % 2 > 1 ? 1 : -1) }
       case 'stand': return who.lasts === Infinity ? { hands: 'wave' } : undefined
+      case 'post': return who.speed < 0.1 && who.post?.act ? who.post.act : this.covered(who) ? { umbrella: true } : undefined
       default: return who.act ?? (who.walk && this.covered(who) ? { umbrella: true } : undefined)
     }
   }

@@ -1,4 +1,4 @@
-// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, flying, weather, crimes, the police, all
+// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, flying, weather, carts, dogs, crimes, the police, all
 // four jobs, and the phone layout. Every scene has its own page, and three run at a time. Screenshots go to tester/out/.
 // Usage: pnpm build && pnpm preview in one terminal, then pnpm verify:game [url] [scene...]
 import assert from 'node:assert/strict'
@@ -369,6 +369,65 @@ const scenes = {
     await t.done()
   },
 
+  async street() {
+    const t = await start('street'), { ev, page } = t
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    await t.put({ x: 0, z: 440 })
+    await t.until('kites fly over Galle Face', () => sim.game.life.kites.up >= 6 && sim.game.life.kites.flyers.filter((f) => f.who?.mood === 'post').length >= 4)
+    // Stand at a cart, on the side where one is served.
+    const cart = await ev(() => {
+      const { game } = sim, s = game.life.stalls.list.filter((s) => s.fare === 'thambili' && s.seller).sort((a, b) => Math.hypot(a.x, a.z - 440) - Math.hypot(b.x, b.z - 440))[0]
+      for (const g of s.guests.splice(0)) game.folk.remove(g)
+      game.foot.place(s.x + Math.sin(s.heading) * 1.3, s.z - Math.cos(s.heading) * 1.3, s.heading + Math.PI)
+      sim.chase.yaw = 0.6
+      game.foot.hp = 50
+      return { x: s.x, z: s.z }
+    })
+    await t.until('a cart sells king coconuts', () => document.querySelector('.prompt').textContent.includes('buy a king coconut for LKR 200'))
+    const before = await ev(() => sim.money)
+    await t.key('e')
+    await t.until('it costs money and does good', () => sim.health > 80 && sim.game.foot.snack?.what === 'thambili')
+    const after = await ev(() => sim.money)
+    assert.equal(before.cash + before.bank - after.cash - after.bank, 200)
+    await t.until('the seller has something to say', () => sim.speech.some(({ si }) => /[\u0d80-\u0dff]/.test(si)))
+    await t.wait(500)
+    await t.shot('cart')
+    await ev(() => { sim.game.save.progress.cash = sim.game.save.progress.bank = 0 })
+    await t.until('without money there is only the price', () => /costs LKR 200/.test(document.querySelector('.prompt').textContent))
+    // Dogs.
+    await ev(({ x, z }) => {
+      const { game } = sim, { foot } = game
+      foot.place(x + 14, z + 16, 0)
+      window.dog = game.life.strays.pack[0]
+      Object.assign(dog, { x: foot.x, z: foot.z - 1.2, mood: 'sit', time: 0, lasts: 60, speed: 0 })
+      game.save.progress.cash = 250
+    }, cart)
+    await t.until('a dog can be patted', () => /pat the dog/.test(document.querySelector('.prompt').textContent))
+    await t.key('e')
+    await t.down('w')
+    await t.wait(2600)
+    await t.up('w')
+    await t.until('and comes along', () => dog.mood === 'follow' && Math.hypot(dog.x - sim.game.foot.x, dog.z - sim.game.foot.z) < 3)
+    await ev(() => { const f = sim.game.foot, h = f.heading + 2.5; sim.look([f.x + Math.sin(h) * 4.2, 1.7, f.z - Math.cos(h) * 4.2], [(f.x + dog.x) / 2, 0.7, (f.z + dog.z) / 2], 45) })
+    await t.wait(250)
+    await t.shot('dog')
+    await ev(() => sim.look())
+    await ev(() => { window.flock = sim.game.life.crows.flocks[0]; sim.game.folk.scare(flock, 20, 3) })
+    await t.until('a bang puts up the crows, and the dog runs', () => flock.birds.filter((b) => b.way < 1 && b.y > 2).length > 2)
+    await ev(() => { const w = sim.sky.weather; w.pick('Rain'); w.storm = w.rain = 1 })
+    await t.until('the kites come down for the rain', () => sim.game.life.kites.up === 0)
+    await ev(() => { const w = sim.sky.weather; w.pick('Clear'); w.storm = w.rain = 0 })
+    // A bus halt.
+    await ev(() => { const h = sim.game.life.halts.list.filter((h) => h.served).sort((a, b) => Math.hypot(a.x - 297, a.z - 1059) - Math.hypot(b.x - 297, b.z - 1059))[0]; sim.teleport(h.x - Math.sin(h.heading) * 1.5 + Math.cos(h.heading) * 6, h.z + Math.cos(h.heading) * 1.5 + Math.sin(h.heading) * 6, h.heading) })
+    await t.settled()
+    await t.until('people wait at the halts', () => sim.game.life.halts.list.reduce((n, h) => n + h.crowd.length, 0) > 2)
+    await ev(() => { const h = sim.game.life.halts.list.filter((h) => h.crowd.length)[0], at = (a, r) => [h.x + Math.sin(h.heading) * a + Math.cos(h.heading) * r, h.z - Math.cos(h.heading) * a + Math.sin(h.heading) * r], [x, z] = at(-4.5, -7), [u, v] = at(1.5, 1); sim.look([x, 3.4, z], [u, 1.2, v], 58); window.halt = h })
+    await t.until('a bus comes to the halt', () => halt.bus?.time > 1.8, undefined, 150_000)
+    await t.shot('bus')
+    await t.until('a bus stops, and people get on and off', () => sim.game.life.halts.count.on > 0 && sim.game.life.halts.count.off > 0, undefined, 150_000)
+    await t.done()
+  },
   async helicopter() {
     const t = await start('helicopter'), { page, ev } = t
     await t.key('f')

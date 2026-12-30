@@ -31,6 +31,7 @@ const AROUND = 8, HEARD = 75 // other engines, and metres
 const mixed: Record<Take, [volume: number, vary: number, reach?: number]> = {
   crash: [0.95, 0.12, 16], bump: [0.6, 0.15, 14], glass: [0.4, 0.1, 14], shot: [1, 0.05, 28], reload: [0.4, 0.02], boom: [1.4, 0.08, 45], door: [0.5, 0.06], open: [0.35, 0.06],
   punch: [0.7, 0.12], step: [0.13, 0.12], man: [0.65, 0.07], woman: [0.55, 0.06], gasp: [0.4, 0.06], hurt: [0.55, 0.08],
+  bark: [0.5, 0.07, 11], crow: [0.3, 0.08, 13], kottu: [0.42, 0.05, 6],
 }
 const voices: Take[] = ['man', 'woman', 'gasp']
 

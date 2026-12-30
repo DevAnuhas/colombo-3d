@@ -20,14 +20,27 @@ export interface SceneData {
   piers: number[]
   /** Turns that are not allowed: runs of two or three roads nobody may drive one after the other. */
   banned: number[][]
+  /** Nodes at the edge of the map, where a street goes on and traffic turns round. */
+  ends?: number[]
   /** One list per set of traffic lights: number of phases, then road, end (1 for traffic towards its last point), distance along it, phase */
   lights: number[][]
+  /** Bus routes, from pipeline/overrides/buses.csv. */
+  buses?: Line[]
   /** x, z, turn of the traffic it faces, set of lights, phase, reach of the arm over the road or 0 */
   poles: number[]
   /** x, z, turn of the traffic it faces, 0 for one way and 1 for no entry */
   signs: number[]
   /** Outlines for the minimap: rings as x, z pairs in whole metres, holes included. */
   map: Record<'sea' | 'lake' | 'green', number[][]>
+}
+export interface Line {
+  number: string
+  /** Where it really ends, which can be far outside the map: English and Sinhala. */
+  ends: [en: string, si: string][]
+  /** Who drives it: the Transport Board, private companies, or both. */
+  run: 'sltb' | 'private' | 'both'
+  /** The round trip: every road in order as twice its number, plus one against its direction. After the last comes the first. */
+  ways: number[]
 }
 export const TURN = (Math.PI * 2) / 256
 

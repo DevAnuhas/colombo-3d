@@ -6,5 +6,6 @@ cd "$(dirname "$0")/.."
 for step in 01_extract 02_streets 03_merge_buildings 04_heights 05_roads_water 06_street_life 07_outskirts; do
   uv run --project pipeline python "pipeline/$step.py"
 done
+node pipeline/buses.mjs
 node pipeline/08_tile.mjs
 uv run --project pipeline python pipeline/09_names.py

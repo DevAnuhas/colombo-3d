@@ -9,9 +9,10 @@ import { handling, type Kind as VehicleKind } from '../game/Handling'
 import type { Collision } from '../ride/Collision'
 import { random } from '../world/plants'
 import { QUALITY, thrift } from '../quality'
+import { busColor, liveryOf } from './buses'
 import { createFleet, type Kind } from './fleet'
 import { GREEN, Lights, WARN } from './lights'
-import { TURN, type SceneData } from './scene'
+import { TURN, type Line, type SceneData } from './scene'
 
 const FAR = 300, GONE = 380, SHY = 170 // metres from the player: farthest spawn, recycling distance, and how far away a spawn in plain sight goes unnoticed
 const LIMIT = [6.5, 9.5, 12] // m/s by road rank
@@ -21,12 +22,15 @@ const BRAKE = 3, HARD = 4, PULL = 2.3 // m/s2, HARD when a light changes
 const GRIP = 3 // sideways, m/s2
 const CREEP = 2.8 // m/s round the tightest corner
 const MARGIN = 0.2 // metres kept free around a vehicle
+const CONNECTOR = 40 // a street shorter than this is part of a junction
 const CAMERA_ROOM = 9 // whoever follows the player stays behind the chase camera too
 const PATIENCE = 1.5 // seconds at a junction before others have to let you go first
 const OVERDUE = 6 // seconds after which nobody may even roll into the space it is waiting for
 const BERTH = 5 // metres between a waiting vehicle and the player, enough to swing out from
 const CELL = 4
+const BLOCK = 100 // metres of a square of the city, to find the places near the player
 const FEWEST = 44 * QUALITY.traffic // vehicles that stay on the road however bad the jam
+const ROOM = 3.4 // spots (12 m of a street, one way) per vehicle: where there are few streets, there is less traffic
 const CALL = 7.5 // seconds a bus stands at a halt
 const PULL_IN = 12 // metres over which it leaves its lane for the kerb
 const APART = 2.5 // metres of height between a flyover and the street below it
@@ -37,6 +41,8 @@ interface Edge { index: number; /** Marked lanes from a to b, and back. */ lanes
   left: number; right: number
 }
 interface Way { edge: Edge; forward: boolean }
+/** A place on a road, `s` metres along the way. */
+interface Spot { way: Way; s: number; x: number; z: number }
 /** Reserved space. `pose` is the path point it belongs to; -1 marks the vehicle's own body. */
 interface Disc { x: number; y: number; z: number; r: number; car: Car; pose: number; cell: number }
 /** Stretch of path through a junction: enter at `from` only when everything up to `to` is free. */
@@ -44,7 +50,7 @@ interface Disc { x: number; y: number; z: number; r: number; car: Car; pose: num
 interface Stop { at: number; over: number; set: number; phase: number }
 /** A bus halt on the path: where the front axle comes to stand, which halt it is, and seconds spent there. */
 interface Halt { at: number; stop: number; stood: number }
-interface Crossing { from: number; to: number; /** Where the lane before it ends, and which way that was. */ cut: number; way: Way; into: Way }
+interface Crossing { from: number; to: number; /** Where the lane before it ends, and which way that was. */ cut: number; way: Way; into: Way; leg: number }
 interface Car {
   kind: Kind; color: string; live: boolean
   /** Tells apart those of a kind. */
@@ -57,6 +63,8 @@ interface Car {
   stops: Stop[]
   /** Bus halts ahead. */
   halts: Halt[]
+  /** The bus route it serves or -1, and which of the ways on it the path ends on, or -1 after a detour. */
+  line: number; leg: number
   /** The road before the one its path ends on. */
   before: Edge | null
   /** Path point under the front axle, and the last one reserved. */
@@ -72,6 +80,8 @@ interface Car {
   fickle: number; avoid: Edge | null
 }
 
+/** A square of a map kept in squares, as one number. */
+const cellOf = (x: number, z: number) => (Math.floor(x) + 4096) * 8192 + Math.floor(z) + 4096
 const turnBetween = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 
 /** The points of a path, one list per value. */
@@ -79,6 +89,8 @@ const tracks = ({ px, py, pz, top, left, right }: Car) => [px, py, pz, top, left
 
 export class Traffic {
   readonly lights: Lights
+  /** The bus routes, by the number that `positions` gives. */
+  readonly timetable: Line[]
   private readonly edges: Edge[]
   /** Runs of roads that may not be driven one after the other. */
   private readonly banned: Set<string>
@@ -89,12 +101,18 @@ export class Traffic {
   /** Where the player is: buses make for the halts around there. */
   private eye = { x: 0, z: 0 }
   private readonly exits = new Map<number, Way[]>()
+  /** Nodes where a street leaves the map, and traffic turns round. */
+  private readonly ends: Set<number>
+  /** The ways of every bus route in order, and the routes that take a way: which one, and where on it. */
+  private readonly services: Way[][]
+  private readonly calls = new Map<string, { line: number; leg: number }[]>()
   private readonly cars: Car[] = []
   /** Parked cars and responding patrols also occupy lane space. */
   obstacles: Player[] = []
   private readonly fleet = createFleet()
   /** Ways a kind can take without ever running out of road, and places along them. */
-  private readonly routes: { open: Set<string>; spots: { way: Way; s: number; x: number; z: number }[] }[]
+  private readonly routes: { open: Set<string>; spots: Map<number, Spot[]> }[]
+  private readonly near = { x: Infinity, z: 0, spots: new Map<Kind, Spot[]>() }
   private readonly cells = new Map<number, Disc[]>()
   private random: () => number
   private readonly frustum = new Frustum()
@@ -105,10 +123,11 @@ export class Traffic {
   /** When the street last filled up from empty. */
   private opened = 0
 
-  constructor(data: Pick<SceneData, 'roads' | 'lanes' | 'raised' | 'banned' | 'lights' | 'stops'>, private readonly collision: Collision, seed = 4) {
+  constructor(data: Pick<SceneData, 'roads' | 'lanes' | 'raised' | 'banned' | 'lights' | 'stops' | 'buses' | 'ends'>, private readonly collision: Collision, seed = 4) {
     this.random = random(seed)
     this.lights = new Lights(data)
     this.banned = new Set(data.banned.map(String))
+    this.ends = new Set(data.ends)
     const heights = new Map(data.raised.map(([road, ...cm]) => [road, Float32Array.from(cm, (v) => v / 100)]))
     this.edges = data.roads.map(([a, b, oneway, rank, width, ...flat], index) => {
       const pts = Float32Array.from(flat, (v) => v / 10), at = new Float32Array(pts.length / 2)
@@ -134,6 +153,13 @@ export class Traffic {
     this.trim()
     measure() // narrower carriageways can have fewer lanes, and so fewer junctions
     this.routes = this.fleet.map((kind) => this.route(kind))
+    this.timetable = data.buses ?? []
+    this.services = this.timetable.map(({ ways }, line) => ways.map((code, leg) => {
+      const way = { edge: this.edges[code >> 1], forward: !(code & 1) }, key = this.key(way), list = this.calls.get(key)
+      if (list) list.push({ line, leg })
+      else this.calls.set(key, [{ line, leg }])
+      return way
+    }))
     const bus = this.fleet.find((kind) => kind.name === 'ctb-bus')!
     for (let i = 0; i < data.stops.length; i += 4) this.berth(bus, i / 4, data.stops[i] / 10, data.stops[i + 1] / 10, data.stops[i + 2] * TURN)
 
@@ -143,7 +169,7 @@ export class Traffic {
 
   /** Where everybody is right now. */
   get positions() {
-    return this.cars.flatMap(({ live, x, y, z, heading, speed, color, kind: { name, long, wide } }, id) => live ? [{ id, x, y, z, heading, speed, color, kind: name, long, wide }] : [])
+    return this.cars.flatMap(({ live, x, y, z, heading, speed, color, line, kind: { name, long, wide } }, id) => live ? [{ id, x, y, z, heading, speed, color, kind: name, long, wide, line }] : [])
   }
 
   /** Halts that buses can get to. */
@@ -213,90 +239,134 @@ export class Traffic {
   /** How far before the node traffic on this edge has to stop to leave the roads crossing there clear. */
   private stopLine(edge: Edge, atStart: boolean) {
     const node = atStart ? edge.a : edge.b, [dx, dz] = this.bearing({ edge, forward: atStart }, true)
-    let inset = 1.5
+    let inset = 1.5, back = 0
     if (this.isJunction(node)) for (const other of this.exits.get(node)!) {
       if (other.edge === edge || !this.feeds(other)) continue
       const [ox, oz] = this.bearing(other, true), across = Math.abs(dx * oz - dz * ox)
       if (across > 0.35) inset = Math.max(inset, (other.edge.half + 1) / Math.max(0.55, across))
+      else if (dx * ox + dz * oz > 0 && !edge.ring && !other.edge.ring && (edge.half - other.edge.half || other.edge.index - edge.index) < 0) back = Math.max(back, this.apart(edge, atStart, other.edge))
     }
-    return Math.min(inset, 11, edge.length * 0.42)
+    return Math.min(Math.max(Math.min(inset, 11), back), edge.length * 0.42)
+  }
+  /** Where a street slants into a wider one: how far back from their node somebody can wait without standing in the way there. */
+  private apart(edge: Edge, atStart: boolean, other: Edge) {
+    const { pts } = other, reach = other.half + 1.5
+    for (let s = 2; s < 18; s++) {
+      const at = atStart ? s : edge.length - s, [x, z] = this.lanePath({ edge, forward: true }, 0, at, at + 0.1)
+      let gap = Infinity
+      for (let i = 0; i + 3 < pts.length; i += 2) {
+        const ux = pts[i + 2] - pts[i], uz = pts[i + 3] - pts[i + 1], t = Math.min(1, Math.max(0, ((x - pts[i]) * ux + (z - pts[i + 1]) * uz) / (ux * ux + uz * uz || 1)))
+        gap = Math.min(gap, Math.hypot(x - pts[i] - ux * t, z - pts[i + 1] - uz * t))
+      }
+      if (gap > reach) return s
+    }
+    return 18
   }
 
   /** Mapped carriageways can lie closer together than they are wide. Share the overlap, or their lanes would run into each other. */
   private trim() {
-    const samples = this.edges.map((edge) => {
-      const out: number[][] = [], line = this.lanePath({ edge, forward: true }, 0, edge.inset[0], edge.length - edge.inset[1]), n = line.length
+    const from: number[] = [], runs: number[] = [], widest = Math.max(...this.edges.map((e) => e.half)) * 2, cell = Math.hypot(2, widest), cells = new Map<number, number[]>()
+    this.edges.forEach((edge, index) => { // x, z and direction every 3 m
+      const line = this.lanePath({ edge, forward: true }, 0, edge.inset[0], edge.length - edge.inset[1]), n = line.length
       for (let i = 0; i + 3 < n; i += 2) {
         const l = Math.hypot(line[i + 2] - line[i], line[i + 3] - line[i + 1]), dx = (line[i + 2] - line[i]) / l, dz = (line[i + 3] - line[i + 1]) / l
-        for (let s = 0; s < l; s += 3) out.push([line[i] + dx * s, line[i + 1] + dz * s, dx, dz])
+        for (let s = 0; s < l; s += 3) {
+          const x = line[i] + dx * s, z = line[i + 1] + dz * s, key = cellOf(x / cell, z / cell), list = cells.get(key)
+          if (list) list.push(from.length)
+          else cells.set(key, [from.length])
+          from.push(index)
+          runs.push(x, z, dx, dz)
+        }
       }
-      return out
     })
-    const boxes = samples.map((list) => {
-      const box = [Infinity, Infinity, -Infinity, -Infinity]
-      for (const [x, z] of list) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], z); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], z) }
-      return box
-    })
-    this.edges.forEach((edge, i) => this.edges.forEach((other, k) => {
-      const reach = edge.half + other.half, a = boxes[i], b = boxes[k], room = reach + 2
-      if (a[0] - b[2] > room || b[0] - a[2] > room || a[1] - b[3] > room || b[1] - a[3] > room) return
-      if (i === k || !edge.y !== !other.y || Math.abs(edge.pts[0] - other.pts[0]) > edge.length + other.length + reach || Math.abs(edge.pts[1] - other.pts[1]) > edge.length + other.length + reach) return
-      for (const [x, z, dx, dz] of samples[i]) for (const [ox, oz, ex, ez] of samples[k]) {
-        const rx = ox - x, rz = oz - z
-        if (Math.abs(rx * dx + rz * dz) > 2 || Math.abs(dx * ex + dz * ez) < 0.8) continue
-        const side = rx * dz - rz * dx, share = Math.max(1.2, (Math.abs(side) * edge.half) / reach)
-        if (Math.abs(side) > reach || Math.abs(side) < 1) continue
-        if (side > 0) edge.left = Math.min(edge.left, share)
-        else edge.right = Math.min(edge.right, share)
+    const at = Float64Array.from(runs)
+    for (const [key, mine] of cells) {
+      const around: number[] = []
+      for (const a of [-8192, 0, 8192]) for (const b of [-1, 0, 1]) around.push(...(cells.get(key + a + b) ?? []))
+      for (const m of mine) {
+        const edge = this.edges[from[m]], x = at[m * 4], z = at[m * 4 + 1], dx = at[m * 4 + 2], dz = at[m * 4 + 3]
+        for (const o of around) {
+          const rx = at[o * 4] - x, rz = at[o * 4 + 1] - z
+          if (Math.abs(rx * dx + rz * dz) > 2 || from[o] === from[m] || Math.abs(dx * at[o * 4 + 2] + dz * at[o * 4 + 3]) < 0.8) continue
+          const other = this.edges[from[o]], reach = edge.half + other.half, side = rx * dz - rz * dx, share = Math.max(1.2, (Math.abs(side) * edge.half) / reach)
+          if (Math.abs(side) > reach || Math.abs(side) < 1 || !edge.y !== !other.y) continue
+          const fork = edge.a === other.a || (!other.oneway && edge.a === other.b) ? 0 : !edge.oneway && (edge.b === other.a || (!other.oneway && edge.b === other.b)) ? edge.pts.length - 2 : -1 // where they part, not where they come together
+          if (fork >= 0 && Math.hypot(edge.pts[fork] - x, edge.pts[fork + 1] - z) < 14) continue // still inside the fork, where nobody waits side by side
+          if (side > 0) edge.left = Math.min(edge.left, share)
+          else edge.right = Math.min(edge.right, share)
+        }
       }
-    }))
+    }
   }
 
   private usable(kind: Kind, { edge, forward }: Way) {
     if (edge.rank < kind.rank || (edge.oneway && !forward)) return false
+    if (kind.wide > 1 && edge.length < CONNECTOR && edge.half > (edge.oneway ? 1.8 : 2.6)) return true // whoever crosses the junction has it to himself
     if (edge.oneway) return edge.left + edge.right > kind.wide * 2 + 0.8
     const apart = this.offset({ edge, forward: true }, 0, kind.wide) + this.offset({ edge, forward: false }, 0, kind.wide)
     return edge.half > (kind.wide > 1 ? 3.2 : 2.5) && apart > 2 * (kind.wide + MARGIN) + 0.1 // two of a kind have to fit past each other
   }
-  /** Ways that may follow on from this one: no U-turns, and no hairpins for a bus. */
+  /** Ways that may follow on from this one: no hairpins for a bus, and U-turns only where a street leaves the map. */
   private onward(kind: Kind, way: Way) {
-    const [dx, dz] = this.bearing(way, false)
-    return this.exits.get(way.forward ? way.edge.b : way.edge.a)!.filter((next) => {
+    const [dx, dz] = this.bearing(way, false), node = way.forward ? way.edge.b : way.edge.a, out = this.exits.get(node)!.filter((next) => {
       const [nx, nz] = this.bearing(next, true)
       return next.edge !== way.edge && !this.banned.has(`${way.edge.index},${next.edge.index}`) && this.usable(kind, next) && nx * dx + nz * dz > (kind.wide > 1 ? -0.25 : -0.6)
-    })
+    }), back = { edge: way.edge, forward: !way.forward }
+    return out.length || !this.ends.has(node) || !this.usable(kind, back) ? out : [back]
   }
   private key({ edge, forward }: Way) { return `${edge.index}:${forward ? 1 : 0}` }
 
   private route(kind: Kind) {
-    let ways = this.edges.flatMap((edge) => [{ edge, forward: true }, { edge, forward: false }]).filter((w) => this.usable(kind, w))
+    const all = this.edges.flatMap((edge) => [{ edge, forward: true }, { edge, forward: false }]).filter((w) => this.usable(kind, w)), open = new Set(all.map((w) => this.key(w)))
     // Drop ways that lead nowhere until none are left.
-    for (let open = new Set(ways.map((w) => this.key(w))); ; open = new Set(ways.map((w) => this.key(w)))) {
-      const rest = ways.filter((w) => this.onward(kind, w).some((n) => open.has(this.key(n))))
-      if (rest.length < ways.length) { ways = rest; continue }
-      const spots = ways.flatMap((way) => {
-        const { edge } = way, out = [], lead = edge.inset[way.forward ? 0 : 1] + kind.long * 2 + 1
-        for (let s = lead; s < edge.length - edge.inset[way.forward ? 1 : 0] - 4; s += 12) {
-          const [x, z] = this.lanePath(way, 0, s, s + 0.1)
-          out.push({ way, s, x, z })
-        }
-        return out
-      })
-      return { open, spots }
+    const into = new Map<string, Way[]>(), left = new Map<string, number>()
+    for (const way of all) {
+      const next = this.onward(kind, way)
+      left.set(this.key(way), next.length)
+      for (const n of next) { const key = this.key(n), list = into.get(key); if (list) list.push(way); else into.set(key, [way]) }
     }
+    for (const dead = all.filter((w) => !left.get(this.key(w))); dead.length; ) {
+      const key = this.key(dead.pop()!)
+      open.delete(key)
+      for (const way of into.get(key) ?? []) { const k = this.key(way), n = left.get(k)! - 1; left.set(k, n); if (!n) dead.push(way) }
+    }
+    const spots = new Map<number, Spot[]>()
+    for (const way of all) {
+      if (!open.has(this.key(way))) continue
+      const { edge } = way, lead = edge.inset[way.forward ? 0 : 1] + kind.long * 2 + 1
+      for (let s = lead; s < edge.length - edge.inset[way.forward ? 1 : 0] - 4; s += 12) {
+        const [x, z] = this.lanePath(way, 0, s, s + 0.1), key = cellOf(x / BLOCK, z / BLOCK), list = spots.get(key)
+        if (list) list.push({ way, s, x, z })
+        else spots.set(key, [{ way, s, x, z }])
+      }
+    }
+    return { open, spots }
+  }
+  /** Places near the player where one of this kind may turn up. */
+  private nearby(kind: Kind) {
+    const { eye, near } = this
+    if (Math.hypot(near.x - eye.x, near.z - eye.z) > 40) Object.assign(near, { x: eye.x, z: eye.z, spots: new Map() })
+    let list = near.spots.get(kind)
+    if (list) return list
+    near.spots.set(kind, (list = []))
+    const { spots } = this.routes[this.fleet.indexOf(kind)], reach = FAR + 40
+    for (let i = Math.floor((near.x - reach) / BLOCK); i * BLOCK <= near.x + reach; i++) for (let j = Math.floor((near.z - reach) / BLOCK); j * BLOCK <= near.z + reach; j++)
+      for (const s of spots.get(cellOf(i, j)) ?? []) if (Math.hypot(s.x - near.x, s.z - near.z) < reach) list.push(s)
+    return list
   }
 
   /** Find the way that has a halt on its left. `turn` is where the halt looks: at the road. */
   private berth(bus: Kind, stop: number, x: number, z: number, turn: number) {
     const dx = -Math.cos(turn), dz = -Math.sin(turn) // traffic on this side of the road
-    let best: { key: string; at: number } | undefined, gap = 5
+    let best: { key: string; at: number } | undefined, gap = 4
     for (const edge of this.edges) {
       if (edge.y || edge.length < 24) continue
       const { pts, at, half } = edge
+      if (Math.abs(pts[0] - x) + Math.abs(pts[1] - z) > edge.length * 1.5 + 60) continue // too far off to be this one
       for (let i = 1; i < at.length; i++) {
         const ax = pts[i * 2 - 2], az = pts[i * 2 - 1], l = at[i] - at[i - 1], ux = (pts[i * 2] - ax) / l, uz = (pts[i * 2 + 1] - az) / l, t = Math.min(l, Math.max(0, (x - ax) * ux + (z - az) * uz))
-        const off = Math.abs(Math.hypot(x - ax - ux * t, z - az - uz * t) - half - 1.35), along = ux * dx + uz * dz, way = { edge, forward: along > 0 }
-        if (off >= gap || Math.abs(along) < 0.7 || !this.usable(bus, way)) continue
+        const off = Math.abs(Math.hypot(x - ax - ux * t, z - az - uz * t) - half - 1.35), along = ux * dx + uz * dz, way = { edge, forward: along > 0 }, aside = (x - ax) * uz - (z - az) * ux
+        if (off >= gap || Math.abs(along) < 0.7 || aside > 0 !== way.forward || !this.usable(bus, way)) continue
         gap = off
         best = { key: this.key(way), at: way.forward ? at[i - 1] + t : edge.length - at[i - 1] - t }
       }
@@ -305,7 +375,7 @@ export class Traffic {
   }
 
   private offset(way: Way, lane: number, wide: number) {
-    const { edge, forward } = way, left = forward ? edge.left : edge.right, lanes = this.lanes(way), k = Math.min(lanes - 1, Math.floor(lane * lanes))
+    const { edge, forward } = way, left = forward ? edge.left : edge.right, lanes = Math.max(1, Math.min(this.lanes(way), Math.floor((edge.oneway ? left + edge.right : left) / (2 * (wide + MARGIN) + 0.15)))), k = Math.min(lanes - 1, Math.floor(lane * lanes))
     if (edge.oneway) return Math.min(((k + 0.5) * (left + edge.right)) / lanes - edge.right, left - wide - 0.25)
     const mine = edge.lanes[forward ? 0 : 1], share = (2 * edge.half * mine) / (edge.lanes[0] + edge.lanes[1]) // the side with more lanes has more of the road
     return Math.min(edge.half - share + ((k + 0.5) * share) / lanes, left - wide - 0.25)
@@ -410,12 +480,16 @@ export class Traffic {
       return nx * dx + nz * dz + w.edge.rank * 0.3 + this.random() * 1.6 - queue * 0.5 - (w.edge === car.avoid ? 9 : 0) - (loop ? 25 : 0) + (kind.name === 'ctb-bus' ? Math.max(0, ...(this.berths.get(this.key(w)) ?? []).map((b) => (this.close(b) ? 2 : 0.8))) : 0)
     }
     const choices = this.onward(kind, way).filter((w) => open.has(this.key(w))), legal = choices.filter((w) => !this.banned.has(`${car.before?.index},${way.edge.index},${w.edge.index}`))
-    const next = (legal.length ? legal : choices).map((w) => ({ w, s: score(w) })).reduce((a, b) => (b.s > a.s ? b : a)).w
+    // A bus keeps to its route. When the way is blocked it goes round, and takes up the route where it meets it again.
+    const route = this.services[car.line], leg = car.leg, due = route && leg >= 0 ? route[(leg + 1) % route.length] : undefined, ahead = due && choices.find((w) => w.edge === due.edge && w.forward === due.forward && w.edge !== car.avoid)
+    const back = (w: Way) => this.calls.get(this.key(w))?.find((s) => s.line === car.line)
+    const next = ahead ?? (legal.length ? legal : choices).map((w) => ({ w, s: score(w) + (route && back(w) ? 3 : 0) })).reduce((a, b) => (b.s > a.s ? b : a)).w
+    if (route) car.leg = ahead ? (leg + 1) % route.length : (back(next)?.leg ?? -1)
     const { edge } = next, node = next.forward ? edge.a : edge.b, off = this.offset(next, car.lane, kind.wide), i0 = edge.inset[next.forward ? 0 : 1], i1 = edge.inset[next.forward ? 1 : 0]
     const lane = this.lanePath(next, off, i0, edge.length - i1), before = px.length, limit = LIMIT[edge.rank] * kind.pace
 
     // A curve from the end of one lane into the start of the other.
-    const x0 = px.at(-1)!, z0 = pz.at(-1)!, h = Math.hypot(lane[0] - x0, lane[1] - z0) * 0.38, [ex, ez] = this.bearing(next, true), curve: number[] = []
+    const x0 = px.at(-1)!, z0 = pz.at(-1)!, h = edge === way.edge ? 9 : Math.hypot(lane[0] - x0, lane[1] - z0) * 0.38, [ex, ez] = this.bearing(next, true), curve: number[] = []
     for (let i = 1; i <= 12; i++) {
       const t = i / 12, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t
       curve.push(a * x0 + b * (x0 + dx * h) + c * (lane[0] - ex * h) + d * lane[0], a * z0 + b * (z0 + dz * h) + c * (lane[1] - ez * h) + d * lane[1])
@@ -441,7 +515,7 @@ export class Traffic {
     if (!this.isJunction(node)) return
     const from = car.first + before - 1 - Math.ceil((kind.long - kind.base / 2 + 0.6) / STEP), to = car.first + after + Math.ceil((kind.long + kind.base / 2 + 0.4) / STEP), last = car.crossings.at(-1)
     if (last && from <= last.to + 1) last.to = to // no room to stop between the two: take them together
-    else car.crossings.push({ from, to, cut: car.first + before, way, into: next })
+    else car.crossings.push({ from, to, cut: car.first + before, way, into: next, leg })
   }
 
   /** Forget everything after the lane it is in and pick another way out of the next junction. */
@@ -451,7 +525,7 @@ export class Traffic {
     for (const list of tracks(car)) list.length = next.cut - car.first
     car.stops = car.stops.filter((s) => s.at < next.cut)
     car.halts = car.halts.filter((h) => h.at < next.cut)
-    Object.assign(car, { way: next.way, before: null, avoid: next.into.edge, crossings: [], claim: [], blocker: null }) // but keep the place in the queue
+    Object.assign(car, { way: next.way, leg: next.leg, before: null, avoid: next.into.edge, crossings: [], claim: [], blocker: null }) // but keep the place in the queue
     this.plan(car)
   }
 
@@ -481,7 +555,7 @@ export class Traffic {
 
   // --- Reservations ------------------------------------------------------------------------------------------------
 
-  private cell(x: number, z: number) { return (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096 }
+  private cell(x: number, z: number) { return cellOf(x / CELL, z / CELL) }
 
   /** Discs that cover all of the body at a pose, or enough of it to sweep out the space it needs on the way. */
   private cover(car: Car, s: number, whole: boolean) {
@@ -589,20 +663,28 @@ export class Traffic {
   }
 
   private spawn(car: Car, player: Player) {
-    const stuck = this.cars.filter((o) => o.live && o.idle > 2)
-    if (stuck.length > 8 && this.cars.filter((o) => o.live).length >= FEWEST) return // enough trouble out there already
-    const { kind } = car, { spots } = this.routes[this.fleet.indexOf(kind)], bus = kind.name === 'ctb-bus', early = this.now < this.opened + 1 // the street starts out busy, so at first they may appear in view
-    for (let tries = bus ? -60 : 0; tries < 12; tries++) {
-      const { way, s, x, z } = spots[Math.floor(this.random() * spots.length)], distance = Math.hypot(x - player.x, z - player.z)
-      if (tries < 0 && !this.berths.get(this.key(way))?.some((b) => b.at > s + 30 && (tries > -20 || this.close(b)))) continue // rather on its way to a halt, where people wait
+    const stuck = this.cars.filter((o) => o.live && o.idle > 2), live = this.cars.filter((o) => o.live).length
+    if (stuck.length > 8 && live >= FEWEST) return // enough trouble out there already
+    if (live * ROOM > this.nearby(this.fleet[0]).length) return
+    const { kind } = car, spots = this.nearby(kind), bus = kind.name === 'ctb-bus', early = this.now < this.opened + 1 // the street starts out busy, so at first they may appear in view
+    for (let tries = bus ? -20 : 0; spots.length && tries < 3; tries++) {
+      const { way, s, x, z } = spots[Math.floor(this.random() * spots.length)], routes = bus && this.services.length ? this.calls.get(this.key(way)) : undefined, distance = Math.hypot(x - player.x, z - player.z)
+      if (bus && this.services.length && !routes) continue // buses only where a route goes
+      if (tries < 0 && !this.berths.get(this.key(way))?.some((b) => b.at > s + 30 && (tries > -8 || this.close(b)))) continue // rather on its way to a halt, where people wait
       if (distance > FAR || distance < 22 || stuck.some((o) => Math.hypot(o.x - x, o.z - z) < 45)) continue
       this.sphere.center.set(x, 1, z)
       if (distance < SHY && !early && this.frustum.intersectsSphere(this.sphere)) continue
       const { edge } = way, any = this.random(), lane = bus ? 0.99 : any, off = this.offset(way, lane, kind.wide), spare = edge.half - kind.wide + 0.35, back = kind.base + STEP
       Object.assign(car, {
-        way, lane, first: 0, px: [], py: [], pz: [], top: [], left: [], right: [], crossings: [], stops: [], halts: [], before: null, idle: 0, retry: 0, waiting: 0, claim: [], blocker: null, behind: 0, passing: -1, fickle: 0, avoid: null,
+        way, lane, first: 0, px: [], py: [], pz: [], top: [], left: [], right: [], crossings: [], stops: [], halts: [], line: -1, leg: -1, before: null, idle: 0, retry: 0, waiting: 0, claim: [], blocker: null, behind: 0, passing: -1, fickle: 0, avoid: null,
         speed: 0, at: Math.ceil(back / STEP), end: Math.ceil(back / STEP),
       })
+      if (routes) { // the route that fewest others here serve
+        const busy = (line: number) => this.cars.filter((o) => o.live && o !== car && o.line === line && o.kind === kind).length
+        const pick = routes.map((c) => ({ c, s: busy(c.line) + this.random() })).reduce((a, b) => (b.s < a.s ? b : a)).c
+        Object.assign(car, pick)
+        car.color = busColor(pick.line, liveryOf(this.timetable[pick.line], car.index))
+      }
       this.append(car, this.lanePath(way, off, s - back, edge.length - edge.inset[way.forward ? 1 : 0]), LIMIT[edge.rank] * kind.pace, spare - off, spare + off, (t) => this.level(way, s - back + (edge.length - edge.inset[way.forward ? 1 : 0] - s + back) * t))
       this.watch(car, way, 0, s)
       this.call(car, way, 0, s - back)
@@ -735,6 +817,6 @@ export class Traffic {
     // Also free abandoned queues past the visible spawn range. A distant
     // junction can still lie in the frustum even when buildings hide it.
     if (car.idle > 4 && (!this.visible(car) || (car.idle > 15 && Math.hypot(car.x - player.x, car.z - player.z) > SHY))) this.retire(car)
-    else if ((car.behind > 3 ? !car.claim.length : car.idle > 12) && this.now > car.fickle) { car.fickle = this.now + (car.claim.length ? 20 : 4); this.replan(car) }
+    else if ((car.behind > 3 ? !car.claim.length : car.idle > (car.line < 0 ? 12 : 30 /* the driver of a bus has a route to keep to */)) && this.now > car.fickle) { car.fickle = this.now + (car.claim.length ? 20 : 4); this.replan(car) }
   }
 }

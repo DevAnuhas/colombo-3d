@@ -191,8 +191,9 @@ export class Motors {
   /** Somewhere down the road to drive off to. */
   private away(m: Motor): Point {
     let best: Point = along(m, m.heading, 200), score = -Infinity
-    for (let i = 0; i < 24; i++) {
-      const line = this.roads.segments[Math.floor(Math.random() * this.roads.segments.length)], far = distance(line.a, m)
+    const lines = this.roads.around(m, 500)
+    for (let i = 0; i < 24 && lines.length; i++) {
+      const line = lines[Math.floor(Math.random() * lines.length)], far = distance(line.a, m)
       const s = Math.cos(angle(bearing(m, line.a), m.heading)) * 200 - Math.abs(far - 350)
       if (s > score) { score = s; best = line.a }
     }

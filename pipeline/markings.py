@@ -10,7 +10,7 @@ import numpy as np
 import shapely
 from shapely.ops import substring
 
-from common import squares
+from common import cut_up
 from controls import Graph
 
 MARKED = {"trunk", "primary", "secondary", "tertiary"}
@@ -102,8 +102,8 @@ def paint(streets):
     lined += [r["island"].buffer(0.9) for r in streets["rings"] if r["island"].area > 30]
     band = shapely.union_all(lined).difference(shapely.union_all([c["line"].buffer(1.9, cap_style="flat") for c in streets["crossings"]]))
     shapely.prepare(band)
-    cells = squares(100)
-    for part in shapely.get_parts(shapely.get_parts(shapely.intersection(shapely.intersection(inner, cells), shapely.intersection(band, cells)))):
+    drawn, bands = cut_up(inner, 100), cut_up(band, 100)
+    for part in shapely.get_parts(shapely.get_parts([shapely.intersection(drawn[at], bands[at]) for at in sorted(drawn.keys() & bands.keys())])):
         if part.geom_type == "LineString" and part.length > 0.05:
             strokes += [(*s, THIN) for s in pieces(part)]
 
@@ -132,10 +132,14 @@ def paint(streets):
             m = a + t * (first + k * 1.1)
             strokes.append((*(m - along * 1.35), *(m + along * 1.35), 0.55))
 
+    paved = np.array([*cut_up(streets["road"], 100).values()])
+    paved_tree = shapely.STRtree(paved)
+
     def across(i, d, end):
         """The part of the carriageway that traffic towards `end` uses, as two points from kerb to middle."""
         e = edges[i]
-        whole = [c for c in shapely.get_parts(g.cross(i, d, e["half"] + 3).intersection(streets["road"])) if c.distance(shapely.Point(g.point(i, d)[0])) < 0.2]
+        line = g.cross(i, d, e["half"] + 3)
+        whole = [c for c in shapely.get_parts(line.intersection(shapely.union_all(paved[paved_tree.query(line, predicate="intersects")]))) if c.distance(shapely.Point(g.point(i, d)[0])) < 0.2]
         if not whole:
             return None
         a, b = (np.array(p) for p in (whole[0].coords[0], whole[0].coords[-1]))  # left to right of the line

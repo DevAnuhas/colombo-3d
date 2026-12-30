@@ -43,13 +43,14 @@ function ripples() {
   return t
 }
 
-export function createWater(tFields: IUniform, uFields: IUniform) {
+/** `places` and `fields` are the distance fields and how to look them up: outside the grid the shore counts as 17.5 m away. */
+export function createWater(places: Record<string, IUniform>, fields: string) {
   const target = new WebGLRenderTarget(QUALITY.mirror[0], QUALITY.mirror[1], { type: HalfFloatType, generateMipmaps: false })
   const eye = new PerspectiveCamera(), project = new Matrix4(), forward = new Vector3(), up = new Vector3(), plane = new Plane(), clip = new Vector4(), q = new Vector4()
   eye.layers.set(MIRRORED)
   const material = new ShaderMaterial({
     uniforms: {
-      uAir: AIR, time: { value: 0 }, tNoise: NOISE_MAP, tRipples: { value: ripples() }, tFields, uFields, tMirror: { value: target.texture }, uMirror: { value: 0 }, uProject: { value: project },
+      uAir: AIR, time: { value: 0 }, tNoise: NOISE_MAP, tRipples: { value: ripples() }, ...places, tMirror: { value: target.texture }, uMirror: { value: 0 }, uProject: { value: project },
     },
     vertexShader: /* glsl */ `
       attribute vec4 tint;
@@ -67,14 +68,13 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
     fragmentShader: /* glsl */ `
       uniform float time;
       uniform sampler2D tRipples;
-      uniform sampler2D tFields;
       uniform sampler2D tMirror;
-      uniform vec4 uFields;
       uniform float uMirror;
       varying vec3 vWorld;
       varying vec4 vMirror;
       varying float vLake;
       ${NOISE}
+      ${fields}
       ${HAZE_GLSL}
       vec3 wave(vec2 p) { return texture2D(tRipples, p).xyz * 2.0 - 1.0; }
       vec3 wave(vec2 p, float blur) { return texture2D(tRipples, p, blur).xyz * 2.0 - 1.0; }
@@ -83,8 +83,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
         vec3 toEye = cameraPosition - vWorld;
         float dist = length(toEye), lake = step(0.5, vLake);
         vec3 v = toEye / dist;
-        vec2 uv = (p - uFields.xy) * uFields.zw;
-        float shore = uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0 ? 17.5 : texture2D(tFields, uv).b * 25.5 - 8.0;
+        float shore = outside(p) > 0.0 ? 17.5 : fieldsAt(p).b * 25.5 - 8.0;
 
         // Swell, chop and ripples travel at different speeds and headings, so the pattern never repeats.
         // Each octave is turned by its own odd angle; aligned tiles would show as a grid from the air.

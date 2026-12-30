@@ -17,10 +17,10 @@ OVERRIDES = Path(__file__).resolve().parent / "overrides"
 
 LAT0, LNG0 = 6.9270, 79.8450
 TILE = 250.0
-# Tiles from west to east and from north to south. Fort to Bambalapitiya, and the sea to Independence Square.
+# Tiles from west to east and from north to south. Fort to Dehiwala, and the sea to Rajagiriya and Nugegoda.
 # The corner is where the first map, Fort to Kollupitiya, started: it must stay, or every tile is cut differently.
 # To grow the map raise the numbers, and the two boxes in fetch.sh with them.
-GRID_X0, GRID_Z0, GRID_NX, GRID_NZ = -780.0, -1665.0, 14, 22
+GRID_X0, GRID_Z0, GRID_NX, GRID_NZ = -780.0, -1665.0, 28, 42
 EXTENT = shapely.box(GRID_X0, GRID_Z0, GRID_X0 + GRID_NX * TILE, GRID_Z0 + GRID_NZ * TILE)
 
 FLOOR_M = 3.2
@@ -46,6 +46,58 @@ def squares(size):
     x0, z0, x1, z1 = EXTENT.buffer(20).bounds
     gx, gz = (g.ravel() for g in np.meshgrid(*(np.arange(np.floor(a / size) * size, b, size) for a, b in ((x0, x1), (z0, z1)))))
     return shapely.box(gx, gz, gx + size, gz + size)
+
+
+def halve(geom, x0, z0, size, nx, nz, grid_size=None):
+    """What lies in every square of a grid, by column and row. The area is halved again and again: cutting something as large as
+    all streets into thousands of squares one by one takes an hour."""
+    out, todo = {}, [(geom, 0, 0, nx, nz)]
+    while todo:
+        g, i0, j0, i1, j1 = todo.pop()
+        g = shapely.intersection(g, shapely.box(x0 + i0 * size, z0 + j0 * size, x0 + i1 * size, z0 + j1 * size), grid_size=grid_size)
+        if g.is_empty:
+            continue
+        if g.geom_type == "GeometryCollection":  # a cut can leave points and lines where a surface only touches it
+            parts = shapely.get_parts(shapely.get_parts(g))
+            of = shapely.get_dimensions(parts)
+            g = (shapely.multipoints, shapely.multilinestrings, shapely.multipolygons)[of.max()](parts[of == of.max()])
+        if i1 - i0 == j1 - j0 == 1:
+            out[i0, j0] = g
+        elif i1 - i0 >= j1 - j0:
+            m = (i0 + i1) // 2
+            todo += [(g, i0, j0, m, j1), (g, m, j0, i1, j1)]
+        else:
+            m = (j0 + j1) // 2
+            todo += [(g, i0, j0, i1, m), (g, i0, m, i1, j1)]
+    return out
+
+
+def cut_up(geom, size):
+    """The pieces of something in the same squares as `squares`, without the empty ones."""
+    x0, z0, x1, z1 = EXTENT.buffer(20).bounds
+    i, j = np.floor(x0 / size), np.floor(z0 / size)
+    return halve(geom, i * size, j * size, size, int(np.ceil(x1 / size) - i), int(np.ceil(z1 / size) - j))
+
+
+class Taken:
+    """Ground that something stands on, with a margin around it. Growing the shapes piece by piece and never joining them is
+    what makes this quick: one shape of all the streets of the city takes minutes."""
+
+    def __init__(self, *shapes):
+        """Pairs of a geometry and its margin in metres."""
+        self.pieces = np.concatenate([shapely.buffer(self.pieces_of(geom), margin) if margin else self.pieces_of(geom) for geom, margin in shapes])
+        self.tree = shapely.STRtree(self.pieces)
+
+    @staticmethod
+    def pieces_of(geom):
+        return np.array([p for g in cut_up(geom, 100).values() for p in shapely.get_parts(shapely.get_parts(g))], dtype=object)
+
+    def holds(self, x, z):
+        """Whether a point is taken, or which of several are."""
+        points = np.atleast_1d(shapely.points(x, z))
+        out = np.zeros(len(points), bool)
+        out[self.tree.query(points, predicate="intersects")[0]] = True
+        return out if np.ndim(x) else bool(out[0])
 
 
 def polygons(geom):

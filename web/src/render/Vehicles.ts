@@ -1,11 +1,13 @@
 import {
-  BoxGeometry, CircleGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, Sphere, Vector2, Vector3,
-  type BufferGeometry, type PerspectiveCamera, type Scene,
+  BoxGeometry, CanvasTexture, CircleGeometry, Color, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, LinearSRGBColorSpace, Matrix4, MeshBasicMaterial, MeshStandardMaterial, ShaderMaterial, Sphere, SRGBColorSpace, Vector2, Vector3,
+  type BufferGeometry, type PerspectiveCamera, type Scene, type Texture,
 } from 'three'
 import { bike, handling, type Car, type Ground, type Kind, type Spec } from '../game/Handling'
 import { contactShade } from '../world/model'
 import { MIRRORED } from '../world/water'
 import { DISCS } from './helicopter'
+import { boards, busOf, LIVERIES } from '../street/buses'
+import type { Line } from '../street/scene'
 import type { Garage, Part, VehicleModel } from './models'
 import type { Seat } from './People'
 
@@ -19,12 +21,13 @@ const parts: Part[] = ['body', 'glass', 'wheel', 'steer', 'far']
  * ambient occlusion and what kind of lamp they are, over 8. `state` is how hard this one brakes and which strobe is lit, or BURNT.
  * `dent` is how far the front, back, left and right are pushed in; `extent` half the length and half the width.
  */
-function paintwork(skin: MeshStandardMaterial, glass: boolean, extent: Vector2) {
+function paintwork(skin: MeshStandardMaterial, glass: boolean, extent: Vector2, boards?: Boards) {
   const { map, roughnessMap, normalMap } = skin
   const material = new MeshStandardMaterial({ map, roughnessMap, normalMap, side: glass ? FrontSide : DoubleSide, transparent: glass, depthWrite: !glass, envMapIntensity: glass ? 1.5 : 1 })
   for (const texture of [map, roughnessMap, normalMap]) if (texture) texture.anisotropy = 4
   material.onBeforeCompile = (shader) => {
     shader.uniforms.extent = { value: extent }
+    if (boards) Object.assign(shader.uniforms, { tBoards: { value: boards.texture }, uRows: { value: boards.rows }, uLiveries: { value: boards.liveries } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 extent;\nattribute vec2 _finish;\nattribute vec2 state;\nattribute vec4 dent;\nvarying vec2 vFinish;\nvarying vec2 vState;')
       .replace('#include <beginnormal_vertex>', /* glsl */ `#include <beginnormal_vertex>
@@ -60,11 +63,27 @@ function paintwork(skin: MeshStandardMaterial, glass: boolean, extent: Vector2) 
     if (glass) shader.fragmentShader = shader.fragmentShader
       // Reflections stay as strong as they are, however clear the pane.
       .replace('#include <opaque_fragment>', 'float shine = dot(totalSpecular, vec3(0.333));\ndiffuseColor.a = clamp(0.24 + shine, 0.0, 1.0);\noutgoingLight = (totalDiffuse * 0.24 + totalSpecular) / diffuseColor.a;\n#include <opaque_fragment>')
+    if (boards) shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform sampler2D tBoards;\nuniform float uRows;\nuniform vec3 uLiveries[${LIVERIES.length * 2}];`)
+      .replace('vec4 orm = texture2D(roughnessMap, vRoughnessMapUv);', `vec4 orm = texture2D(roughnessMap, vRoughnessMapUv);\n${LIVERY}`)
+      .replace('diffuseColor.rgb *= mix(vec3(1.0), vColor.rgb, orm.r);', '') // its colour is a number
   }
-  material.customProgramCacheKey = () => `paintwork${glass ? '-glass' : ''}`
+  material.customProgramCacheKey = () => `paintwork${glass ? '-glass' : ''}${boards ? '-bus' : ''}`
   return material
 }
 
+/** Places in the atlas of the bus, as pipeline/models/bus.py lays it out: the board, the badge on the side, the name of the depot, and the cells of the body colour and the stripe. */
+const LIVERY = /* glsl */ `
+        vec2 cell = vMapUv * 1024.0;
+        int line = int(vColor.r + 0.5), livery = int(vColor.g + 0.5);
+        if (line < 255 && cell.x > 512.0 && cell.y > 938.0) diffuseColor.rgb = texture2D(tBoards, vec2((cell.x - 512.0) / 512.0, 1.0 - (float(line) + clamp((cell.y - 938.0) / 86.0, 0.02, 0.98)) / uRows)).rgb;
+        if (livery > 0 && cell.x > 512.0) {
+          vec3 body = uLiveries[livery * 2], stripe = uLiveries[livery * 2 + 1];
+          if (cell.y > 768.0 && cell.y < 938.0 && cell.x < 768.0) { diffuseColor.rgb = body; orm.g = 0.28; }
+          else if (cell.y > 874.0 && cell.y < 938.0) diffuseColor.rgb = vec3(0.86);
+          else if (cell.y > 660.0 && cell.y < 668.0 && cell.x > 552.0 && cell.x < 568.0) diffuseColor.rgb = cell.x < 560.0 ? body : stripe;
+        }`
+interface Boards { texture: Texture; rows: number; liveries: Color[] }
 const BURNT = 9
 export type Dents = [front: number, back: number, left: number, right: number]
 const whole: Dents = [0, 0, 0, 0]
@@ -75,8 +94,8 @@ class Batch {
   readonly meshes = {} as Partial<Record<Part, InstancedMesh>>
   private readonly states = {} as Partial<Record<Part, InstancedBufferAttribute>>
   private readonly dents = {} as Partial<Record<Part, InstancedBufferAttribute>>
-  constructor(scene: Scene, readonly model: VehicleModel, { span, radius }: Spec) {
-    const extent = new Vector2(span + radius, radius), solid = paintwork(model.skin, false, extent), clear = paintwork(model.skin, true, extent)
+  constructor(scene: Scene, readonly model: VehicleModel, { span, radius }: Spec, boards?: Boards) {
+    const extent = new Vector2(span + radius, radius), solid = paintwork(model.skin, false, extent, boards), clear = paintwork(model.skin, true, extent)
     for (const part of parts) {
       const geometry: BufferGeometry | undefined = model.parts[part]
       if (!geometry) continue
@@ -159,8 +178,12 @@ export class Vehicles {
   private readonly frustum = new Frustum()
   private readonly sphere = new Sphere()
   private camera!: PerspectiveCamera
-  constructor(scene: Scene, private ground: Ground, garage: Garage) {
-    this.batches = Object.fromEntries(Object.entries(garage).map(([kind, model]) => [kind, new Batch(scene, model, handling[kind as Kind])])) as Record<Kind, Batch>
+  constructor(scene: Scene, private ground: Ground, garage: Garage, lines: Line[] = []) {
+    const texture = new CanvasTexture(document.createElement('canvas')), board: Boards = { texture, rows: Math.max(1, lines.length), liveries: LIVERIES.flat().map((c) => new Color(c)) }
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    void boards(lines).then(({ canvas }) => { texture.dispose(); texture.image = canvas; texture.needsUpdate = true })
+    this.batches = Object.fromEntries(Object.entries(garage).map(([kind, model]) => [kind, new Batch(scene, model, handling[kind as Kind], kind === 'ctb-bus' ? board : undefined)])) as Record<Kind, Batch>
     const patch = contactShade()
     this.shade = new InstancedMesh(patch.geometry, patch.material, 128)
     this.shade.frustumCulled = false
@@ -213,7 +236,10 @@ export class Vehicles {
     pose.body.copy(body)
 
     let color = this.colors.get(car.color)
-    if (!color) this.colors.set(car.color, (color = new Color(car.color)))
+    if (!color) {
+      this.colors.set(car.color, (color = new Color(car.color)))
+      if (kind === 'ctb-bus') { const { line, livery } = busOf(car.color); color.setRGB(line, livery, 1, LinearSRGBColorSpace) } // numbers, not a paint
+    }
     const beat = Math.floor(performance.now() / 125) % 2, brake = car.braking ? 1 : 0, strobe = burnt ? BURNT : flashing ? 4 + beat : 0
     if (kind !== 'police' && flashing && this.lights.count < 23) for (const side of [0, 1]) {
       this.lights.setMatrixAt(this.lights.count, turn.makeTranslation(side ? 0.23 : -0.23, spec.tall + 0.03, 0.15).premultiply(body))

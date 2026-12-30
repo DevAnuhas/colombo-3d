@@ -14,7 +14,8 @@ import { buildFlyovers, Decks } from './street/flyovers'
 import { buildLights } from './street/lights'
 import { Traffic } from './street/Traffic'
 import { plantTrees } from './street/vegetation'
-import { EVERYTHING, TileStreamer } from './tiles/TileStreamer'
+import { QUALITY } from './quality'
+import { EVERYTHING, TileStreamer, type Reach } from './tiles/TileStreamer'
 import type { Manifest } from './tiles/format'
 import { CityMap } from './ui/CityMap'
 import { createHud } from './ui/Hud'
@@ -81,10 +82,10 @@ async function start() {
   const collision = new Collision()
   const city = new CityMap(street, manifest)
   collision.onWalls = (owner, walls) => city.build(owner, walls)
-  const fields = new Fields(manifest)
+  const reach: Reach = TRAILER ? EVERYTHING : QUALITY, fields = new Fields(manifest, Math.max(reach.tiles, reach.aloft?.[0] ?? 0))
   renderer.initTexture(fields.texture)
   const { tiles: materials, water } = createMaterials(library, fields)
-  const streamer = new TileStreamer(scene, manifest, materials, collision, tilesUrl, fields, renderer, TRAILER ? EVERYTHING : undefined)
+  const streamer = new TileStreamer(scene, manifest, materials, collision, tilesUrl, fields, renderer, reach)
   addHeroes(scene, manifest, materials.buildings, collision, fields.roofs, assets.replaced)
   const plants = plantTrees(scene, street, collision)
   const scatters = [...plants.scatters, ...furnish(scene, street, collision)]

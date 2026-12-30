@@ -299,7 +299,7 @@ export class Folk {
   update(dt: number, player: Target, cars: Motor[], horn: boolean, people: People, seen: (p: Point) => boolean) {
     if (distance(player, this.anchor) > 36) {
       this.anchor = { x: player.x, z: player.z }
-      this.nearby = this.roads.segments
+      this.nearby = this.roads.around(player, 280)
         .filter((l) => distance(l.a, player) < 280 + l.length && l.length > 11)
         .sort((a, b) => distance(a.a, player) - distance(b.a, player))
     }

@@ -85,7 +85,7 @@ for line in opl.splitlines():
         relations.append((dict(t.split("=") for t in field["T"].split(",")), [m.split("@") for m in field["M"].split(",")]))
 for tags, members in relations:
     role = {r: m for m, r in members}
-    if role.keys() >= {"from", "via", "to"}:
+    if role.keys() >= {"from", "via", "to"} and "restriction" in tags:  # some are only for lorries
         via = [role["via"]] if role["via"][0] == "n" else [n.split("x")[0] for n in chains.get(role["via"], [])]
         restrictions.append({"kind": tags["restriction"], "from": role["from"], "to": role["to"], "via": [at[n] for n in via if n in at]})
 
@@ -106,7 +106,7 @@ for b in buildings + parts:
 # gives the coarse coastline drawn beyond the tile grid.
 far = EXTENT.buffer(9000, join_style="mitre")
 ocean = shapely.union_all([
-    to_local(shapely.clip_by_rect(geom, 79.70, 6.80, 80.00, 7.00)) for row, geom in overture("water") if row["class"] == "ocean"
+    to_local(shapely.clip_by_rect(geom, 79.65, 6.74, 80.05, 7.05)) for row, geom in overture("water") if row["class"] == "ocean"
 ]).intersection(far)
 lakes = shapely.union_all(osm_water + [
     to_local(g) for row, g in overture("water")

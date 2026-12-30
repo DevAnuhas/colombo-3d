@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data
-BBOX=79.838,6.892,79.870,6.942 # west,south,east,north
+BBOX=79.837,6.846,79.9025,6.943 # west,south,east,north
 
 if [ ! -f data/lk.osm.pbf ]; then
   curl -fL -o data/lk.osm.pbf.part https://download.geofabrik.de/asia/sri-lanka-latest.osm.pbf
@@ -15,7 +15,7 @@ osmium extract -s smart -b "$BBOX" data/lk.osm.pbf -o data/core.osm.pbf --overwr
 osmium export data/core.osm.pbf -f geojsonseq -x print_record_separator=false \
   --add-unique-id=type_id -o data/core.geojsonseq --overwrite
 # The wider city, for what lies beyond the tile grid.
-osmium extract -s smart -b 79.805,6.859,79.903,6.975 data/lk.osm.pbf -o data/around.osm.pbf --overwrite
+osmium extract -s smart -b 79.805,6.812,79.935,6.976 data/lk.osm.pbf -o data/around.osm.pbf --overwrite
 osmium export data/around.osm.pbf -f geojsonseq -x print_record_separator=false \
   --add-unique-id=type_id -o data/around.geojsonseq --overwrite
 

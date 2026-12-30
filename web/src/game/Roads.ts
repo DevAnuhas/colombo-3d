@@ -50,9 +50,30 @@ export interface Segment {
   half: number
 }
 
+/** Things by the square of the city they are in, so that nobody has to go through all of them. */
+class Squares<T> {
+  private readonly cells = new Map<number, T[]>()
+  private static readonly SIDE = 100 // metres
+  add(item: T, x0: number, z0: number, x1 = x0, z1 = z0) {
+    const { SIDE } = Squares
+    for (let i = Math.floor(Math.min(x0, x1) / SIDE); i * SIDE <= Math.max(x0, x1); i++) for (let j = Math.floor(Math.min(z0, z1) / SIDE); j * SIDE <= Math.max(z0, z1); j++) {
+      const key = i * 10000 + j, list = this.cells.get(key)
+      if (list) list.push(item)
+      else this.cells.set(key, [item])
+    }
+  }
+  /** Everything up to `reach` metres from a point, and some of what is a little farther. */
+  around({ x, z }: Point, reach: number) {
+    const { SIDE } = Squares, out = new Set<T>()
+    for (let i = Math.floor((x - reach) / SIDE); i * SIDE <= x + reach; i++) for (let j = Math.floor((z - reach) / SIDE); j * SIDE <= z + reach; j++) for (const item of this.cells.get(i * 10000 + j) ?? []) out.add(item)
+    return [...out]
+  }
+}
+
 export class Roads {
   readonly segments: Segment[] = []
-  private readonly nodes: Node[] = []
+  private readonly lines = new Squares<Segment>()
+  private readonly nodes = new Squares<Node>()
   private readonly banned: Set<string>
   constructor({ roads, raised, banned }: Pick<SceneData, 'roads' | 'raised' | 'banned'>) {
     this.banned = new Set(banned.map(String))
@@ -66,20 +87,23 @@ export class Roads {
         let node = id === undefined ? undefined : junctions.get(id)
         if (!node) {
           node = { x: pts[i] / 10, z: pts[i + 1] / 10, y: (heights.get(number)?.[i / 2] ?? 0) / 100, links: [] }
-          this.nodes.push(node)
+          this.nodes.add(node, node.x, node.z)
           if (id !== undefined) junctions.set(id, node)
         }
         if (prev) {
           const length = distance(prev, node),
             heading = bearing(prev, node)
           const line = { a: prev, b: node, heading, length, half: width / 20 }
-          if (length > 5 && !heights.has(number)) this.segments.push(line) // on foot, and for police cars to come from
+          if (length > 5 && !heights.has(number)) { // on foot, and for police cars to come from
+            this.segments.push(line)
+            this.lines.add(line, prev.x, prev.z, node.x, node.z)
+          }
           // Add intermediate nodes so navigation can join a long boulevard mid-block.
           let last = prev
           for (let j = 1; j <= Math.ceil(length / 20); j++) {
             const k = Math.ceil(length / 20)
             const next: Node = j === k ? node : { ...along(prev, heading, (j * length) / k), y: prev.y + ((node.y - prev.y) * j) / k, links: [] }
-            if (next !== node) this.nodes.push(next)
+            if (next !== node) this.nodes.add(next, next.x, next.z)
             last.links.push({ to: next, length: length / k, road: number, wrong: false })
             next.links.push({ to: last, length: length / k, road: number, wrong: !!oneWay })
             last = next
@@ -90,10 +114,13 @@ export class Roads {
     }
   }
 
+  /** Streets that come within `reach` metres of a point, and a few that do not quite. */
+  around(p: Point, reach: number) { return this.lines.around(p, reach) }
+
   /** The edge of the nearest road, on the side where one drives, and which way that goes. */
   kerb(p: Point, inset = 1.5): Point & { heading: number } {
     let best = this.segments[0], at: Point = p, gap = Infinity
-    for (const line of this.segments) {
+    for (let reach = 60; gap > reach - 20 && reach < 2e4; reach *= 2) for (const line of this.around(p, reach)) {
       const dot = (p.x - line.a.x) * Math.sin(line.heading) - (p.z - line.a.z) * Math.cos(line.heading), on = along(line.a, line.heading, Math.min(line.length, Math.max(0, dot))), d = distance(on, p) - line.half * 0.5
       if (d < gap) { gap = d; best = line; at = on }
     }
@@ -101,9 +128,9 @@ export class Roads {
   }
 
   nearest(p: Point & { y?: number }) {
-    let best = this.nodes[0],
+    let best!: Node,
       gap = Infinity
-    for (const node of this.nodes) {
+    for (let reach = 60; gap > reach * reach && reach < 2e4; reach *= 2) for (const node of this.nodes.around(p, reach)) {
       const d = (node.x - p.x) ** 2 + (node.z - p.z) ** 2 + ((node.y - (p.y ?? 0)) * 6) ** 2
       if (d < gap) {
         gap = d

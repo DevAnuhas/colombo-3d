@@ -17,7 +17,7 @@ import { Sound } from './Audio'
 import { Combat } from './Combat'
 import { Feed } from './Feed'
 import { Folk, type Person, type Target } from './Folk'
-import { bike, handling, hasDoors, paint, type Kind } from './Handling'
+import { bike, handling, hasDoors, paint, road, type Kind } from './Handling'
 import { Helicopter } from './Helicopter'
 import { Jobs } from './Jobs'
 import { Motors, pilot, type Crash, type Motor } from './Motors'
@@ -80,6 +80,10 @@ export class Sandbox {
   private camera?: PerspectiveCamera
   /** Somebody plays, rather than films. */
   private live = false
+  /** How wet the streets are, 0 to 1. */
+  private wet = 0
+  /** How bright daylight makes water in the air. */
+  private gleam = 1
   private unplaced = false
   private scooter = false
   private honk = 0
@@ -749,7 +753,12 @@ export class Sandbox {
     } else if (!takes(0, 3)) ride('passenger', 1, 0)
   }
 
-  update(dt: number, now: number, camera: PerspectiveCamera, night: number) {
+  update(dt: number, now: number, camera: PerspectiveCamera, sky: { night: number; weather: { storm: number; rain: number; wet: number } }) {
+    const { night, weather: { storm, rain, wet } } = sky
+    this.folk.rain = rain
+    this.wet = wet
+    this.gleam = 0.8 - 0.7 * night
+    road.hold = 1 - 0.3 * wet
     const { traffic, police, vehicles, fields, people, motors, folk, effects, foot, feed, jobs, live } = this
     this.camera = camera
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
@@ -833,7 +842,8 @@ export class Sandbox {
     this.markers.update(now, p, signs)
     effects.update(dt)
     const others = [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !(m instanceof Helicopter))], sirens = motors.list.filter((m) => m.siren && m.driver)
-    this.lights.update(night, p, ride?.car ?? null, others, sirens)
+    if (wet > 0.35 && live) for (const c of motors.others) if (c.speed > 6 && distance(c, p) < 45 && Math.random() < dt * c.speed * 1.6) this.splash(c, c.speed)
+    this.lights.update(Math.max(night, storm * 0.62), p, ride?.car ?? null, others, sirens)
     if (!live) return
     if (!ride && foot.speed > 1 && !foot.air && (this.stride += foot.speed * dt) > 1.25) { this.stride = 0; this.sound.play('step') }
     const { elements: e } = camera.matrixWorld, horn = motors.list.filter((m) => m.honk > 0).sort((a, b) => distance(a, p) - distance(b, p))[0]
@@ -841,6 +851,8 @@ export class Sandbox {
       car: ride && !ride.wreck ? ride : null,
       throttle: this.throttle,
       up: camera.position.y,
+      rain,
+      roofed: !!ride && !bike(ride.kind),
       horn: horn ? { kind: horn.kind, at: horn === ride ? undefined : horn } : null,
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
       coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24, // the shore runs south-east
@@ -849,6 +861,11 @@ export class Sandbox {
     })
   }
 
+  /** Water off the back wheels. */
+  private splash(c: Point & { y?: number; heading: number; kind: Kind }, speed: number) {
+    const { base, radius } = handling[c.kind], at = along(c, c.heading, -base / 2 - 0.2, bike(c.kind) ? 0 : (Math.random() < 0.5 ? -1 : 1) * radius * 0.8)
+    this.effects.spray(at.x, this.fields.rise(at.x, at.z, c.y), at.z, Math.sin(c.heading) * speed, -Math.cos(c.heading) * speed, this.gleam)
+  }
   /** Smoke, flames, dust and rubber. */
   private trail(m: Motor, dt: number) {
     const { effects, fields } = this
@@ -861,6 +878,7 @@ export class Sandbox {
     if (m.smokes && Math.random() < dt * (m.hp < m.full * 0.15 ? 26 : 11)) effects.smoke(nose.x, y, nose.z, m.hp < m.full * 0.15)
     if (m.fuse < Infinity && Math.random() < dt * 60) effects.fire(nose.x, y, nose.z, 1.1)
     if (m.wreck && m.grudge < 1e4 && Math.random() < dt * 9) { effects.fire(m.x, y - 0.2, m.z, 1); effects.smoke(m.x, y + 0.6, m.z, true) }
+    if (this.wet > 0.35 && !m.aloft && m.kind !== 'helicopter' && m.pace > 5 && Math.random() < dt * m.pace * 5) this.splash(m, m.speed)
     for (const side of [-1, 1]) {
       const wheel = along(m, m.heading, -m.spec.base / 2, bike(m.kind) ? 0 : side * m.spec.radius * 0.82), id = `${m.id}${side}`
       if (!m.sliding || m.pace < 2) { effects.lift(id); continue }

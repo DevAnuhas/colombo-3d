@@ -92,7 +92,7 @@ export async function roll({ renderer, camera, streamer, sky, graphics, game, pa
       step++
       place(1 - Math.exp(-FOLLOW / RATE))
       sky.update(0, camera.position) // no time passes: it stays golden hour however long the film loops
-      game.update(1 / RATE, step / RATE, camera, sky.night)
+      game.update(1 / RATE, step / RATE, camera, sky)
     }
     // The mirror borrows the shadows of the frame before. After a jump those belong somewhere else, so draw them first.
     if (jump) paint(step / RATE, 1 / RATE, true)
@@ -100,7 +100,8 @@ export async function roll({ renderer, camera, streamer, sky, graphics, game, pa
   }
 
   game.sound.muted = true
-  sky.next() // golden hour, at once
+  sky.weather.pick('Clear', true)
+  sky.pick('Golden Hour')
   sky.update(10, camera.position)
   addEventListener('resize', resize)
   resize()

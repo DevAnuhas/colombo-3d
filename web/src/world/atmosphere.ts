@@ -1,8 +1,6 @@
 /** Atmosphere shared by the HDR sky, water and all fogged meshes. Colours are scene-linear. */
-import { DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGFormat, ShaderChunk, Vector3 } from 'three'
-
-/** Sun direction: about 20 degrees up in the west-south-west, shortly before five on a December afternoon. */
-export const SUN = new Vector3(-0.858, 0.335, 0.282).normalize()
+import { DataTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGFormat, ShaderChunk } from 'three'
+import { ATMOSPHERE, installAir } from './weather'
 
 /** Noise baked once instead of hashed dozens of times per pixel: red is smooth value noise, green four octaves of it. */
 function bakeNoise() {
@@ -42,27 +40,26 @@ float noise(vec2 p) { return texture2D(tNoise, p / 128.0).r; }
 float fbm(vec2 p) { return texture2D(tNoise, p / 32.0).g; }
 `
 
-// Three refreshes the fog uniforms for every material, including imported GLBs.
-// Our distance fog uses density as a phase along the three lighting presets.
-export const phase = { value: 0 }
 export const SKY = /* glsl */ `
-uniform float fogDensity;
-#define morning max(0.0, 1.0 - min(abs(fogDensity), abs(3.0 - fogDensity)))
-#define night max(0.0, 1.0 - abs(fogDensity - 2.0))
-#define SUN_DIR normalize(mix(mix(vec3(-0.858, 0.335, 0.282), vec3(0.76, 0.68, 0.26), morning), vec3(-0.32, 0.66, -0.68), night))
+${ATMOSPHERE}
+/** What the sky under a closed blanket of clouds looks like. */
+#define GREY mix(mix(vec3(0.40, 0.42, 0.46), vec3(0.50, 0.56, 0.62), morning), vec3(0.062, 0.058, 0.066), night)
 /** Haze colour towards a horizontal direction: peach under the sun, pale blue opposite. */
 vec3 hazeColor(vec3 d) {
-  float s = dot(normalize(d.xz + 1e-5), normalize(SUN_DIR.xz)) * 0.5 + 0.5;
-  vec3 warm = mix(vec3(0.58, 0.42, 0.48), vec3(1.52, 0.63, 0.26), s * (0.22 + 0.78 * s * s));
-  return mix(mix(warm, vec3(0.54, 0.72, 0.92) + 0.3 * s, morning), vec3(0.038, 0.052, 0.105) + vec3(0.055, 0.019, 0.004) * s, night);
+  float s = dot(normalize(d.xz + 1e-5), normalize(GLOW_DIR.xz + 1e-5)) * 0.5 + 0.5, low = 1.0 - smoothstep(0.0, 0.30, GLOW_DIR.y);
+  vec3 warm = mix(mix(vec3(0.58, 0.42, 0.48), vec3(0.50, 0.30, 0.47), low), mix(vec3(1.52, 0.63, 0.26), vec3(1.62, 0.44, 0.17), low), s * (0.22 + 0.78 * s * s));
+  vec3 c = mix(mix(warm, vec3(0.54, 0.72, 0.92) + 0.3 * s, morning), vec3(0.038, 0.052, 0.105) + vec3(0.055, 0.019, 0.004) * s, night);
+  return mix(c, GREY * (0.92 + 0.16 * s) * (1.0 - 0.30 * RAIN), STORM * 0.88) + vec3(0.42, 0.46, 0.62) * FLASH;
 }
 /** Clear sky without clouds or the sun's disc. */
 vec3 skyColor(vec3 d) {
-  float up = max(d.y, 0.0), g = max(dot(d, SUN_DIR), 0.0);
+  float up = max(d.y, 0.0), g = max(dot(d, GLOW_DIR), 0.0), m = max(dot(d, SUN_DIR), 0.0);
   vec3 c = mix(vec3(0.30, 0.45, 0.70), vec3(0.075, 0.18, 0.44), smoothstep(0.05, 0.85, up));
   c = mix(c, vec3(0.002, 0.006, 0.027), night);
+  c = mix(c, GREY * mix(0.95, 0.66, smoothstep(0.0, 0.7, up)) * (1.0 - 0.3 * RAIN) + vec3(0.42, 0.46, 0.62) * FLASH, STORM * 0.92);
   c = mix(hazeColor(d), c, 1.0 - exp(-up * 5.0));
-  return c + mix(vec3(1.0, 0.64, 0.32), vec3(0.024, 0.049, 0.12), night) * (0.22 * pow(g, 5.0) + 0.5 * pow(g, 40.0));
+  float open_ = 1.0 - 0.96 * STORM;
+  return c + open_ * ((1.0 - night) * vec3(1.0, 0.64, 0.32) * (0.22 * pow(g, 5.0) + 0.5 * pow(g, 40.0)) + night * vec3(0.024, 0.049, 0.12) * (0.22 * pow(m, 5.0) + 0.5 * pow(m, 40.0)));
 }
 `
 
@@ -73,7 +70,7 @@ vec3 skyColor(vec3 d) {
 const HAZE = /* glsl */ `
 float hazeAmount(float dist, float height) {
   float thin = mix(1.0, 0.62, smoothstep(0.0, 320.0, height)) * mix(1.0, 0.3, smoothstep(60.0, 500.0, cameraPosition.y));
-  return 1.0 - exp(-pow(dist * 0.00046 * thin, 1.45));
+  return 1.0 - exp(-pow(dist * 0.00046 * thin * (1.0 + 0.55 * STORM + 2.3 * RAIN), 1.45 - 0.25 * RAIN));
 }
 `
 
@@ -82,6 +79,7 @@ float hazeAmount(float dist, float height) {
  * behind them go through the same curve and meet without a seam.
  */
 export function installHaze() {
+  installAir()
   ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\nvarying vec3 vFogRay;\n#endif'
   ShaderChunk.fog_vertex = '#ifdef USE_FOG\nvFogRay = mvPosition.xyz * mat3(viewMatrix);\n#endif'
   ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vFogRay;\n${SKY}${HAZE}\n#endif`

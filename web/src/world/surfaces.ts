@@ -14,6 +14,7 @@ import { FACADE } from './facade.glsl'
 import { GROUND } from './ground.glsl'
 import { LAYER_DEFINES, type Library } from './textures'
 import { createWater } from './water'
+import { WETNESS } from './wet.glsl'
 
 const FIELD_STEP = 2 // metres between distance-field samples
 
@@ -171,7 +172,7 @@ function surfaceMaterial(body: string, facade: boolean, uniforms: Record<string,
       .replace('#include <beginnormal_vertex>', facade ? '#include <beginnormal_vertex>' : 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERTEX_MAIN}`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${FRAGMENT_PARS}\n${body}`)
+      .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>\n${FRAGMENT_PARS}\n${WETNESS}\n${body}`)
       .replace('#include <color_fragment>', 'surface();\ndiffuseColor.rgb = max(gAlbedo, vec3(0.0));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(gRough, 0.04, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
@@ -197,13 +198,14 @@ function lookTexture() {
 
 export function createMaterials(library: Library, fields: Fields) {
   if (LIGHTS === ShaderChunk.lights_fragment_begin) throw new Error('three changed its light loop: gSun is not applied')
+  const water = createWater({ value: fields.texture }, { value: fields.placement }), { tMirror, uProject, uMirror } = water.material.uniforms
   const uniforms = {
+    tMirror, uProject, uMirror,
     tAlbedo: { value: library.albedo }, tNormal: { value: library.normal }, tSigns: { value: library.signs },
     tFields: { value: fields.texture }, uFields: { value: fields.placement }, tNoise: NOISE_MAP, tLooks: { value: lookTexture() },
   }
   const kit = surfaceMaterial(FACADE, true, uniforms), ground = surfaceMaterial(GROUND, false, uniforms), marks = surfaceMaterial(GROUND, false, uniforms)
   // Paint sits 2 cm above the asphalt; the offset keeps it stable when that is less than a depth step.
   Object.assign(marks, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 })
-  const water = createWater(uniforms.tFields, uniforms.uFields)
   return { tiles: { buildings: kit, relief: kit, ground, marks, water: water.material } satisfies Record<MeshKind, Material>, water }
 }

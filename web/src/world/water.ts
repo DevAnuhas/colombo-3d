@@ -4,7 +4,8 @@ import {
   ShaderMaterial, Vector3, Vector4, WebGLRenderTarget, type IUniform, type Mesh, type Scene, type WebGLRenderer,
 } from 'three'
 import { QUALITY } from '../quality'
-import { HAZE_GLSL, NOISE, NOISE_MAP, phase } from './atmosphere'
+import { HAZE_GLSL, NOISE, NOISE_MAP } from './atmosphere'
+import { AIR } from './weather'
 
 export const WATER_Y = -1
 /** Objects on this layer appear in the mirror. */
@@ -48,7 +49,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
   eye.layers.set(MIRRORED)
   const material = new ShaderMaterial({
     uniforms: {
-      fogDensity: phase, time: { value: 0 }, tNoise: NOISE_MAP, tRipples: { value: ripples() }, tFields, uFields, tMirror: { value: target.texture }, uMirror: { value: 0 }, uProject: { value: project },
+      uAir: AIR, time: { value: 0 }, tNoise: NOISE_MAP, tRipples: { value: ripples() }, tFields, uFields, tMirror: { value: target.texture }, uMirror: { value: 0 }, uProject: { value: project },
     },
     vertexShader: /* glsl */ `
       attribute vec4 tint;
@@ -93,7 +94,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
         a.z *= 1.0 / (1.0 + dist * 0.008); // only the nearest swell is worth shading
         float gusts = smoothstep(0.3, 0.72, fbm(p * 0.011 + time * 0.012));
         vec2 slope = mix(a.xy * 0.15 + b.xy * 0.12 + c.xy * 0.085, b.xy * 0.035 + c.xy * mix(0.030, 0.085, gusts), lake);
-        slope *= mix(1.0, 0.55 + 0.75 * gusts, 1.0 - lake) / (1.0 + dist * mix(0.0034, 0.004, lake));
+        slope *= (1.0 + 0.7 * STORM + 0.8 * RAIN) * mix(1.0, 0.55 + 0.75 * gusts, 1.0 - lake) / (1.0 + dist * mix(0.0034, 0.004, lake));
         vec3 n = normalize(vec3(slope.x, 1.0, slope.y));
         float nv = max(dot(n, v), 0.0), fresnel = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
         fresnel = mix(min(fresnel, 0.62), min(fresnel * 1.12 + 0.03, 0.86), lake); // waves turn part of the surface back to the eye
@@ -117,12 +118,12 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
         vec3 body = mix(mix(vec3(0.012, 0.085, 0.105), vec3(0.17, 0.20, 0.135), shoal), mix(vec3(0.036, 0.058, 0.030), vec3(0.068, 0.082, 0.040), shoal + 0.4 * gusts), lake);
         body *= 0.9 + 0.5 * a.z * (1.0 - lake);
         body += vec3(0.02, 0.07, 0.06) * pow(max(dot(v, -SUN_DIR) * 0.5 + 0.5, 0.0), 3.0) * max(a.z + 0.3, 0.0) * (1.0 - lake);
-        vec3 color = mix(body * (1.0 - 0.88 * night), sky, fresnel);
+        vec3 color = mix(body * (1.0 - 0.88 * night) * (1.0 - 0.45 * STORM), sky, fresnel);
 
         vec3 h = normalize(SUN_DIR + v);
         vec2 sparkle = c.xy + wave(p / 1.9 + time * vec2(0.09, -0.07)).xy * clamp(60.0 / dist, 0.0, 1.0);
         vec3 fine = normalize(vec3(slope.x + sparkle.x * 0.13, 1.0, slope.y + sparkle.y * 0.13));
-        color += (1.0 - 0.95 * night) * vec3(5.2, 3.5, 1.9) * pow(max(dot(fine, h), 0.0), mix(230.0, 420.0, lake)) * mix(1.0, 0.7, lake);
+        color += (1.0 - STORM) * (1.0 - 0.95 * night) * vec3(5.2, 3.5, 1.9) * pow(max(dot(fine, h), 0.0), mix(230.0, 420.0, lake)) * mix(1.0, 0.7, lake);
 
         // Surf: lines of foam roll in, break and leave lace behind them.
         float lace = noise(p * 0.9 + a.xy * 2.0) * 0.45 + noise(p * 2.6 - time * 0.2) * 0.33 + noise(p * 7.0 + time * 0.3) * 0.22;
@@ -130,9 +131,9 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
         float surf = smoothstep(0.80, 0.98, set) * smoothstep(15.0, 3.0, shore) + smoothstep(2.6, 0.1, shore + 1.2 * sin(time * 0.6 + p.y * 0.05));
         // Whitecaps are rare and drawn out along the crest; anything more reads as static.
         float crest = noise(mat2(0.921, 0.390, -0.390, 0.921) * p * vec2(0.55, 0.12) + time * vec2(0.25, 0.0));
-        float caps = smoothstep(0.80, 0.95, crest) * smoothstep(0.0, 0.35, b.z) * 0.55 * (1.0 - smoothstep(160.0, 420.0, dist)) * smoothstep(0.45, 0.8, gusts);
+        float caps = smoothstep(0.80 - 0.18 * STORM, 0.95 - 0.12 * STORM, crest) * smoothstep(0.0, 0.35, b.z) * 0.55 * (1.0 - smoothstep(160.0, 420.0, dist)) * smoothstep(0.45, 0.8, gusts);
         float foam = mix(max(clamp(surf, 0.0, 1.0) * smoothstep(0.50, 0.86, lace + surf * 0.26), caps), 0.22 * smoothstep(0.55, 0.05, shore) * lace, lake);
-        color = mix(color, vec3(0.92, 0.84, 0.74) * (1.0 - 0.86 * night), foam * 0.85);
+        color = mix(color, mix(vec3(0.92, 0.84, 0.74), vec3(0.56, 0.60, 0.64), STORM) * (1.0 - 0.86 * night), foam * 0.85);
 
         color = mix(color, hazeColor(-toEye), hazeAmount(dist, 0.0));
         gl_FragColor = vec4(color, 1.0);
@@ -146,15 +147,17 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
     material,
     /** Draw the skyline upside down for the frame about to be rendered, if any nearby water is in view. */
     reflect(renderer: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, surfaces: Mesh[]) {
+      // Wet streets need the mirror more than the lake, which lies a metre lower and has waves to hide it.
+      const wet = AIR.value[6] > 0.01, level = wet ? 0 : WATER_Y
       frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-      const near = surfaces.some((m) => {
+      const near = wet && camera.position.y < 420 || surfaces.some((m) => {
         const s = m.geometry.boundingSphere!, k = m.matrixWorld.elements
         return Math.hypot(s.center.x * k[0] + k[12] - camera.position.x, s.center.z * k[0] + k[14] - camera.position.z) - s.radius * k[0] < MIRROR_RANGE && frustum.intersectsObject(m)
       })
       material.uniforms.uMirror.value = near ? MathUtils.clamp(2.5 - camera.position.y / 200, 0, 1) : 0 // from high up it covers too little of the water
       if (!near) return
       camera.getWorldDirection(forward)
-      eye.position.set(camera.position.x, 2 * WATER_Y - camera.position.y, camera.position.z)
+      eye.position.set(camera.position.x, 2 * level - camera.position.y, camera.position.z)
       eye.up.copy(up.set(0, 1, 0))
       eye.lookAt(eye.position.x + forward.x, eye.position.y - forward.y, eye.position.z + forward.z)
       eye.near = camera.near
@@ -164,7 +167,7 @@ export function createWater(tFields: IUniform, uFields: IUniform) {
       // The mirrored view keeps left and right, so x needs no flip; clip space maps to 0..1.
       project.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(camera.projectionMatrix).multiply(eye.matrixWorldInverse)
       // Tilt the near plane onto the water (Lengyel), so quay walls below the surface stay out of the picture.
-      plane.setComponents(0, 1, 0, -WATER_Y).applyMatrix4(eye.matrixWorldInverse)
+      plane.setComponents(0, 1, 0, -level).applyMatrix4(eye.matrixWorldInverse)
       clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant)
       const e = eye.projectionMatrix.elements
       q.set((Math.sign(clip.x) + e[8]) / e[0], (Math.sign(clip.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14])

@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { bike, handling, type Car, type Ground, type Kind, type Spec } from '../game/Handling'
 import { contactShade } from '../world/model'
+import { MIRRORED } from '../world/water'
 import { DISCS } from './helicopter'
 import type { Garage, Part, VehicleModel } from './models'
 import type { Seat } from './People'
@@ -49,8 +50,8 @@ function paintwork(skin: MeshStandardMaterial, glass: boolean, extent: Vector2) 
       .replace('#include <emissivemap_fragment>', /* glsl */ `
         int lamp = int(vFinish.y * 8.0 + 0.5);
         vec3 lens = diffuseColor.rgb;
-        if (lamp == 1) totalEmissiveRadiance += (0.12 + lens) * vec3(1.0, 0.86, 0.62) * (0.18 + night * 7.0);
-        if (lamp == 2) totalEmissiveRadiance += (0.05 + lens) * vec3(1.0, 0.12, 0.08) * (0.25 + 2.2 * night + 9.0 * vState.x);
+        if (lamp == 1) totalEmissiveRadiance += (0.12 + lens) * vec3(1.0, 0.86, 0.62) * (0.18 + LAMPS * 7.0);
+        if (lamp == 2) totalEmissiveRadiance += (0.05 + lens) * vec3(1.0, 0.12, 0.08) * (0.25 + 2.2 * LAMPS + 9.0 * vState.x);
         if (lamp == 3) totalEmissiveRadiance += lens * (0.12 + night * 0.5);
         if (lamp >= 4) totalEmissiveRadiance += lens * (int(vState.y + 0.5) == lamp ? 16.0 : 0.1);
         totalEmissiveRadiance += lens * (0.115 * night);
@@ -90,6 +91,7 @@ class Batch {
       mesh.castShadow = part !== 'glass'
       mesh.receiveShadow = part !== 'glass'
       mesh.count = 0
+      mesh.layers.enable(MIRRORED)
       scene.add(mesh)
       this.meshes[part] = mesh
       this.states[part] = state

@@ -11,6 +11,9 @@ export interface Scene {
   car: { kind: Kind; speed: number; sliding?: boolean; /** From 0 to 1. */ rotor?: number } | null
   /** Metres above the city: the higher, the less one hears of it. */
   up?: number
+  /** How hard it rains, 0 to 1, and whether it drums on something overhead. */
+  rain?: number
+  roofed?: boolean
   throttle: number
   /** Whose horn is heard, and where, unless it is the player's own. */
   horn: { kind: Kind; at?: Spot } | null
@@ -38,6 +41,7 @@ export class Mixer {
   private readonly rings: Record<string, { gain: GainNode; source: AudioBufferSourceNode }> = {}
   private readonly noise: AudioBuffer
   private readonly wind: GainNode
+  private readonly rain: { hiss: GainNode; body: GainNode; drum: GainNode }
   /** Every engine is here. One built any sooner would miss some of its tapes for good. */
   private ready = false
   private mine?: Engine | Rotor
@@ -55,6 +59,13 @@ export class Mixer {
     const source = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
     source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 480, Q: 0.6 })).connect(this.wind).connect(this.out)
     source.start()
+    const pour = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true, playbackRate: 0.83 }), band = (type: BiquadFilterType, frequency: number, Q: number) => {
+      const gain = new GainNode(ctx, { gain: 0 })
+      pour.connect(new BiquadFilterNode(ctx, { type, frequency, Q })).connect(gain).connect(this.out)
+      return gain
+    }
+    this.rain = { hiss: band('highpass', 3200, 0.4), body: band('bandpass', 900, 0.45), drum: band('bandpass', 240, 0.9) }
+    pour.start()
   }
   /** Engines first, so that driving off is never silent for long. */
   async load() {
@@ -126,7 +137,23 @@ export class Mixer {
     this.ring('siren', siren * siren * 0.4)
     this.ring('coast', coastal ? 0.55 * quiet : 0, 1.2)
     this.ring('street', (coastal ? 0.16 : 0.4) * quiet, 1.2)
+    const rain = (scene.rain ?? 0) * Math.max(0.3, quiet), roofed = scene.roofed ? 1 : 0
+    glide(this.rain.hiss.gain, rain * (0.085 - 0.05 * roofed), now, 0.3)
+    glide(this.rain.body.gain, rain * (0.16 - 0.04 * roofed), now, 0.3)
+    glide(this.rain.drum.gain, rain * 0.4 * roofed, now, 0.2)
     glide(this.wind.gain, Math.min(0.12, pace * pace * 0.00014), now)
+  }
+  /** Thunder, `metres` away: close by it cracks first, from far it only rolls. */
+  thunder(metres: number) {
+    const t = this.ctx.currentTime + Math.min(5, metres / 343), near = Math.max(0, 1 - metres / 1200), shape = new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: 260 + 1500 * near, Q: 0.4 }), gain = new GainNode(this.ctx, { gain: 0 }), source = new AudioBufferSourceNode(this.ctx, { buffer: this.noise, loop: true, playbackRate: 0.5 }), long = 4.5 + Math.random() * 2.5
+    shape.frequency.setTargetAtTime(110, t + 0.15, 0.6)
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.linearRampToValueAtTime(0.5 + 0.7 * near, t + 0.03 + 0.5 * (1 - near))
+    for (let at = 0.5; at < long - 1; at += 0.35 + Math.random() * 0.5) gain.gain.linearRampToValueAtTime((0.25 + Math.random() * 0.6) * (1 - at / long), t + at + 0.4)
+    gain.gain.linearRampToValueAtTime(0, t + long)
+    source.connect(shape).connect(gain).connect(this.out)
+    source.start(t, Math.random())
+    source.stop(t + long + 0.1)
   }
   hush() { glide(this.out.gain, 0, this.ctx.currentTime, 0.05) }
 
@@ -226,6 +253,7 @@ export class Sound {
     this.mixer!.update(Math.min(0.1, now - this.then), scene, this.muted ? 0 : this.volume)
     this.then = now
   }
+  thunder(metres: number) { if (!this.muted) this.mixer?.thunder(metres) }
   /** Quiet while the game waits. */
   hush() { this.mixer?.hush() }
   play(noise: Noise, volume = 1, at?: Spot, delay = 0) {

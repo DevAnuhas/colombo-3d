@@ -38,6 +38,8 @@ Click the picture once if the mouse does not turn the camera. Sound, look speed,
 - **The police** only come when somebody saw what you did and got through on the phone, or when an officer saw it. One or
   two stars and they try to arrest you, from three up they shoot. Break out of their sight, keep out of the blue cones on
   the minimap, and the stars flash until they give up.
+- **The weather changes.** The sun rises and sets once in about 20 minutes, clouds draw in, and the monsoon breaks: streets turn into
+  mirrors, tyres hold less, people put up umbrellas or run. Puddles are the last to dry. Pick the time and the weather in the settings.
 - **Helicopters** wait on seven pads, marked on the map; the nearest is on Galle Face Green. Let go of everything and it hovers. Land on
   open ground or on a roof to get out, and mind the edge.
 - **Money** you carry is gone when you are wasted or busted. Pay it in at a cash machine to keep it. Mission pay goes straight
@@ -62,8 +64,8 @@ pnpm dev
 | `pnpm build` | Type check, then a deployable `web/dist`: Node only, no Python |
 | `pnpm check` | Type check |
 | `pnpm verify [url] [drive\|phone\|rate]` | The world, headless, against a running server: streaming, traffic, collision, landmark streets, minimap, thumb controls, frame rate, console errors, screenshots in `tester/out/`. For real numbers point it at `pnpm build && pnpm preview`, not the dev server |
-| `pnpm verify:game [url] [scene...]` | The game, headless, with real keys, clicks and touches: menus, driving, flying, walking, crime, being busted and wasted, all four jobs, and the phone layout at seven screen sizes. Defaults to the production preview at port 4173 |
-| `pnpm verify:sound [scene]` | Renders a drive in each vehicle and a street scene through the real mixer to `tester/out/sound-*.wav`. Listen to those after touching the sound |
+| `pnpm verify:game [url] [scene...]` | The game, headless, with real keys, clicks and touches: menus, driving, flying, weather, walking, crime, being busted and wasted, all four jobs, and the phone layout at seven screen sizes. Defaults to the production preview at port 4173 |
+| `pnpm verify:sound [scene]` | Renders a drive in each vehicle, a street scene and a storm through the real mixer to `tester/out/sound-*.wav`. Listen to those after touching the sound |
 | `pnpm sounds` | Downloads the recordings and cuts them again into `web/src/sounds/`. Needs ffmpeg. The table at the top of `pipeline/sounds.mjs` says where each one comes from |
 | `pnpm record-trailer` | Films `?trailer=1` of a fresh build into `trailer.mp4`: 16 s, 1080p, under 20 MB, ready for X. Fails on any page error. Takes about two minutes and needs [ffmpeg](https://ffmpeg.org) |
 | `pnpm soak [traffic\|drives\|bridges] [seed]` | No browser: 150 minutes of traffic checked for overlaps, jams, red lights and one-way streets, 1,500 random drives checked for a wedged tuk-tuk, then every way over a raised bridge or flyover checked for bumps and obstacles. Takes a few minutes; run one part and seed per terminal to save time (traffic has 4, 11 and 12, drives 1, 2 and 3) |
@@ -115,6 +117,7 @@ app streams them.
   `web/src/ui/Speech.ts` draws the bubbles.
 - `web/src/game/` is the game. `Sandbox.ts` holds it together and runs in fixed steps of 1/120 s; `Motors.ts` has every vehicle off the rails (yours, parked, police, and traffic somebody hit) with its driver, `Folk.ts` everybody on foot, `Police.ts` stars and patrols, `Helicopter.ts` flies, `Player.ts` and `Combat.ts` the fighting, `Jobs.ts` the four jobs, `Save.ts` what is kept in the browser. `Audio.ts` mixes the recordings in `web/src/sounds/`, which load after the first click or key, and `Engine.ts` runs an engine through its gears.
 - `Motor.ts` is one vehicle off the rails and `Helicopter.ts` the one that leaves the ground; its model is built in code in `web/src/render/helicopter.ts`, and its pads are in `Spots.ts`. How high every roof is comes from `web/src/world/roofs.ts`: the worker draws the triangles of each tile's buildings into 2 m patches, which the helicopter, the camera and people on roofs read. From the air the streamer loads tiles further out (`aloft` in `web/src/quality.ts`).
+- `web/src/world/weather.ts` has the path of the sun, the weather and `AIR`, the one block of numbers every shader reads them from. `render/Lighting.ts` turns it into light and takes a fresh picture of the sky for reflections when it has changed. `world/wet.glsl.ts` is what water does to ground and walls: wet streets use the mirror of the lake (`world/water.ts`), at street level. `render/Rain.ts` draws the drops.
 - Ambient traffic follows its lanes (`web/src/street/Traffic.ts`) until something hits it or somebody takes it. Then `Motors.loosen` hands it over to the physics, with its driver.
 - `web/src/ride/` is input, vehicle physics and collision. A vehicle is a capsule with tyres that hold a certain sideways force, more or less of it by `Handling.ts`.
 - `web/src/ui/` draws the HUD, the minimap, the menus and the first loading screen (`Loader.ts`, whose markup is in `index.html` so it shows before any script). Both maps come from one drawing (`CityMap.ts`) of the street data the traffic uses and the walls of the tiles that have loaded.

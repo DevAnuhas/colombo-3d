@@ -25,8 +25,10 @@ import { createSpeech } from './ui/Speech'
 import { installHaze } from './world/atmosphere'
 import { addHeroes } from './world/heroes'
 import { Lighting } from './render/Lighting'
+import { Rain } from './render/Rain'
 import { createMaterials, Fields } from './world/surfaces'
 import { createLibrary } from './world/textures'
+import { skies } from './world/weather'
 
 const STEP = 1 / 60
 const MAX_CATCH_UP = 0.25 // seconds of simulation per frame, so a stall slows time instead of teleporting
@@ -73,6 +75,7 @@ async function start() {
   ])
   const camera = new PerspectiveCamera(60, 1, 0.4, 9000)
   const sky = new Lighting(scene, renderer)
+  sky.weather.pick(TEST ? 'Clear' : (skies.find((s) => s === save.settings.weather) ?? 'Changing'), true) // tests bring their own
   const graphics = new Graphics(renderer, scene, camera, sky)
   const collision = new Collision()
   const city = new CityMap(street, manifest)
@@ -90,10 +93,13 @@ async function start() {
   const signals = buildLights(scene, street, collision, traffic.lights)
   scatters.push(...signals.scatters)
 
+  const rain = new Rain(scene)
   const game = new Sandbox(scene, street, manifest, traffic, fields, collision, garage, crowd, save)
+  sky.weather.onThunder = (metres) => game.sound.thunder(metres)
   const paint = (seconds: number, dt: number, ready: boolean) => {
     for (const s of scatters) s.update(camera)
     signals.update()
+    plants.wind.value = 1 + 1.5 * sky.weather.storm
     plants.time.value = water.material.uniforms.time.value = seconds
     renderer.info.reset()
     graphics.draw(dt, ready, () => water.reflect(renderer, scene, camera, streamer.water))
@@ -190,7 +196,9 @@ async function start() {
     } else chase.update(dt, game, lens())
     camera.updateMatrixWorld()
     sky.update(dt, camera.position)
-    if (!waiting) game.update(dt, now / 1000, camera, sky.night)
+    const eye = camera.position, deck = fields.decks?.at(eye.x, eye.z) ?? 0
+    rain.update(dt, camera, deck > eye.y ? 0 : fields.rise(eye.x, eye.z, eye.y), deck > eye.y)
+    if (!waiting) game.update(dt, now / 1000, camera, sky)
     if (playing) {
       hud.update(dt, game, chase.yaw)
       radar.update(dt, game, chase.yaw)
@@ -215,6 +223,7 @@ async function start() {
     get seen() { return game.police.seen },
     get police() { return game.police.eyes.map(({ x, z, sees, car }) => ({ x, z, sees, car })) },
     get timeOfDay() { return sky.name },
+    get weather() { const { storm, rain, wet, pools } = sky.weather; return { storm, rain, wet, pools } },
     get graphicsQuality() { return graphics.quality },
     get loadedGlbs() { return assets.loadedGlbs.slice() },
     get fps() { return graphics.fps },
@@ -244,6 +253,7 @@ async function start() {
   window.sim = !TEST ? sim : Object.defineProperties({
     game,
     chase,
+    sky,
     teleport(x: number, z: number, heading?: number) { game.teleport(x, z, heading) },
     look(from?: [number, number, number], to?: [number, number, number], fov = 60) {
       fixedView = from && to ? { from, to, fov } : null

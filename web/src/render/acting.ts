@@ -1,5 +1,6 @@
 /** What people do with their bodies on top of standing and walking: aim, punch, duck, put their hands up and fall over. */
-import { BoxGeometry, BufferAttribute, BufferGeometry, Matrix4, Vector3 } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Matrix4, Vector3 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Skeleton } from './Skeleton'
 
 export interface Act {
@@ -15,6 +16,7 @@ export interface Act {
   guard?: boolean
   hands?: 'up' | 'head' | 'wave'
   phone?: boolean
+  umbrella?: boolean
   /** Sitting on the heels. */
   duck?: number
 }
@@ -39,10 +41,19 @@ export function pistol() {
   return all.setIndex(index)
 }
 
+/** Eight panels on a stick, which a hand holds at the origin. White takes the owner's colour, the stick stays dark. */
+export function umbrella() {
+  const paint = (part: BufferGeometry, tone: number) => part.setAttribute('color', new BufferAttribute(new Float32Array(part.attributes.position.count * 3).fill(tone), 3))
+  const roof = new ConeGeometry(0.56, 0.2, 8, 3, true), at = roof.attributes.position
+  for (let i = 0; i < at.count; i++) at.setY(i, 0.1 - (Math.hypot(at.getX(i), at.getZ(i)) / 0.56) ** 1.9 * 0.23) // bulges
+  roof.computeVertexNormals()
+  return mergeGeometries([paint(roof.translate(0, 0.78, 0), 1), paint(new CylinderGeometry(0.008, 0.008, 0.94, 5).translate(0, 0.42, 0), 0.05), paint(new CylinderGeometry(0.016, 0.016, 0.13, 6), 0.03)])
+}
+
 const shoulder = (body: Skeleton, s: 'l' | 'r') => body.at[body.index[`upperarm_${s}`]]
 
 /** Bend a settled body into the act, and move `place`, where it stands, along with it. */
-export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, duck = 0 }: Act, place: Matrix4) {
+export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, umbrella: covered, duck = 0 }: Act, place: Matrix4) {
   if (duck > 0) {
     // Keep the feet where they are and lower the hips.
     const ankles = (['l', 'r'] as const).map((s, i) => feet[i].copy(body.at[body.index[`foot_${s}`]]))
@@ -80,6 +91,10 @@ export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard,
       palm.set(-sign, 0, 0).addScaledVector(dir, sign * dir.x).normalize()
       body.grasp(s, dir, palm)
     }
+  } else if (covered) {
+    const from = shoulder(body, 'r')
+    body.reach('arm', 'r', to.set(from.x - 0.05, from.y - 0.13, from.z - 0.25), pole.set(0.7, -1, 0.3))
+    body.grasp('r', dir.set(-0.8, 0, -0.6), palm.set(-0.6, 0, 0.8))
   } else if (hands) for (const s of ['l', 'r'] as const) {
     if (hands === 'wave' && s === 'l') continue
     const sign = s === 'r' ? 1 : -1, from = shoulder(body, s), head = body.at[body.index.Head]

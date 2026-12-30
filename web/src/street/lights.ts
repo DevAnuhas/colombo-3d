@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Collision } from '../ride/Collision'
 import { Model, modelMaterial, type Finish } from '../world/model'
 import { place, Scatter } from '../world/Scatter'
+import { MIRRORED } from '../world/water'
 import { TURN, type SceneData } from './scene'
 
 export const RED = 0, AMBER = 1, GREEN = 2
@@ -125,6 +126,7 @@ export function buildLights(scene: Scene, { poles, signs }: SceneData, collision
     geometry.setAttribute('state', state)
     mesh.instanceMatrix.array.set(at)
     mesh.frustumCulled = false
+    mesh.layers.enable(MIRRORED)
     scene.add(mesh)
     shown.push({ mesh, state, of: mine.map((p) => [p[3], p[4]]) })
   }

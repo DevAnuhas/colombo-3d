@@ -8,6 +8,13 @@ import { mobile, type Lighting, type Quality } from './Lighting'
 export const levels = ['High', 'Medium', 'Low'] as const
 const caps = { High: 1.5, Medium: 1.25, Low: 0.9 }
 
+/** As a film would be: a little more colour, cooler shadows under warm lights, and corners that fall off. */
+const GRADE = /* glsl */ `
+  float light = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  gl_FragColor.rgb = mix(vec3(light), gl_FragColor.rgb, 1.09);
+  gl_FragColor.rgb *= mix(vec3(0.95, 0.99, 1.07), vec3(1.025, 1.0, 0.965), smoothstep(0.02, 0.45, light));
+  gl_FragColor.rgb = max(gl_FragColor.rgb, vec3(0.0)) * (1.0 - 0.26 * smoothstep(0.35, 0.85, length(vUv - 0.5)));`
+
 /** Single HDR scene pass. Only highlights above the emissive threshold bleed into nearby pixels. */
 export class Graphics {
   private readonly composer: EffectComposer
@@ -33,7 +40,10 @@ export class Graphics {
     this.composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType }))
     this.composer.addPass(new RenderPass(scene, camera))
     this.composer.addPass(this.bloom)
-    this.composer.addPass(new OutputPass())
+    const output = new OutputPass(), { material } = output, curve = '#ifdef SRGB_TRANSFER'
+    if (!material.fragmentShader.includes(curve)) throw new Error('three changed its output pass: the picture is not graded')
+    material.fragmentShader = material.fragmentShader.replace(curve, `${GRADE}\n${curve}`)
+    this.composer.addPass(output)
     this.apply()
   }
   pick(quality: Quality) {

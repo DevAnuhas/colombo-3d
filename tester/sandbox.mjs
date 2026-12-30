@@ -1,4 +1,4 @@
-// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, flying, crimes, the police, all
+// Plays the game in headless Chromium with real keys, clicks and touches: menus, driving, flying, weather, crimes, the police, all
 // four jobs, and the phone layout. Every scene has its own page, and three run at a time. Screenshots go to tester/out/.
 // Usage: pnpm build && pnpm preview in one terminal, then pnpm verify:game [url] [scene...]
 import assert from 'node:assert/strict'
@@ -337,6 +337,35 @@ const scenes = {
     await t.until('then it goes to the lake', () => /boat house/.test(sim.objective))
     await t.put(await ev(goal))
     await t.until('Mission passed', () => document.querySelector('.banner h2')?.textContent === 'Mission passed' && sim.money.bank === 9500)
+    await t.done()
+  },
+
+  async weather() {
+    const t = await start('weather'), { page, ev } = t
+    assert.deepEqual(await ev(() => sim.weather), { storm: 0, rain: 0, wet: 0, pools: 0 })
+    // How far it slides before it stands, from the same speed.
+    const stops = async () => {
+      await t.put({ x: 40, z: 600 }, 0)
+      return ev(() => { const { game } = sim, m = game.ride, from = { x: m.x, z: m.z }; m.speed = 16; for (let i = 0; i < 600 && m.speed > 0.1; i++) m.step(1 / 120, { throttle: -1, steer: 0, brake: false }); return Math.hypot(m.x - from.x, m.z - from.z) })
+    }
+    const dry = await stops()
+    await ev(() => sim.sky.pick('Sunset'))
+    await t.until('the sun goes down by itself', () => (sim.sky.hour > 17.8 || (sim.sky.hour += 0.2)) && sim.timeOfDay === 'Sunset')
+    await t.key('Escape')
+    await page.click('.pause nav [data-go=Settings]')
+    await page.click('[data-weather=Rain]')
+    await page.click('[data-time=Morning]')
+    await page.click('.pause nav [data-go=play]')
+    await t.until('Rain in the settings makes it rain', () => sim.playing && sim.weather.rain === 1 && sim.weather.wet > 0.9)
+    await t.until('people put up umbrellas', () => sim.game.people.umbrellas.count > 0)
+    await ev(() => { sim.sky.weather.bolt = 0 })
+    await t.until('lightning', () => sim.weather.rain === 1 && sim.sky.weather.strike < 1)
+    assert.ok((await stops()) > dry * 1.12, 'wet roads take longer to stop on')
+    t.pass('wet roads take longer to stop on')
+    await t.shot('rain')
+    await ev(() => { const w = sim.sky.weather; w.pick('Clear'); w.storm = w.rain = 0 })
+    await t.until('it dries, and puddles are the last to go', () => { const { wet, pools, rain } = sim.weather; return !rain && wet < 0.985 && pools > wet })
+    await t.shot('after-rain')
     await t.done()
   },
 

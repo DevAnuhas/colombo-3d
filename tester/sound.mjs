@@ -32,13 +32,14 @@ async function render(name) {
       at: (t) => ({ car: null, throttle: 0, horn: null, siren: t > 10.5 ? Math.min(0.95, (t - 10.5) / 4) : 0, others: cars.map((c) => c(t)) }),
       events: [[8.2, 'crash', 1.1, { x: 6, z: -5 }], [8.5, 'woman', 1, { x: 9, z: -2 }], [8.6, 'man', 1, { x: 2, z: -4 }], [8.8, 'gasp', 1, { x: -3, z: -2 }], [9.3, 'woman', 1, { x: -8, z: -3 }], [10.4, 'man', 1, { x: 12, z: -6 }], [11.6, 'shot', 1, { x: 20, z: -20 }], [12.2, 'shot', 1, { x: 4, z: -4 }], [12.5, 'woman', 1, { x: 5, z: -9 }], [13, 'hurt', 1, { x: 3, z: -3 }]],
     },
+    storm: { long: 12, at: (t) => ({ car: null, throttle: 0, horn: null, rain: Math.min(1, t / 3), roofed: t > 8 }), events: [[4, 'thunder', 300]] },
     crashes: { long: 7, at: () => ({ car: null, throttle: 0, horn: null }), events: [[0.6, 'crash', 0.3], [1.6, 'crash', 0.6], [2.9, 'crash', 1.1], [4.6, 'crash', 1.1]] },
   }
   const { long, at, events } = scenes[name], ctx = new OfflineAudioContext(2, long * 44100, 44100), mixer = new Mixer(ctx), queue = [...events], STEP = 1 / 30
   await mixer.load()
   const tick = (t) => {
     mixer.update(STEP, { siren: 0, coastal: false, ear: { x: 0, z: 0, heading: 0 }, others: [], ...at(t) }, 0.8)
-    while (queue.length && queue[0][0] <= t) mixer.play(...queue.shift().slice(1))
+    while (queue.length && queue[0][0] <= t) { const [, name, ...how] = queue.shift(); if (name === 'thunder') mixer.thunder(...how); else mixer.play(name, ...how) }
   }
   tick(0)
   for (let t = STEP; t < long - STEP; t += STEP) ctx.suspend(t).then(() => { tick(t); ctx.resume() })
@@ -56,13 +57,13 @@ function save(name, pcm) {
   h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
   writeFileSync(`${out}sound-${name}.wav`, Buffer.concat([h, pcm]))
 }
-for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes']) {
+for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes', 'storm']) {
   const { peak, start, later, wav } = await page.evaluate(render, name)
   save(name, Buffer.from(wav, 'base64'))
   console.log(name.padEnd(8), 'peak', peak.toFixed(2), ' idling', start.toFixed(3), ' halfway', later.toFixed(3))
   assert(later > 0.01, name + ' is silent')
   assert(peak < 1, name + ' clips')
-  if (!['mayhem', 'crashes'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
+  if (!['mayhem', 'crashes', 'storm'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
 }
 await browser.close()
 await server.close()

@@ -242,12 +242,12 @@ const WIND = /* glsl */ `
   vec3 root = instanceMatrix[3].xyz;
   float gust = 0.55 + 0.45 * sin(uTime * 0.37 + dot(root.xz, vec2(0.021, 0.033)));
   float beat = sin(uTime * 1.35 + root.x * 0.11 + root.z * 0.17 + leaf.w * 6.28) * 0.6 + sin(uTime * 3.1 + leaf.w * 23.0 + position.y) * 0.18 + 0.45;
-  vec3 push = vec3(0.86, -0.10, -0.22) * beat * gust * leaf.y * 0.42;
+  vec3 push = vec3(0.86, -0.10, -0.22) * beat * gust * leaf.y * 0.42 * uWind;
   transformed += (push * mat3(instanceMatrix)) / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);
 }
 #endif
 `
-const VERTEX_PARS = 'attribute vec4 leaf;\nattribute vec3 shade;\nuniform float uTime;\nvarying vec4 vLeaf;\nvarying vec3 vShade;\nvarying vec2 vLeafUv;\nvarying vec3 vLocal;'
+const VERTEX_PARS = 'attribute vec4 leaf;\nattribute vec3 shade;\nuniform float uTime;\nuniform float uWind;\nvarying vec4 vLeaf;\nvarying vec3 vShade;\nvarying vec2 vLeafUv;\nvarying vec3 vLocal;'
 const CUT = /* glsl */ `
 uniform sampler2D tLeaves;
 varying vec4 vLeaf;
@@ -263,9 +263,9 @@ vec4 leafTexel() {
 `
 
 export function createPlantMaterials() {
-  const time: IUniform<number> = { value: 0 }, tLeaves = { value: leafAtlas() }
+  const time: IUniform<number> = { value: 0 }, wind: IUniform<number> = { value: 1 }, tLeaves = { value: leafAtlas() }
   const vertex = (shader: WebGLProgramParametersWithUniforms) => {
-    Object.assign(shader.uniforms, { uTime: time, tLeaves, tNoise: NOISE_MAP })
+    Object.assign(shader.uniforms, { uTime: time, uWind: wind, tLeaves, tNoise: NOISE_MAP })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvLeaf = leaf; vShade = shade; vLeafUv = uv; vLocal = position;\n${WIND}`)
@@ -288,7 +288,7 @@ export function createPlantMaterials() {
       .replace('#include <lights_fragment_begin>', /* glsl */ `#include <lights_fragment_begin>
         if (isLeaf) { // sunlight through the leaves, brightest when looking towards the sun
           float through = pow(max(dot(normalize(vFogRay), SUN_DIR), 0.0), 3.0), wrap = max(0.0, 0.45 - dot(normal, directLight.direction)) * 0.5;
-          reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.05, 1.0, 0.45) * (through * 0.5 + wrap * 0.28) * RECIPROCAL_PI * 2.2;
+          reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.05, 1.0, 0.45) * (1.0 - STORM) * (through * 0.5 + wrap * 0.28) * RECIPROCAL_PI * 2.2;
         }`)
   }
   material.customProgramCacheKey = () => 'plants'
@@ -300,5 +300,5 @@ export function createPlantMaterials() {
       .replace('#include <map_fragment>', 'if (vLeaf.x > 0.5 && leafTexel().a < 0.45) discard;')
   }
   depth.customProgramCacheKey = () => 'plants-depth'
-  return { material, depth, time }
+  return { material, depth, time, wind }
 }

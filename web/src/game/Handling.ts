@@ -12,6 +12,8 @@ export const handling = {
   helicopter: { label: 'Helicopter', mass: 1400, force: 0, max: 58, base: 2.2, radius: 1.1, span: 1.5, lock: 0.5, grip: 1, tall: 2.6, tough: 1.3 },
 }
 export type Kind = keyof typeof handling
+/** How well tyres hold, from 0 to 1: less in the rain. */
+export const road = { hold: 1 }
 /** On two wheels: it leans into a bend, and whoever rides it shows. */
 /** The others are open at the sides. */
 export const hasDoors = (kind: Kind) => kind === 'hatch' || kind === 'sedan' || kind === 'van'

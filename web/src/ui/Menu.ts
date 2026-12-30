@@ -5,6 +5,7 @@ import type { Sandbox } from '../game/Sandbox'
 import { tongues, type JobId } from '../game/Save'
 import { levels, type Graphics } from '../render/Graphics'
 import { times, type Lighting } from '../render/Lighting'
+import { skies, type Sky } from '../world/weather'
 import { names, naming, type Hit } from '../names'
 import type { CityMap, Paint } from './CityMap'
 import logo from '../../../assets/logo.svg'
@@ -233,7 +234,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const pick = (id: string, label: string, list: readonly string[], now: string) => `<div class="row" role="group" aria-label="${label}"><span>${label}</span><span class="choice">${list.map((v) => `<button type="button" data-${id}="${v}" aria-pressed="${v === now}">${v}</button>`).join('')}</span></div>`
     pane.innerHTML = `<div class="scroll"><h3>Settings</h3>
       ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
-      ${pick('words', 'People speak', tongues, settings.words)}${pick('time', 'Time of day', times, sky.name)}${pick('level', 'Graphics', levels, graphics.quality)}
+      ${pick('words', 'People speak', tongues, settings.words)}${pick('time', 'Time of day', times, sky.name)}${pick('weather', 'Weather', skies, sky.weather.mode)}${pick('level', 'Graphics', levels, graphics.quality)}
       <div class="row"><span>Full screen</span><button type="button" data-full>${document.fullscreenElement ? 'Leave' : 'Enter'}</button></div>
       <div class="row"><span>Money, ammunition and records</span><button type="button" data-wipe>Delete</button></div></div>`
     for (const input of pane.querySelectorAll<HTMLInputElement>('[data-set]')) input.oninput = () => {
@@ -247,6 +248,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const press = (attribute: string, does: (value: string) => void) => { for (const button of pane.querySelectorAll<HTMLButtonElement>(`[data-${attribute}]`)) button.onclick = () => { does(button.getAttribute(`data-${attribute}`)!); for (const b of pane.querySelectorAll(`[data-${attribute}]`)) b.ariaPressed = String(b === button) } }
     press('words', (v) => { settings.words = v as typeof settings.words; save.write() })
     press('time', (v) => sky.pick(v as (typeof times)[number]))
+    press('weather', (v) => { settings.weather = v; sky.weather.pick(v as Sky, true); save.write() })
     press('level', (v) => { settings.quality = v; graphics.pick(v as (typeof levels)[number]); save.write() })
     el('[data-full]').onclick = async (e) => {
       const button = e.currentTarget as HTMLButtonElement

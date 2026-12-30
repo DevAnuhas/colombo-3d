@@ -170,8 +170,8 @@ export function modelMaterial(brake: IUniform<number> = { value: 0 }, doubleSide
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
       .replace('#include <emissivemap_fragment>', /* glsl */ `
-        if (lamp == 1) totalEmissiveRadiance += vec3(1.0, 0.86, 0.62) * (0.32 + night * 7.0);
-        if (lamp == 2) totalEmissiveRadiance += vec3(1.0, 0.045, 0.02) * (0.30 + 1.5 * night + 7.0 * uBrake);
+        if (lamp == 1) totalEmissiveRadiance += vec3(1.0, 0.86, 0.62) * (0.32 + LAMPS * 7.0);
+        if (lamp == 2) totalEmissiveRadiance += vec3(1.0, 0.045, 0.02) * (0.30 + 1.5 * LAMPS + 7.0 * uBrake);
         if (lamp == 3) totalEmissiveRadiance += vTone * (0.15 + night * 0.2);
         totalEmissiveRadiance += diffuseColor.rgb * (0.115 * night);`)
       .replace('#include <aomap_fragment>', 'float low = mix(0.42, 1.0, smoothstep(0.0, 0.9, vLocal.y));\nreflectedLight.indirectDiffuse *= low;\nreflectedLight.indirectSpecular *= low * 0.9;')

@@ -14,7 +14,7 @@ const SPECIES = [ // in the order of the pipeline's species codes
 ]
 
 export function plantTrees(scene: Scene, { trees }: SceneData, collision: Collision) {
-  const { material, depth, time } = createPlantMaterials(), scatters: Scatter[] = [], posts: number[] = []
+  const { material, depth, time, wind } = createPlantMaterials(), scatters: Scatter[] = [], posts: number[] = []
   SPECIES.forEach((s, code) => {
     const spots: number[][] = Array.from({ length: s.variants }, () => [])
     for (let i = 0; i < trees.length; i += 5) if (trees[i + 2] === code) spots[(trees[i] * 7 + trees[i + 1] * 13 + 1e6) % s.variants].push(i)
@@ -25,9 +25,9 @@ export function plantTrees(scene: Scene, { trees }: SceneData, collision: Collis
         place(matrices, k, x, 0.12, z, trees[i + 4] * TURN, scale, 0.92 + R() * 0.22)
         if (s.trunk) posts.push(x, z, s.trunk * scale)
       })
-      scatters.push(new Scatter(scene, matrices, s.until.map((until, detail) => ({ geometry: s.make(variant + 1, detail), material, depth, until: until * QUALITY.plants, mirrored: detail === 2 })), s.radius, s.lift))
+      scatters.push(new Scatter(scene, matrices, s.until.map((until, detail) => ({ geometry: s.make(variant + 1, detail), material, depth, until: until * QUALITY.plants, mirrored: detail === 2 || !QUALITY.handheld })), s.radius, s.lift))
     })
   })
   collision.addPosts('trees', posts)
-  return { scatters, time }
+  return { scatters, time, wind }
 }

@@ -61,6 +61,8 @@ export class Folk {
   private nearby: Segment[] = []
   private anchor = { x: Infinity, z: Infinity }
   private count = 0
+  /** How hard it rains, from 0 to 1. */
+  rain = 0
   /** Somebody got through to the police. */
   onCall: (report: Report) => void = () => {}
   /** Somebody punched the player. */
@@ -87,6 +89,8 @@ export class Folk {
     }
     this.anchor.x = Infinity
   }
+  /** Two in three have an umbrella with them. */
+  private covered(who: Person) { return this.rain > 0.12 + (who.as % 5) * 0.06 && who.as % 3 > 0 }
   /** Everybody there is. */
   *all() {
     yield* this.walkers
@@ -258,7 +262,8 @@ export class Folk {
       const who = this.others[i], far = distance(player, who)
       if (who.mood !== 'go' && who.mood !== 'stand' && who.mood !== 'duty' && (far > 200 || (far > 45 && !seen(who) && who.time > (who.hp > 0 ? 6 : 22)))) this.others.splice(i, 1)
     }
-    for (let tries = 0; this.slots.length && tries < 90; tries++) this.spawn(player)
+    const most = (this.slots.length + this.walkers.length) * (1 - 0.35 * this.rain) // who can stays inside
+    for (let tries = 0; this.slots.length && this.walkers.length < most && tries < 90; tries++) this.spawn(player)
     if (horn) this.scare(player, 13, 1.4, 0, 0)
 
     const fast = cars.filter((c) => c.pace > 1.1)
@@ -433,7 +438,7 @@ export class Folk {
     if (walk.wait <= 0 && (sign > 0 ? at >= line.length - 1 : at <= 1)) this.next(walk)
     const h = bearing(who, along(line.a, line.heading, at + sign * 2, walk.side))
     who.heading += angle(h, who.heading) * Math.min(1, dt * 9)
-    who.speed = walk.wait > 0 ? 0 : walk.pace
+    who.speed = walk.wait > 0 ? 0 : walk.pace * (this.rain < 0.3 ? 1 : this.covered(who) ? 1.12 : 2.1) // the others run for it
     const p = along(who, who.heading, who.speed * dt)
     if (who.speed && (this.valid(p) || !this.valid(who))) Object.assign(who, p)
     else if (who.speed) {
@@ -455,7 +460,7 @@ export class Folk {
       case 'call': return { phone: true }
       case 'fight': return { guard: true, punch: punch * (who.time % 2 > 1 ? 1 : -1) }
       case 'stand': return who.lasts === Infinity ? { hands: 'wave' } : undefined
-      default: return who.act
+      default: return who.act ?? (who.walk && this.covered(who) ? { umbrella: true } : undefined)
     }
   }
 }

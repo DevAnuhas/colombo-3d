@@ -1,13 +1,14 @@
 import {
-  BoxGeometry, Color, DataTexture, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, MeshStandardMaterial, NearestFilter,
+  BoxGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, MeshStandardMaterial, NearestFilter,
   RGBAFormat, Sphere, Vector3, type BufferGeometry, type Material, type PerspectiveCamera, type Scene, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { Kind } from '../game/Handling'
 import { contactShade } from '../world/model'
+import { MIRRORED } from '../world/water'
 import type { Crowd } from './models'
 import { driving, riding, sit, type Helm } from './seating'
 import { Skeleton, type Clip } from './Skeleton'
-import { act, pistol, type Act } from './acting'
+import { act, pistol, umbrella, type Act } from './acting'
 import { looks, persona, type Look, type Persona, type Role } from './wardrobe'
 
 const NEAR = 15 // metres from the camera, through a normal lens; beyond, a tenth of the triangles does
@@ -75,6 +76,7 @@ class Batch {
     this.mesh.castShadow = this.mesh.receiveShadow = true
     this.mesh.frustumCulled = false
     this.mesh.count = 0
+    this.mesh.layers.enable(MIRRORED)
     scene.add(this.mesh)
   }
   put(matrix: Matrix4, row: number) {
@@ -107,6 +109,8 @@ interface Life {
 const cadence = (speed: number) => (speed < 1.2 ? 0.8 : speed < 2.2 ? 0.8 + 0.28 * (speed - 1.2) : Math.min(1.5, 1.08 + 0.13 * (speed - 2.2)))
 const place = new Matrix4(), scaled = new Matrix4(), held = new Matrix4(), carried = new Matrix4(), size = new Vector3(), color = new Color()
 
+const CLOTH = ['#17181c', '#17181c', '#1c2a4a', '#17181c', '#7a1f2b', '#2f5d50', '#d9a441', '#17181c', '#8e4a78', '#c9d3da', '#2a6f97'] // of umbrellas
+
 /** Draws everybody there is: on the pavement, behind a wheel and on the back seat. */
 export class People {
   private readonly body: Skeleton
@@ -118,6 +122,7 @@ export class People {
   private readonly phones = new InstancedMesh(new BoxGeometry(0.072, 0.009, 0.15).rotateY(0.6), new MeshStandardMaterial({ color: '#101114', roughness: 0.25 }), 32)
   private readonly guns = new InstancedMesh(pistol(), new MeshStandardMaterial({ color: '#15161a', roughness: 0.38, metalness: 0.6 }), 24)
   private readonly bags = new InstancedMesh(new BoxGeometry(0.2, 0.28, 0.44), new MeshStandardMaterial({ color: '#2b2f26', roughness: 0.9 }), 4)
+  private readonly umbrellas = new InstancedMesh(umbrella(), new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.42 }), 96)
   private readonly frustum = new Frustum()
   private readonly sphere = new Sphere(new Vector3(), 1.3)
   private camera!: PerspectiveCamera
@@ -135,11 +140,13 @@ export class People {
     const patch = contactShade()
     this.shade = new InstancedMesh(patch.geometry, patch.material, MOST)
     this.shade.frustumCulled = false
-    for (const prop of [this.phones, this.guns, this.bags]) {
+    this.umbrellas.setColorAt(0, color.set('#ffffff'))
+    this.umbrellas.layers.enable(MIRRORED)
+    for (const prop of [this.phones, this.guns, this.bags, this.umbrellas]) {
       prop.frustumCulled = false
       prop.castShadow = true
     }
-    scene.add(this.shade, this.phones, this.guns, this.bags)
+    scene.add(this.shade, this.phones, this.guns, this.bags, this.umbrellas)
   }
 
   begin(camera: PerspectiveCamera) {
@@ -148,7 +155,7 @@ export class People {
     this.frustum.setFromProjectionMatrix(place.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const { near, far } of Object.values(this.batches)) near.mesh.count = far.mesh.count = 0
     for (const life of this.lives.values()) life.seen = false
-    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = 0
+    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = this.umbrellas.count = 0
   }
 
   /** `id` tells people apart from frame to frame. Who they are only depends on `as` and on their role. */
@@ -207,6 +214,13 @@ export class People {
       this.phones.setMatrixAt(this.phones.count++, held.multiplyMatrices(scaled, body.carried('hand_r', 0.085, -0.036, -0.012, carried)))
     if (does?.gun) this.arm()
     if (does?.bag && this.bags.count < 4) this.bags.setMatrixAt(this.bags.count++, held.multiplyMatrices(scaled, body.carried('hand_l', -0.24, 0, 0, carried)))
+    if (does?.umbrella && this.umbrellas.count < 96) {
+      held.multiplyMatrices(scaled, body.carried('hand_r', 0.09, 0, 0, carried))
+      const [ux, uy, uz] = [held.elements[12], held.elements[13], held.elements[14]], gust = Math.sin(life.clock * 1.7 + id) * 0.05
+      held.makeRotationY(-heading).multiply(carried.makeRotationX(-0.1 - life.walks * 0.07 + gust)).multiply(carried.makeRotationZ(0.09)).setPosition(ux, uy, uz)
+      this.umbrellas.setMatrixAt(this.umbrellas.count, held)
+      this.umbrellas.setColorAt(this.umbrellas.count++, color.set(CLOTH[Math.abs(as * 7) % CLOTH.length]))
+    }
     const flat = does?.fall ? 1 + does.fall * 1.6 : 1
     place.makeRotationY(-heading).setPosition(x, y + 0.02, z)
     if (does?.fall) place.multiply(held.makeTranslation(0, 0, (does.back ? 0.8 : -0.8) * does.fall))
@@ -245,7 +259,8 @@ export class People {
       near.finish()
       far.finish()
     }
-    for (const mesh of [this.shade, this.phones, this.guns, this.bags]) {
+    this.umbrellas.instanceColor!.needsUpdate = true
+    for (const mesh of [this.shade, this.phones, this.guns, this.bags, this.umbrellas]) {
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = true
     }

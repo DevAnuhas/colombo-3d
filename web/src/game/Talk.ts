@@ -1,7 +1,7 @@
 /** Who says what, and when. The words are in lines.ts, and ui/Speech.ts puts them over people's heads. */
 import { looks, persona } from '../render/wardrobe'
 import type { Folk, Mood, Person, Target } from './Folk'
-import { chats, lines, local, type Line, type Topic } from './lines'
+import { chats, lines, local, showers, type Line, type Topic } from './lines'
 import { angle, bearing, distance, type Point } from './Roads'
 
 export type Speaker = Point & { y: number }
@@ -23,6 +23,7 @@ export class Talk {
   private readonly met = new WeakSet<Person>()
   private partner: { who: Person; asked: Speech['who']; answer: Line; due: number } | null = null
   private halt = 0
+  private rained = false
   constructor(private readonly folk: Folk) {}
 
   /** Any line of a list but the one that came last. */
@@ -62,7 +63,7 @@ export class Talk {
   /** The player says something, and gets an answer. */
   chat(who: Person, player: Speaker, district: string) {
     const again = this.met.has(who), here = local[district]
-    const [ask, answer] = again ? [chats[0][0], this.pick<Line>(lines.busy)] : this.pick(here && Math.random() < 0.45 ? here : chats)
+    const [ask, answer] = again ? [chats[0][0], this.pick<Line>(lines.busy)] : this.pick(this.folk.rain > 0.3 && Math.random() < 0.7 ? showers : here && Math.random() < 0.45 ? here : chats)
     this.met.add(who)
     this.folk.set(who, 'chat', 7.5)
     this.say(player, ask, 2, true)
@@ -83,6 +84,9 @@ export class Talk {
     }
 
     this.halt -= dt
+    const rains = this.folk.rain > 0.2
+    if (rains && !this.rained) for (const who of this.folk.walkers.filter((w) => w.mood === 'stroll' && distance(w, player) < EARSHOT).slice(0, 2)) this.say(who, 'rain', this.lift(who))
+    this.rained = rains
     const around = new Set<Person>()
     for (const who of this.folk.all()) {
       if (distance(who, player) > EARSHOT) continue

@@ -20,7 +20,7 @@ void surface() {
   if (out_ > 0.0) road = 1.65; // no distance fields out there: an even carriageway
   float px = max(fwidth(p.x), fwidth(p.y)), broad = fbm(p * 0.023), mid = fbm(p * 0.17 + 9.0);
   Tex t;
-  float bump = 0.8;
+  float bump = 0.8, soaks = 0.0, low = 0.62 * fbm(p * 0.085 + 21.0) + 0.38 * fbm(p * 0.31 + 5.0);
   if (kind == 10 || kind == 20) {
     t = wide(L_ASPHALT, p, 4.0);
     gAlbedo = t.c * mix(0.82, 1.12, broad);
@@ -47,18 +47,19 @@ void surface() {
     float wear = smoothstep(0.30, 0.62, t.h * 0.5 + noise(p * 2.3) * 0.5 + 0.08 - tracks * 0.12);
     if (kind == 20) gAlbedo = mix(gAlbedo, vec3(0.68, 0.66, 0.58) * (0.8 + 0.3 * t.h), 0.35 + 0.6 * wear);
     gSpec = 0.55; bump = 0.9;
+    low += (0.20 * (1.0 - smoothstep(0.1, 1.5, road)) + 0.05 * tracks) * step(out_, 0.0) + 0.05 * patch_ - (kind == 20 ? 0.03 : 0.0); // it gathers along the kerb and in the ruts
   } else if (kind == 11) {
     t = wide(L_GRAVEL, p, 2.6);
-    gAlbedo = t.c * mix(vec3(0.78, 0.68, 0.58), vec3(1.0), broad); gRough = t.r; bump = 1.2;
+    gAlbedo = t.c * mix(vec3(0.78, 0.68, 0.58), vec3(1.0), broad); gRough = t.r; bump = 1.2; soaks = 0.85;
   } else if (kind == 12 || kind == 13) {
     t = wide(L_PAVING, p, kind == 12 ? 2.6 : 3.0);
     gAlbedo = t.c * (kind == 12 ? vec3(1.06, 0.94, 0.80) : vec3(0.96, 0.95, 0.93)) * mix(0.8, 1.12, broad);
     gAlbedo = mix(gAlbedo, vec3(0.20, 0.165, 0.12), smoothstep(0.5, 0.8, mid) * 0.35);
-    gRough = t.r; gSpec = 0.5;
+    gRough = t.r; gSpec = 0.5; soaks = 0.15; low -= 0.02;
   } else if (kind == 14) {
     t = wide(L_SAND, p, 5.0);
     float wet = smoothstep(-3.2, -0.2, sea + 0.8 * (mid - 0.5));
-    gAlbedo = t.c * mix(1.0, 0.62, wet); gRough = mix(t.r, 0.6, wet); bump = 0.9;
+    gAlbedo = t.c * mix(1.0, 0.62, wet); gRough = mix(t.r, 0.6, wet); bump = 0.9; soaks = 1.0;
   } else if (kind == 15) {
     t = wide(L_GRASS, p, 3.4);
     Tex soil = tex(L_EARTH, p / 6.0);
@@ -66,7 +67,7 @@ void surface() {
     // Worn through where people walk: along the edges and in scattered bald spots.
     float worn = smoothstep(0.55, 0.86, mid + 0.22 * (1.0 - smoothstep(0.0, 3.2, -road)) + 0.18 * (broad - 0.5) - 0.18 * (t.h - 0.5));
     gAlbedo = mix(turf, soil.c * vec3(1.02, 0.94, 0.8), worn * 0.8);
-    gRough = mix(t.r, soil.r, worn); t.n = mix(t.n, soil.n, worn); bump = 1.1; gSpec = 0.35;
+    gRough = mix(t.r, soil.r, worn); t.n = mix(t.n, soil.n, worn); bump = 1.1; gSpec = 0.35; soaks = 1.0 - 0.45 * worn;
   } else {
     t = wide(L_EARTH, p, 6.0);
     Tex slab = tex(L_CONCRETE, p / 4.0);
@@ -79,6 +80,7 @@ void surface() {
     float wild = smoothstep(0.44, 0.62, broad + 0.22 * (mid - 0.5) + 0.16 * smoothstep(1.5, 6.0, wall) - 0.35 * yard);
     gAlbedo = mix(gAlbedo, turf.c * mix(vec3(0.9, 1.0, 0.62), vec3(1.4, 1.2, 0.8), mid) * 1.05, wild * 0.9);
     gRough = mix(gRough, turf.r, wild); t.n = mix(t.n, turf.n, wild);
+    soaks = mix(0.62 - 0.35 * yard, 1.0, wild);
     // Past the last modelled houses the city goes on as a patchwork of roofs and tree crowns, as seen from the air.
     float town = smoothstep(30.0, 500.0, out_);
     if (town > 0.0) {
@@ -91,7 +93,7 @@ void surface() {
       vec3 mosaic = mix(mix(yard_, roof * (0.8 + 0.4 * s), house), vec3(0.23, 0.20, 0.155), far);
       mosaic = mix(mosaic, vec3(0.05, 0.078, 0.028) * (0.7 + 0.7 * noise(p * 0.24)), crowns * 0.9);
       gAlbedo = mix(gAlbedo, mosaic, town * mix(0.55, 1.0, smoothstep(900.0, 1500.0, out_)));
-      gRough = mix(gRough, 0.95, town);
+      gRough = mix(gRough, 0.95, town); soaks = mix(soaks, 1.0, town);
     }
   }
   gNormal = normalize(vec3(t.n.x * bump, 1.0, t.n.y * bump));
@@ -99,5 +101,6 @@ void surface() {
   float corner = clamp(wall / 3.4, 0.0, 1.0), shade = pow(corner, 0.6);
   gAO = mix(0.34, 1.0, shade) * mix(1.0, t.ao, 0.7);
   gAlbedo *= mix(0.62, 1.0, smoothstep(0.0, 0.34, corner));
+  soakGround(low, soaks, length(vWorld - cameraPosition));
 }
 `

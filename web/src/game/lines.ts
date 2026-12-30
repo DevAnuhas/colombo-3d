@@ -23,6 +23,8 @@ export const lines = {
   thanks: [['බොහොම ස්තූතියි!', 'Thank you very much!'], ['හොඳට එලෙව්වා. ස්තූතියි!', 'You drove well. Thank you!']],
   late: [['හරි හිමින්නේ ආවේ.', 'That was very slow.'], ['මට දැන් පරක්කුයි!', 'Now I’m late!']],
   bail: [['පොලිසිය! මං මෙතනින් බහිනවා!', 'Police! I’m getting off here!']],
+  /** The first drops. */
+  rain: [['වැස්ස පටන් ගත්තා!', 'It’s started to rain!'], ['අයියෝ, මං තෙමෙනවා!', 'Ayyo, I’m getting wet!'], ['කුඩයක් ගෙනාවා නම් හොඳයි.', 'I should have brought an umbrella.']],
   /** Has already had a chat. */
   busy: [['මට දැන් යන්න ඕනේ. පස්සේ කතා කරමු!', 'I have to go now. Let’s talk later!'], ['හරි හරි, පස්සේ හම්බවෙමු.', 'Okay okay, see you later.']],
 } satisfies Record<string, Line[]>
@@ -37,6 +39,11 @@ export const chats: Exchange[] = [
   [['ඊයේ මැච් එක බැලුවද?', 'Did you watch the match yesterday?'], ['බැලුවා! අන්තිම ඕවර් එක නම් පිස්සු!', 'I did! The last over was crazy!']],
   [['අද වහියිද?', 'Will it rain today?'], ['හවසට වහියි වගේ. මං කුඩයක් ගෙනාවෙත් නෑ.', 'Looks like it, this evening. I didn’t even bring an umbrella.']],
   [['කොහෙද මේ යන්නේ?', 'Where are you off to?'], ['වැඩට. අදත් පරක්කුයි!', 'To work. Late again today!']],
+]
+/** While it rains. */
+export const showers: Exchange[] = [
+  [['මොන වැස්සක්ද මේ!', 'What a downpour!'], ['ඔව්! තව ටිකකින් පාරවලුත් යට වෙයි.', 'Yes! Soon the roads will flood too.']],
+  [['වැස්ස අඩු වෙයිද?', 'Will the rain ease off?'], ['තව පැය බාගයක් යයි. බස් හෝල්ට් එකට දුවමු!', 'Give it half an hour. Let’s run to the bus halt!']],
 ]
 /** What people have to say about where they are, by the names in places.ts. */
 const ask: Line = ['මේ පැත්තේ මොනවද විශේෂ?', 'What’s special around here?']

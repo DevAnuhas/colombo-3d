@@ -1,4 +1,4 @@
-import { handling, type Spec } from '../game/Handling'
+import { handling, road, type Spec } from '../game/Handling'
 import type { Collision, Obstacle } from './Collision'
 
 /** `brake` is the handbrake. The foot brake is throttle against the way it rolls. */
@@ -72,17 +72,17 @@ export class Vehicle {
     const { force, mass, base, max, lock, grip } = this.spec, { throttle } = input, rolling = this.speed, fast = Math.abs(rolling)
     const foot = throttle * rolling < -0.1, acceleration = force / mass
     this.braking = input.brake || foot
-    if (foot) this.speed = towardsZero(rolling, Math.max(6.5, 10.2 - mass / 2500) * dt)
+    if (foot) this.speed = towardsZero(rolling, Math.max(6.5, 10.2 - mass / 2500) * road.hold * dt)
     else if (throttle > 0) this.speed += acceleration * (1 - rolling / max) * throttle * dt
     else if (throttle < 0) this.speed = Math.max(Math.min(rolling, -REVERSE), rolling + acceleration * 0.6 * throttle * dt)
     else this.speed = towardsZero(rolling, 1.5 * dt)
     const locked = input.brake && fast > 0.1
-    if (locked) this.speed = towardsZero(this.speed, (throttle > 0 && fast > 5 ? 6 : 8.5) * dt)
+    if (locked) this.speed = towardsZero(this.speed, (throttle > 0 && fast > 5 ? 6 : 8.5) * road.hold * dt)
 
     const limit = lock / (1 + fast / (base * 3)) // tight at walking pace, calm at speed
     this.steer += (input.steer * limit - this.steer) * Math.min(1, dt * 7)
     const drifts = locked && fast > 5.5 && Math.abs(this.steer) > 0.04
-    const hold = grip * G * (drifts ? 0.34 : this.loose > 0 ? 0.5 : 1)
+    const hold = grip * G * road.hold * (drifts ? 0.34 : this.loose > 0 ? 0.5 : 1)
     const wish = (this.speed / base) * Math.tan(this.steer) * (drifts ? 1.9 : 1)
     const most = drifts ? 2.5 : hold / Math.max(3, fast)
     this.spin += (clamp(wish, most) - this.spin) * Math.min(1, dt * (this.loose > 0 ? 2.2 : drifts ? 5 : 11))

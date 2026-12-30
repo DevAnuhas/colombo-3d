@@ -1,7 +1,9 @@
 import {
   BackSide,
   Color,
+  CubeCamera,
   FogExp2,
+  HalfFloatType,
   HemisphereLight,
   Mesh,
   PMREMGenerator,
@@ -9,10 +11,12 @@ import {
   ShaderMaterial,
   SphereGeometry,
   Vector3,
+  WebGLCubeRenderTarget,
   type WebGLRenderer,
 } from 'three'
 import { SunLight } from 'three/addons/lights/SunLight.js'
-import { NOISE, NOISE_MAP, SKY, SUN, phase } from '../world/atmosphere'
+import { NOISE, NOISE_MAP, SKY } from '../world/atmosphere'
+import { AIR, smooth, sunAt, Weather } from '../world/weather'
 import { QUALITY } from '../quality'
 import { MIRRORED } from '../world/water'
 
@@ -24,29 +28,53 @@ function dome(reflection: boolean) {
     depthWrite: false,
     fog: false,
     toneMapped: !reflection,
-    defines: reflection ? { REFLECTION: '' } : {},
-    uniforms: { tNoise: NOISE_MAP, fogDensity: phase },
+    defines: { STEPS: reflection || mobile ? 5 : 9, ...(reflection && { REFLECTION: '' }) },
+    uniforms: { tNoise: NOISE_MAP, uAir: AIR },
     vertexShader: DOME_VERTEX,
     fragmentShader: /* glsl */ `
       varying vec3 vDir;
       ${NOISE}
       ${SKY}
+      /** How thick the clouds are at a place over the city, h of the way up through them. */
+      float cloud(vec2 p, float h, float cover) {
+        float mass = fbm(p * 0.9 + vec2(4.0, 1.0)) * 0.78 + fbm(p * 3.1 - DRIFT * 0.7) * 0.22;
+        float bulge = mix(4.0 * h * (1.0 - h), 1.0 - h * h * 0.6, STORM); // cumulus are fat in the middle, rain clouds hang low
+        return clamp((mass - cover + 0.17 * (bulge - 1.0)) * mix(6.5, 4.0, STORM), 0.0, 1.0);
+      }
       void main() {
         vec3 d = normalize(vDir);
-        float g = max(dot(d, SUN_DIR), 0.0);
+        float g = max(dot(d, GLOW_DIR), 0.0), m = max(dot(d, SUN_DIR), 0.0);
         vec3 c = skyColor(d);
-        // Fair-weather cumulus: towers near the horizon, thin streaks overhead, lit from the west.
-        vec2 p = d.xz / (max(d.y, 0.0) + 0.16);
-        float cover = fbm(p * 1.5 + 4.0), body = smoothstep(0.50, 0.70, cover + 0.10 * noise(p * 9.0) - 0.05);
-        float lit = clamp((cover - fbm(p * 1.5 + 4.0 + normalize(SUN_DIR.xz) * 0.14)) * 4.0 + 0.55, 0.0, 1.0);
-        vec3 cloud = mix(vec3(0.44, 0.42, 0.52), vec3(1.52, 1.10, 0.74), lit) + vec3(0.8, 0.5, 0.24) * pow(g, 6.0);
-        c = mix(c, cloud, body * smoothstep(0.015, 0.16, d.y) * 0.82);
         vec2 q = vec2(atan(d.z, d.x) * 5.0, d.y * 15.0);
-        float bank = smoothstep(0.52, 0.72, fbm(q * vec2(1.6, 1.0)) - abs(d.y - 0.09) * 2.4 + 0.12);
-        c = mix(c, mix(vec3(0.58, 0.54, 0.60), vec3(1.42, 1.02, 0.70), smoothstep(0.03, 0.16, d.y)), bank * 0.6 * smoothstep(0.0, 0.04, d.y));
-        vec3 nocturne = skyColor(d) + vec3(0.025, 0.032, 0.051) * body * lit;
-        float star = step(0.9985, hash12(floor(q * 43.0))) * (1.0 - body) * smoothstep(0.13, 0.5, d.y);
-        c = mix(c, nocturne + vec3(star * 0.38), night);
+        c += vec3(step(0.9985, hash12(floor(q * 43.0))) * smoothstep(0.13, 0.5, d.y) * 0.38 * smoothstep(0.55, 1.0, night) * (1.0 - STORM));
+        float open_ = 1.0 - STORM, clear = 1.0;
+        vec3 disc = (1.0 - night) * vec3(16.0, 10.0, 5.0) * smoothstep(0.99976, 0.99991, g) + (1.0 - night) * vec3(1.4, 0.9, 0.45) * pow(g, 900.0) + smoothstep(0.6, 1.0, night) * (vec3(1.9, 2.4, 3.3) * smoothstep(0.99976, 0.99991, m) + vec3(0.07, 0.12, 0.2) * pow(m, 900.0));
+        if (d.y > 0.004) {
+          // Look up through a layer of clouds, a step at a time, and see at each how much of the sun gets there.
+          float cover = mix(0.545, 0.30, smoothstep(0.0, 0.85, STORM)), low = 1.0 - smoothstep(0.0, 0.34, GLOW_DIR.y);
+          vec2 sun = SUN_DIR.xz / (max(SUN_DIR.y, 0.0) + 0.30) * 0.16;
+          vec3 bright = mix(mix(vec3(1.72, 1.16, 0.74), vec3(1.9, 0.72, 0.36), low), vec3(1.42, 1.42, 1.44), morning), dark = mix(mix(vec3(0.40, 0.38, 0.49), vec3(0.34, 0.25, 0.40), low), vec3(0.50, 0.57, 0.68), morning);
+          bright = mix(bright, vec3(0.050, 0.062, 0.092), night) * (1.0 - 0.72 * STORM);
+          dark = mix(mix(dark, vec3(0.012, 0.016, 0.034), night), GREY * (0.56 - 0.22 * RAIN), STORM * 0.9);
+          bright += (1.0 - night) * open_ * vec3(1.5, 0.9, 0.42) * pow(g, 7.0); // silver linings
+          vec3 sum = vec3(0.0);
+          float jitter = hash12(gl_FragCoord.xy);
+          for (int i = 0; i < STEPS; i++) {
+            float h = (float(i) + jitter) / float(STEPS);
+            vec2 p = d.xz * (1.35 + 0.42 * h) / (d.y + 0.13) + vec2(DRIFT, DRIFT * 0.35);
+            float thick = cloud(p, h, cover);
+            if (thick < 0.01) continue;
+            float shade = cloud(p + sun, min(1.0, h + 0.3), cover) * 1.5 + thick * 0.6 * (1.0 - h);
+            vec3 tone = mix(dark, bright, exp(-shade * 1.35)) * (0.86 + 0.28 * h) + vec3(0.9, 1.0, 1.35) * FLASH * thick;
+            float hides = 1.0 - exp(-thick * mix(6.5, 9.0, STORM) / float(STEPS) * 1.6);
+            sum += clear * hides * tone;
+            clear *= 1.0 - hides;
+            if (clear < 0.03) break;
+          }
+          float far = smoothstep(0.01, 0.20, d.y); // clouds sink into the haze at the horizon
+          c = c * mix(1.0, clear, far) + sum * far;
+          clear = mix(1.0, clear, far);
+        }
         #ifdef REFLECTION
           // What glass and water see below and just above the horizon: streets, and a line of buildings.
           float a = atan(d.z, d.x) * 14.0, roof = 0.03 + 0.10 * hash12(vec2(floor(a), 3.0)) * hash12(vec2(floor(a * 0.37), 7.0));
@@ -56,7 +84,7 @@ function dome(reflection: boolean) {
         #else
           c = mix(c, hazeColor(d) , smoothstep(0.0, -0.02, d.y));
         #endif
-        c += mix(vec3(16.0, 10.0, 5.0), vec3(1.9, 2.4, 3.3), night) * smoothstep(0.99976, 0.99991, g) + mix(vec3(1.4, 0.9, 0.45), vec3(0.07, 0.12, 0.2), night) * pow(g, 900.0);
+        c += disc * clear * clear * step(0.0, d.y);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -64,31 +92,44 @@ function dome(reflection: boolean) {
   })
 }
 
-export const times = ['Morning', 'Golden Hour', 'Night'] as const
+export const times = ['Morning', 'Noon', 'Golden Hour', 'Sunset', 'Night'] as const
+const HOURS: Record<(typeof times)[number], number> = { Morning: 9, Noon: 12.4, 'Golden Hour': 16.5, Sunset: 17.75, Night: 21.5 }
+const HOUR = 60 // seconds; the nights pass faster
+const FRESH = 1.6 // seconds between two pictures of the sky for glass and paint
 export type Quality = 'High' | 'Medium' | 'Low'
 export const mobile = QUALITY.handheld
 
-const east = new Vector3(0.76, 0.68, 0.26),
-  moon = new Vector3(-0.32, 0.66, -0.68)
+const moon = new Vector3(-0.32, 0.66, -0.68).normalize()
 const daylight = new Color('#fff1d8'),
   sunset = new Color('#ffb064'),
-  lunar = new Color('#9abaff')
+  ember = new Color('#ff6a2c'),
+  lunar = new Color('#9abaff'),
+  dull = new Color('#c3ccd6'),
+  above = new Color('#bdd8ff'),
+  below = new Color('#c89b71'),
+  puddle = new Color('#7d8086')
 
 export class Lighting {
-  private index = 0
-  private elapsed = 0
+  /** The time of day. */
+  hour: number = HOURS.Morning
+  readonly weather = new Weather()
   private readonly sun = new SunLight()
   private readonly bounce = new HemisphereLight('#bdd8ff', '#c89b71')
   private readonly sky = new Mesh(new SphereGeometry(6000, 48, 24), dome(false))
   private readonly fog = new FogExp2(0xffffff)
-  private readonly environments
+  private readonly surroundings = new Scene()
+  private readonly cube = new WebGLCubeRenderTarget(mobile ? 64 : 128, { type: HalfFloatType })
+  private readonly probe = new CubeCamera(1, 8000, this.cube)
+  private readonly generator: PMREMGenerator
+  private readonly target: WebGLCubeRenderTarget
+  private readonly baked = { hour: -1, storm: -1, rain: -1, wait: 0 }
   /** How far shadows reach for somebody on the street. */
   private near = 310
   night = 0
 
   constructor(
     private scene: Scene,
-    renderer: WebGLRenderer,
+    private renderer: WebGLRenderer,
   ) {
     scene.fog = this.fog
     this.sky.renderOrder = -1
@@ -97,19 +138,13 @@ export class Lighting {
       obj.layers.enable(MIRRORED)
       scene.add(obj)
     }
-    // Bake once per sky. Reuse across cycles instead of filtering six faces per frame.
-    const surroundings = new Scene(),
-      mirror = new Mesh(this.sky.geometry, dome(true))
-    surroundings.add(mirror)
-    const generator = new PMREMGenerator(renderer)
-    this.environments = times.map((_, i) => {
-      phase.value = i
-      return generator.fromScene(surroundings, 0, 1, 8000, { size: mobile ? 64 : 128 }).texture
-    })
-    generator.dispose()
-    phase.value = 0
-    mirror.material.dispose()
+    this.surroundings.add(new Mesh(this.sky.geometry, dome(true)))
     this.sun.castShadow = true
+    this.shift()
+    this.generator = new PMREMGenerator(renderer)
+    this.probe.update(renderer, this.surroundings)
+    this.target = this.generator.fromCubemap(this.cube.texture)
+    scene.environment = this.target.texture
     this.update(0, this.sky.position)
   }
 
@@ -147,31 +182,49 @@ export class Lighting {
   }
 
   get name() {
-    return times[this.index]
+    const { hour } = this
+    return hour > 5.6 && hour < 11 ? 'Morning' : hour >= 11 && hour < 14.8 ? 'Noon' : hour >= 14.8 && hour < 17.3 ? 'Golden Hour' : hour >= 17.3 && hour < 18.6 ? 'Sunset' : 'Night'
   }
-  next() {
-    this.pick(times[(this.index + 1) % 3])
-  }
+  /** Time and weather as they are now, at once. */
   pick(name: (typeof times)[number]) {
-    this.index = times.indexOf(name)
-    this.elapsed = 0
+    this.hour = HOURS[name]
+    this.baked.wait = 0
+    this.baked.hour = -1
   }
   update(dt: number, eye: Vector3) {
-    // Four minutes per preset, fading into the next over the last 24 seconds.
-    this.elapsed += dt
-    if (this.elapsed >= 240) this.next()
-    const aim = this.index + Math.max(0, (this.elapsed - 216) / 24)
-    const delta = ((aim - phase.value + 4.5) % 3) - 1.5
-    phase.value = this.fog.density = (phase.value + delta * (1 - Math.exp(-4 * dt)) + 3) % 3
-    const t = phase.value,
-      am = Math.max(0, 1 - Math.min(t, 3 - t))
-    const night = (this.night = Math.max(0, 1 - Math.abs(t - 2)))
+    const { weather, baked } = this
+    this.hour = (this.hour + (dt / HOUR) * (1 + 0.7 * this.night)) % 24
+    weather.update(dt)
     this.sky.position.copy(eye)
-    this.sun.position.copy(SUN).lerp(east, am).lerp(moon, night).normalize()
-    this.sun.color.copy(sunset).lerp(daylight, am).lerp(lunar, night)
-    this.sun.intensity = 5.9 - 0.9 * am - 5.31 * night
-    this.bounce.intensity = 0.88 + 0.25 * am - 0.62 * night
-    this.scene.environment = this.environments[Math.round(t) % 3]
+    this.shift()
+    AIR.value[9] = (AIR.value[9] + dt) % 3600
+    // What glass, paint and puddles mirror follows the sky, a picture every now and then.
+    if ((baked.wait -= dt) > 0) return
+    const later = Math.abs(this.hour - baked.hour)
+    if (later < 0.045 && Math.abs(weather.storm - baked.storm) < 0.03 && Math.abs(weather.rain - baked.rain) < 0.1) return
+    Object.assign(baked, { hour: this.hour, storm: weather.storm, rain: weather.rain, wait: FRESH })
+    const flash = AIR.value[8]
+    AIR.value[8] = 0
+    this.probe.update(this.renderer, this.surroundings)
+    this.generator.fromCubemap(this.cube.texture, this.target)
+    AIR.value[8] = flash
+  }
+  /** Put sun, moon and light where they belong now. */
+  private shift() {
+    const { weather: { storm, rain, wet, pools, flash, drift }, sun, bounce } = this, air = AIR.value
+    sunAt(this.hour, glow)
+    const up = glow.y, night = (this.night = 1 - smooth(-0.16, 0.06, up)), high = smooth(0.36, 0.62, up), low = 1 - smooth(0.02, 0.3, up), day = up > -0.03
+    light.copy(day ? glow : moon)
+    air.set([light.x, light.y, light.z, night, high, storm, wet, rain, flash, air[9], pools, drift, glow.x, glow.y, glow.z, 0])
+    sun.position.copy(light)
+    if (day) sun.color.copy(sunset).lerp(daylight, high).lerp(ember, low)
+    else sun.color.copy(lunar)
+    sun.color.lerp(dull, storm * 0.7)
+    sun.intensity = (day ? (5.9 - 0.9 * high) * smooth(-0.03, 0.2, up) : 0.59 * smooth(0.6, 1, night)) * (1 - 0.95 * smooth(0.15, 0.9, storm))
+    bounce.color.copy(above).lerp(dull, storm)
+    bounce.groundColor.copy(below).lerp(puddle, storm)
+    bounce.intensity = (0.88 + 0.25 * high - 0.62 * night) * (1 + (0.32 + 0.75 * night) * storm) + flash * 3.2
     this.scene.environmentIntensity = 0.68 + 0.16 * night
   }
 }
+const glow = new Vector3(), light = new Vector3()

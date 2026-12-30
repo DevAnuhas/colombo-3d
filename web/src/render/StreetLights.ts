@@ -11,6 +11,7 @@ import {
 import { handling, type Car, type Ground } from '../game/Handling'
 import { along, distance, type Point } from '../game/Roads'
 import { TURN, type SceneData } from '../street/scene'
+import { MIRRORED } from '../world/water'
 import type { Garage } from './models'
 
 const beacon = [new Color('#2860ff'), new Color('#0b1c55')]
@@ -66,6 +67,7 @@ export class StreetLights {
       const [x, z, t, rise] = lamps.slice(i * 4, i * 4 + 4)
       return { ...along({ x: x / 10, z: z / 10 }, t * TURN, 2.22), y: rise / 100 }
     })
+    this.halos.layers.enable(MIRRORED)
     scene.add(this.pools, this.halos, this.beam, this.beam.target)
   }
   update(

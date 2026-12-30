@@ -389,16 +389,16 @@ void skin(int code) {
     float n = whole(vTrait.x);
     vec2 s = clamp(at / 10.0, 0.004, 0.996);
     gAlbedo = texture2D(tSigns, (vec2(mod(n, 4.0), ${(SIGNS.down - 1).toFixed(1)} - floor(n / 4.0)) + s) / vec2(4.0, ${SIGNS.down.toFixed(1)})).rgb * 0.92;
-    gRough = 0.42; gSpec = 0.5; gNormal = N; gGlow = gAlbedo * (0.05 + night * 1.3);
+    gRough = 0.42; gSpec = 0.5; gNormal = N; gGlow = gAlbedo * (0.05 + LAMPS * 1.3);
     return;
   }
   if (code == K_LETTERS) { // white on black in the atlas; what is black there is not part of the sign
     float n = whole(vTrait.x), ink = texture2D(tSigns, (vec2(mod(n, 4.0), ${(SIGNS.down - 1).toFixed(1)} - floor(n / 4.0)) + clamp(at / 10.0, 0.004, 0.996)) / vec2(4.0, ${SIGNS.down.toFixed(1)})).r;
     if (ink < 0.4) discard;
-    gAlbedo = vTint; gRough = 0.4; gSpec = 0.5; gNormal = N; gGlow = vTint * (0.04 + night * 1.6);
+    gAlbedo = vTint; gRough = 0.4; gSpec = 0.5; gNormal = N; gGlow = vTint * (0.04 + LAMPS * 1.6);
     return;
   }
-  if (code == K_LAMP) { gAlbedo = vTint; gNormal = N; gGlow = vTint * (0.25 + night * 7.0); return; }
+  if (code == K_LAMP) { gAlbedo = vTint; gNormal = N; gGlow = vTint * (0.25 + LAMPS * 7.0); return; }
   if (code == K_AWNING) {
     float stripe = vTrait.x > 0.5 ? step(0.5, fract(at.x / 0.72)) : 0.0;
     gAlbedo = mix(vTint, vec3(0.80, 0.77, 0.68), stripe) * (0.8 + 0.3 * fbm(at * 1.4 + seed));
@@ -453,5 +453,6 @@ void surface() {
   else if (code >= ${STREET}) facade(code - ${STREET}, true);
   else if (code < 20) facade(code, false);
   else skin(code);
+  soakWall(1.0 - smoothstep(0.25, 0.6, gMetal) * 0.8);
 }
 `

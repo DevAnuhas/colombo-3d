@@ -60,6 +60,10 @@ export class Effects {
   fire(x: number, y: number, z: number, scale = 1) {
     this.puff(x + spread(0.45 * scale), y, z + spread(0.45 * scale), Math.random() < 0.6 ? '#ff7a1a' : '#ffd04a', { vx: spread(0.3), vy: 1.6 + Math.random() * 1.6, vz: spread(0.3), life: 0.35 + Math.random() * 0.4, size: 0.6 * scale, grow: -0.6 * scale, alpha: 0.8, glow: 1, bright: 2.2, drag: 0.4 })
   }
+  /** What wheels throw up from a wet road. */
+  spray(x: number, y: number, z: number, vx: number, vz: number, bright: number) {
+    this.puff(x + spread(0.12), y + 0.12, z + spread(0.12), '#aab3ba', { bright, vx: vx * 0.5 + spread(0.6), vy: 0.5 + Math.random() * 0.9, vz: vz * 0.5 + spread(0.6), life: 0.3 + Math.random() * 0.35, size: 0.12, grow: 1.9, alpha: 0.085, drag: 2.2, pull: 1.6 })
+  }
   screech(x: number, y: number, z: number) {
     this.puff(x, y + 0.12, z, '#c9cdd0', { vx: spread(0.5), vy: 0.35, vz: spread(0.5), life: 0.7 + Math.random() * 0.5, size: 0.35, grow: 1.7, alpha: 0.17 })
   }

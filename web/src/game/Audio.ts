@@ -1,6 +1,8 @@
 import index from '../sounds/index.json'
 import { Engine, glide, Rotor } from './Engine'
 import { hasDoors, type Kind } from './Handling'
+import type { Speech } from './Talk'
+import { recording, type Voice } from './voices'
 
 type Take = keyof typeof index.takes
 type Tune = 'click' | 'swing' | 'cash' | 'pass' | 'fail' | 'tick' | 'go'
@@ -23,10 +25,18 @@ export interface Scene {
   /** Where the camera is and which way it looks. */
   ear: Spot & { heading: number }
   others: readonly Running[]
+  /** Who is speaking, and what will be said next. */
+  talk?: { readonly now: readonly Speech[]; readonly next?: Pick<Speech, 'voice' | 'line'> | null }
 }
+/** Somebody speaking: a recording, once it is here, and how it gets from them to the ear. */
+interface Mouth { tape?: AudioBuffer; source?: AudioBufferSourceNode; shape: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode }
 
 const files = import.meta.glob<string>('../sounds/*.mp3', { query: '?url', import: 'default', eager: true })
+const spoken = import.meta.glob<string>('../voices/*.mp3', { query: '?url', import: 'default', eager: true })
+export const has = (voice: Voice, words: string) => `../voices/${recording(voice, words)}.mp3` in spoken
 const AROUND = 8, HEARD = 75 // other engines, and metres
+const KEPT = 24 // spoken lines in memory: decoded, all of them would take 200 MB
+const LATE = 2.5 // seconds after which a line no longer fits what happened
 /** How loud each take is, how much one may differ from the next, and at how many metres it is half as loud. */
 const mixed: Record<Take, [volume: number, vary: number, reach?: number]> = {
   crash: [0.95, 0.12, 16], bump: [0.6, 0.15, 14], glass: [0.4, 0.1, 14], shot: [1, 0.05, 28], reload: [0.4, 0.02], boom: [1.4, 0.08, 45], door: [0.5, 0.06], open: [0.35, 0.06],
@@ -50,6 +60,8 @@ export class Mixer {
   private readonly last: Partial<Record<Take, number>> = {}
   private cries: number[] = []
   private ear: Scene['ear'] = { x: 0, z: 0, heading: 0 }
+  private readonly mouths = new Map<Speech, Mouth>()
+  private readonly words = new Map<string, Promise<AudioBuffer | undefined>>()
   constructor(private readonly ctx: AudioContext | OfflineAudioContext) {
     this.out = new GainNode(ctx, { gain: 0 })
     this.out.connect(new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 5, attack: 0.004, release: 0.18 })).connect(ctx.destination)
@@ -105,9 +117,51 @@ export class Mixer {
     return { far, volume: 1 / (1 + (far / reach) ** 1.7), pan: (0.85 * side) / Math.max(5, far) }
   }
 
+  /** The recording of a line, fetched when it is first needed. */
+  private said({ voice, line }: Pick<Speech, 'voice' | 'line'>) {
+    const name = recording(voice, line[0]), url = spoken[`../voices/${name}.mp3`], tape = this.words.get(name) ?? (url ? fetch(url).then((r) => r.arrayBuffer()).then((b) => this.ctx.decodeAudioData(b)).catch(() => void this.words.delete(name)) : Promise.resolve(undefined))
+    this.words.delete(name)
+    this.words.set(name, tape) // the last one used is the last to go
+    if (this.words.size > KEPT) this.words.delete(this.words.keys().next().value!)
+    return tape
+  }
+  /** Everybody's voice comes from where they are, and stops when they do. */
+  private speak({ now, next }: NonNullable<Scene['talk']>) {
+    if (next) void this.said(next)
+    const t = this.ctx.currentTime
+    for (const [speech, mouth] of this.mouths) {
+      if (now.includes(speech)) continue
+      glide(mouth.gain.gain, 0, t, 0.04)
+      mouth.source?.stop(t + 0.25)
+      this.mouths.delete(speech)
+    }
+    for (const speech of now) {
+      let mouth = this.mouths.get(speech)
+      if (!mouth) {
+        const fresh: Mouth = (mouth = { shape: new BiquadFilterNode(this.ctx, { type: 'lowpass', Q: 0.3 }), gain: new GainNode(this.ctx, { gain: 0 }), pan: new StereoPannerNode(this.ctx) })
+        fresh.shape.connect(fresh.gain).connect(fresh.pan).connect(this.out)
+        this.mouths.set(speech, fresh)
+        void this.said(speech).then((tape) => { if (tape && speech.time < LATE) fresh.tape = tape; else speech.heard = false })
+      }
+      const { far, volume, pan } = this.hear(speech.who, 10), { tape } = mouth
+      glide(mouth.gain.gain, 1.15 * volume, t, 0.03)
+      glide(mouth.pan.pan, pan, t)
+      glide(mouth.shape.frequency, 17000 / (1 + far / 14), t)
+      if (!tape || speech.time < 0) continue
+      speech.heard = true
+      if (mouth.source) continue
+      mouth.source = new AudioBufferSourceNode(this.ctx, { buffer: tape })
+      mouth.source.connect(mouth.shape)
+      mouth.source.start()
+      speech.lasts = speech.time + tape.duration + 0.35
+    }
+  }
+
   update(dt: number, scene: Scene, volume: number) {
     const { car, throttle, horn, siren, coastal, up = 0 } = scene, others = scene.others.filter((c) => c.kind !== 'helicopter'), quiet = 1 / (1 + (up / 60) ** 1.5), now = this.ctx.currentTime, pace = car ? Math.abs(car.speed) : 0
     this.ear = scene.ear
+    if (scene.talk) this.speak(scene.talk)
+    const hush = [...this.mouths.values()].some((m) => m.source) ? 0.55 : 1 // the street steps back while somebody talks
     glide(this.out.gain, volume, now, 0.05)
     if (this.mine && this.mine.kind !== car?.kind) {
       this.mine.stop()
@@ -136,8 +190,8 @@ export class Mixer {
     for (const name of ['horn-bus', 'horn-car', 'horn-tuktuk'] as const) this.ring(name, name === toot ? 0.5 * (horn!.at ? this.hear(horn!.at, 14).volume : 1) : 0, 0.012)
     this.ring('skid', car?.sliding && pace > 3 ? Math.min(0.5, 0.2 + pace * 0.02) : 0, 0.06, 0.85 + Math.min(0.3, pace * 0.012))
     this.ring('siren', siren * siren * 0.4)
-    this.ring('coast', coastal ? 0.55 * quiet : 0, 1.2)
-    this.ring('street', (coastal ? 0.16 : 0.4) * quiet, 1.2)
+    this.ring('coast', coastal ? 0.55 * quiet * hush : 0, 0.5)
+    this.ring('street', (coastal ? 0.16 : 0.4) * quiet * hush, 0.5)
     const rain = (scene.rain ?? 0) * Math.max(0.3, quiet), roofed = scene.roofed ? 1 : 0
     glide(this.rain.hiss.gain, rain * (0.085 - 0.05 * roofed), now, 0.3)
     glide(this.rain.body.gain, rain * (0.16 - 0.04 * roofed), now, 0.3)
@@ -228,6 +282,8 @@ export class Mixer {
 export class Sound {
   muted = false
   volume = 0.8
+  /** Whether people speak aloud. */
+  voices = true
   private ctx?: AudioContext
   private mixer?: Mixer
   private then = 0
@@ -248,10 +304,14 @@ export class Sound {
       else if (this.ctx) start()
     })
   }
+  /** Nobody is heard. */
+  get silent() { return !this.ctx || this.muted || !this.volume || !this.voices }
   update(scene: Scene) {
+    const { silent } = this
+    if (silent) for (const speech of scene.talk?.now ?? []) speech.heard = false
     if (!this.ctx) return
     const now = this.ctx.currentTime
-    this.mixer!.update(Math.min(0.1, now - this.then), scene, this.muted ? 0 : this.volume)
+    this.mixer!.update(Math.min(0.1, now - this.then), silent ? { ...scene, talk: { now: [] } } : scene, this.muted ? 0 : this.volume)
     this.then = now
   }
   thunder(metres: number) { if (!this.muted) this.mixer?.thunder(metres) }

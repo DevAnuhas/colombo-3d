@@ -87,7 +87,7 @@ export class Stalls {
       if (!s.seller) {
         const at = along(s, s.heading, -0.86)
         s.seller = folk.add({ ...at, heading: s.heading }, 'tuk', 'post', 40000 + (s.luck % 9000))
-        s.seller.post = { ...at, heading: s.heading }
+        s.seller.post = { ...at, heading: s.heading, cart: s.fare }
       }
       const want = rain > 0.4 ? 0 : [1, 2, 0, 3, 1, 2][(s.luck >> 9) % 6]
       while (s.guests.length > want) folk.remove(s.guests.pop()!)
@@ -95,7 +95,7 @@ export class Stalls {
         const n = s.guests.length, at = along(s, s.heading, 1.15 + (n % 2) * 0.35, [-0.5, 0.35, 1.15][n]), heading = n === 1 ? s.heading + Math.PI * 0.8 : bearing(at, s) + (n - 0.5) * 0.4
         if (!folk.valid(at)) continue
         const who = folk.add({ ...at, heading }, 'street', 'post', 50000 + (s.luck % 9000) + n)
-        who.post = { ...at, heading }
+        who.post = { ...at, heading, cart: s.fare }
         s.guests.push(who)
       }
     }

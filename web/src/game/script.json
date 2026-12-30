@@ -1,0 +1,3138 @@
+[
+  {
+    "id": "chat-m0-shirt-stain",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අයියෝ මල්ලි, සුදු ෂර්ට් එකටම ප්ලේන්ටී හැලුණානේ!",
+        "en": "Ayyo brother, I spilled plain tea right onto my white shirt!",
+        "how": "panicked, half laughing"
+      },
+      {
+        "by": "hero",
+        "si": "මීටින් එකක්ද අයියා? අත් දෙක බැඳගෙන ඉන්න, පේන්නේ නෑ.",
+        "en": "Got a meeting, brother? Fold your arms over it, nobody will notice.",
+        "how": "teasing, streetwise"
+      },
+      {
+        "by": "man-0",
+        "si": "ප්‍රසන්ටේෂන් එකක්! අත් බැඳන් කොහොමද කතා කරන්නේ?",
+        "en": "It's a presentation! How am I supposed to present with folded arms?",
+        "how": "stressed, wry"
+      },
+      {
+        "by": "hero",
+        "si": "පොඩ්ඩක් ඉන්න, අර කෙළවරේ කඩෙන් අලුත් එකක් ගන්න යමු.",
+        "en": "Hold on, let's hop over to that corner shop and grab a new one.",
+        "how": "helpful, breezy"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-secret-biriyani",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අයියා ඔය බෑග් එක පිටිපස්සේ හංගන් යන්නේ බිරියානි නේද?",
+        "en": "Brother, isn't that biriyani you're hiding behind your bag?",
+        "how": "playful, observant"
+      },
+      {
+        "by": "man-0",
+        "si": "ෂ්, හයියෙන් කියන්න එපා මල්ලි. ගෙදරට කිව්වේ මං ඩයට් කියලා.",
+        "en": "Shh, don't say it loud, brother. I told everyone at home I'm on a diet.",
+        "how": "guilty, whispering playfully"
+      },
+      {
+        "by": "hero",
+        "si": "ඒ සුවඳට නම් ගේට්ටුව ළඟදිම අහුවෙනවා අයියා.",
+        "en": "With that smell, you'll get caught right at the gate, brother.",
+        "how": "chuckling, warm"
+      },
+      {
+        "by": "man-0",
+        "si": "ඒකත් ඇත්ත. අක්කටත් එකක් ගත්තා නම් වැඩේ ෂේප්.",
+        "en": "Fair point. If I grab one for the missus too, I'm in the clear.",
+        "how": "amused, scheming"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-lost-ring",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අම්මෝ මල්ලි, මගේ පපුව තාම ගැහෙනවා.",
+        "en": "Oh man, brother, my heart is still pounding.",
+        "how": "relieved, breathless"
+      },
+      {
+        "by": "hero",
+        "si": "ඇයි අයියා? මොකක් හරි කරදරයක්ද?",
+        "en": "Why, brother? Did something happen?",
+        "how": "concerned, gentle"
+      },
+      {
+        "by": "man-0",
+        "si": "මුද්ද නැති වුණා හිතලා මුළු ඔෆිස් එකම හෙව්වා. බැලින්නම් සාක්කුවේ.",
+        "en": "Thought I lost my wedding ring and tore the whole office apart. It was in my pocket.",
+        "how": "sheepish, laughing softly"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-unused-gym-bag",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ෂා අයියා, අලුත් ජිම් බෑග් එක! වැඩේ පටන් ගත්තා වගේ.",
+        "en": "Nice, brother, brand-new gym bag! Looks like you've started working out.",
+        "how": "friendly, impressed"
+      },
+      {
+        "by": "man-0",
+        "si": "මේක අරන් මාස හයක් මල්ලි. ටැග් එක කැපුවේ අද උදේ.",
+        "en": "I've had this six months, brother. Only cut the price tag off this morning.",
+        "how": "self-deprecating, dry"
+      },
+      {
+        "by": "hero",
+        "si": "කමක් නෑ, බෑග් එක උස්සන් යන එකත් වර්කවුට් එකක්නේ.",
+        "en": "Never mind, carrying the bag around is exercise too, isn't it?",
+        "how": "joking, warm"
+      },
+      {
+        "by": "man-0",
+        "si": "හරියට හරි. මගේ පර්ස් එක නම් හොඳටම කෙට්ටු වුණා.",
+        "en": "Exactly right. At least my wallet got plenty thin.",
+        "how": "laughing, resigned"
+      },
+      {
+        "by": "hero",
+        "si": "හෙට ඉඳන් යන්න අයියා, මං උදේට හෝන් එකක් ගහන්නම්.",
+        "en": "Go starting tomorrow, brother, I'll honk to wake you in the morning.",
+        "how": "teasing, cheerful"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-toddler-tuktuk",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "මල්ලි, ඔයාගේ වීල් එකේ පාට දැක්කොත් මගේ පොඩි එකා පිස්සු වැටෙනවා.",
+        "en": "Brother, my little boy would go crazy if he saw the color of your tuk-tuk.",
+        "how": "warm, smiling"
+      },
+      {
+        "by": "hero",
+        "si": "අනේ ඇත්තද? පොඩි මහත්තයා වීල්වලට ආසද?",
+        "en": "Oh really? The little guy loves three-wheelers?",
+        "how": "delighted, friendly"
+      },
+      {
+        "by": "man-0",
+        "si": "ලොකු කාර් දිහා බලන්නෙවත් නෑ. වීල් එකක් ගියොත් අත දික් කරන් කෑගහනවා.",
+        "en": "Doesn't even look at big cars. Whenever a tuk passes he points and shouts.",
+        "how": "proud, affectionate"
+      },
+      {
+        "by": "hero",
+        "si": "දවසක එක්කන් එන්න අයියා, නිකන්ම රවුමක් දාමු.",
+        "en": "Bring him along one day, brother, I'll give him a spin for free.",
+        "how": "generous, heartfelt"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-broken-laptop",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "මොකද අයියා මූණ එල්ලගෙන, බම්බලපිටියෙ කඩයක් එක්ක ඇරගත්තද?",
+        "en": "Why the long face, brother, did you argue with a shop in Bambalapitiya?",
+        "how": "casual, curious"
+      },
+      {
+        "by": "man-0",
+        "si": "ලැප්ටොප් ස්ක්‍රීන් එක ගියා මල්ලි. හරියටම වතුර බිල ගෙව්වට පස්සේ.",
+        "en": "My laptop screen died, brother. Right after I paid the water bill, too.",
+        "how": "grumpy, exhausted"
+      },
+      {
+        "by": "hero",
+        "si": "පිටිපස්සේ පාරේ පොඩි කඩේට යන්න, එතන ගණන් බාගෙට අඩුයි.",
+        "en": "Try the small repair shop down the back lane, they charge half as much.",
+        "how": "helpful, knowing"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-freezing-ac",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "ෂා, මේ අව්ව කොච්චර සනීපද මල්ලි!",
+        "en": "Ahh, how lovely this sunshine feels, brother!",
+        "how": "relieved, joking"
+      },
+      {
+        "by": "hero",
+        "si": "මේ ගිනි අව්වේ සනීපයි? අයියට උණද?",
+        "en": "Lovely in this blazing heat? Do you have a fever, brother?",
+        "how": "amused, incredulous"
+      },
+      {
+        "by": "man-0",
+        "si": "අපේ ඔෆිස් එකේ ඒසී එක ෆ්‍රීසර් එක වගේ. ඇඟ ටිකක් රත් වෙන්න ආවේ.",
+        "en": "Our office AC is like a freezer. I came out just to thaw myself out.",
+        "how": "wry, shivering slightly"
+      },
+      {
+        "by": "hero",
+        "si": "අපි මෙහෙ දියවෙනවා, ඔයාලා ඇතුළේ ගල් වෙනවා. මාර ලෝකයක්.",
+        "en": "We're melting out here while you're freezing in there. What a world.",
+        "how": "laughing, easygoing"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-wet-shoes",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "බලන්නකෝ මල්ලි, අර බස්කාරයා වතුර වළෙන්ම ගහන් ගියානේ!",
+        "en": "Look at this, brother, that bus driver splashed straight through the puddle!",
+        "how": "annoyed, exasperated"
+      },
+      {
+        "by": "hero",
+        "si": "අයියෝ, අලුත් සපත්තු දෙකම ඉවරයි නේද?",
+        "en": "Ayyo, both your nice shoes are soaked, aren't they?",
+        "how": "sympathetic, wincing"
+      },
+      {
+        "by": "man-0",
+        "si": "අඩියක් තියන ගානේ චිරි චිරි ගානවා. ඔෆිස් යන්නෙත් කොහොමද.",
+        "en": "They squelch with every step. How do I even walk into the office like this?",
+        "how": "grumpy, comedic"
+      },
+      {
+        "by": "hero",
+        "si": "මේස් දෙක ගලවලා බෑග් එකේ දාගන්න, නැත්නම් හවස් වෙද්දී හෙම්බිරිස්සාව.",
+        "en": "Take the socks off and bag them, or you'll catch a cold by evening.",
+        "how": "practical, warm"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-missed-bedtime",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "මේ මහ රෑ වෙනකල් ඔෆිස්ද අයියා? ටයි එකවත් ගලවලා නෑනේ.",
+        "en": "At the office this late at night, brother? You haven't even loosened your tie.",
+        "how": "gentle, observant"
+      },
+      {
+        "by": "man-0",
+        "si": "අදත් පරක්කු වුණා මල්ලි. දුව නිදි ඇති දැන්.",
+        "en": "Late again today, brother. My daughter will already be asleep now.",
+        "how": "tired, quietly sad"
+      },
+      {
+        "by": "hero",
+        "si": "කතන්දරේ අහන්න බලන් හිටියද?",
+        "en": "Was she waiting up for her bedtime story?",
+        "how": "soft, understanding"
+      },
+      {
+        "by": "man-0",
+        "si": "ඔව් මල්ලි. හෙට මොන වැඩ තිබුණත් හයට කලින් ගෙදර යනවා.",
+        "en": "Yeah, brother. Tomorrow, no matter what work comes up, I'm going home before six.",
+        "how": "determined, tender"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-forgot-lunchbox",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "morning",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "හපොයි මල්ලි, කොටුවටම ආවට පස්සෙයි මතක් වුණේ!",
+        "en": "Oh no, brother, I only just remembered now that I've reached Fort!",
+        "how": "groaning, annoyed"
+      },
+      {
+        "by": "hero",
+        "si": "මොකක්ද අයියා, ෆයිල් එකක්ද අමතක වුණේ?",
+        "en": "What is it, brother, did you forget a file?",
+        "how": "curious, alert"
+      },
+      {
+        "by": "man-0",
+        "si": "අම්මා පොල් සම්බෝලයි බතුයි බැඳලා මේසේ උඩ තිබ්බා. මං අරන් ආවේ නෑ.",
+        "en": "Mom packed rice and pol sambol on the table. I walked right out without it.",
+        "how": "wistful, kicking himself"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-bus-theory",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අර එකසිය තිස් අටක් ගියානේ අයියා, ඇයි නැග්ගේ නැත්තේ?",
+        "en": "A one-thirty-eight just went by, brother, why didn't you get on?",
+        "how": "curious, smiling"
+      },
+      {
+        "by": "man-0",
+        "si": "ඕකේ හුස්ම ගන්නවත් ඉඩ නෑ මල්ලි. ඊළඟ එක පිටිපස්සෙන්ම එනවා, හිස්.",
+        "en": "No room to even breathe on that one, brother. The next one's right behind, empty.",
+        "how": "confident, knowing"
+      },
+      {
+        "by": "hero",
+        "si": "ඒකත් පිරිලා ආවොත් මොකද කරන්නේ?",
+        "en": "And what if that one shows up packed too?",
+        "how": "teasing, skeptical"
+      },
+      {
+        "by": "man-0",
+        "si": "එහෙනම් ඉතින් ඔයාගේ වීල් එකේම නගිනවා. මගේ තියරිය හැබැයි වරදින්නේ නෑ.",
+        "en": "Then I'll hop in your tuk-tuk. My theory never fails, though.",
+        "how": "playful, proud"
+      }
+    ]
+  },
+  {
+    "id": "chat-m0-leaving-on-time",
+    "kind": "chat",
+    "voices": ["man-0"],
+    "when": "evening",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "බලන්නකෝ මල්ලි, තාම ඉර බැහැලත් නෑ!",
+        "en": "Look at that, brother, the sun hasn't even set yet!",
+        "how": "amazed, cheerful"
+      },
+      {
+        "by": "hero",
+        "si": "අද කලින්ම වැඩ ඉවරද අයියා?",
+        "en": "Finished work early today, brother?",
+        "how": "smiling, relaxed"
+      },
+      {
+        "by": "man-0",
+        "si": "මාසෙකින් පහට එළියට බැස්සේ. හවස කොළඹ ලස්සන අමතක වෙලා තිබුණා.",
+        "en": "First time walking out right at five in a month. I'd forgotten how nice Colombo dusk is.",
+        "how": "peaceful, grateful"
+      },
+      {
+        "by": "hero",
+        "si": "අද ගෝල්ෆේස් පැත්තෙන් රවුමක් ගිහින්ම ගෙදර යන්න.",
+        "en": "Take a detour by Galle Face on your way home today.",
+        "how": "warm, encouraging"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-cassette-tapes",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "අද කොල්ලන්ට කැසට් එකක් පැන්සලෙන් ඔතන්න දුන්නොත් බලන් ඉඳියි.",
+        "en": "If you handed boys today a jammed cassette and a pencil, they'd just stare at it.",
+        "how": "gravelly, teasing"
+      },
+      {
+        "by": "hero",
+        "si": "අනේ අන්කල්, අපේ තාත්තගේ පරණ සෙට් එකේ මං ඕවා කරලා තියෙනවා.",
+        "en": "Come on uncle, I've done that on my dad's old cassette deck plenty of times.",
+        "how": "laughing, defensive"
+      },
+      {
+        "by": "man-1",
+        "si": "හා, එහෙනම් ඔයා හරි පරම්පරාවේ. දැන් සින්දුවල කිසි රහක් නෑ පුතා.",
+        "en": "Ha, then you're from the right crowd. Songs today have no flavor at all, son.",
+        "how": "nostalgic, proud"
+      },
+      {
+        "by": "hero",
+        "si": "හරි හරි, අන්කල් පරණ බයිලා ටිකක් දාන්නකෝ, මාත් අහන් ඉන්නම්.",
+        "en": "Alright alright, put on some old baila, uncle, I'll listen along.",
+        "how": "warm, playful"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-shop-dog",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල්ගේ කඩේ ඉස්සරහා ඉන්න බල්ලා නම් මාර ගාඩ් එකක් දෙනවා.",
+        "en": "That dog outside your shop keeps one serious watch, uncle.",
+        "how": "admiring, cheerful"
+      },
+      {
+        "by": "man-1",
+        "si": "කිසි සීසීටීවී ඕනේ නෑ පුතා. ණයට එන අයව දුරදිම අඳුරනවා.",
+        "en": "No CCTV needed, son. He spots people coming to ask for credit from a mile away.",
+        "how": "dry humor, chuckling"
+      },
+      {
+        "by": "hero",
+        "si": "ඒකටම හරියන්න බිස්කට් පැකට් එකක්වත් දෙනවද?",
+        "en": "Do you at least pay him a packet of biscuits for the shift?",
+        "how": "teasing, smiling"
+      },
+      {
+        "by": "man-1",
+        "si": "බිස්කට් කොහෙද, හවසට මාළු බනිස් නැත්නම් මගේ දිහා බලන්නෙවත් නෑ.",
+        "en": "Forget biscuits, without a fish bun in the evening he won't even look at me.",
+        "how": "fond, gravelly"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-changing-skyline",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "අර උස වීදුරු බිල්ඩිම තියෙන තැන ඉස්සර පොඩි තේ කඩයක් තිබුණා.",
+        "en": "Where that tall glass building stands, there used to be a tiny tea shop.",
+        "how": "reflective, quiet"
+      },
+      {
+        "by": "hero",
+        "si": "ඇත්තද අන්කල්? මට නම් මතක තියෙන්නේ මේ විදියටමයි.",
+        "en": "Really, uncle? I've only ever known it looking like this.",
+        "how": "curious, respectful"
+      },
+      {
+        "by": "man-1",
+        "si": "ලී බංකුවල ඉඳන් රුපියල් දෙකට කිරි තේ බිව්වා. හුළඟ එනවා හරි සනීපෙට.",
+        "en": "We'd sit on wooden benches drinking two-rupee milk tea. The breeze came right through.",
+        "how": "nostalgic, soft"
+      },
+      {
+        "by": "hero",
+        "si": "දැන් ඉතින් අහස පේන්නෙත් බෙල්ල උස්සලා බැලුවොත් තමයි.",
+        "en": "Now you have to crane your neck just to see a patch of sky.",
+        "how": "thoughtful, gentle"
+      },
+      {
+        "by": "man-1",
+        "si": "නගරේ වෙනස් වෙනවා පුතා. ඒත් මේ පාරේ සුවඳ තාම එහෙමමයි.",
+        "en": "The city changes, son. Still, the smell of this street stays the same.",
+        "how": "calm, understated"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-bargaining-art",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල්, අර මහත්තයට ගාණ කියලා අන්තිමේ සීයක් අඩු කළේ ඇයි?",
+        "en": "Uncle, why did you quote high to that gentleman then knock a hundred off?",
+        "how": "amused, observant"
+      },
+      {
+        "by": "man-1",
+        "si": "කේවල් කරලා දිනුවා කියලා හිතෙන්න ඕනේ පුතා. නැත්නම් හිතට හරි නෑ.",
+        "en": "People need to feel they won the bargain, son. Otherwise they leave unsatisfied.",
+        "how": "mischievous, wise"
+      },
+      {
+        "by": "hero",
+        "si": "අන්කල් ළඟින් බිස්නස් ඉගෙන ගන්න වෙනවා මටත්.",
+        "en": "I'm going to have to take business lessons from you, uncle.",
+        "how": "laughing, respectful"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-secret-sweet-tea",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "මල්ලි, මං මෙතනින් කිරි තේ එකක් බිව්වා කියලා කාටවත් කියන්න එපා හොඳේ.",
+        "en": "Brother, don't tell a soul you saw me drinking milk tea here, okay?",
+        "how": "conspiratorial, grinning"
+      },
+      {
+        "by": "hero",
+        "si": "ඇයි අන්කල්? ඩොක්ටර් සීනි තහනම් කළාද?",
+        "en": "Why, uncle? Did the doctor ban sugar?",
+        "how": "teasing, knowing"
+      },
+      {
+        "by": "man-1",
+        "si": "ඩොක්ටර්ට වඩා බය අපේ නෝනට. ගෙදර සීනි බෝතලේ හංගලා තියෙන්නේ.",
+        "en": "I'm more scared of my wife than the doctor. She hid the sugar jar at home.",
+        "how": "amused, gravelly"
+      },
+      {
+        "by": "hero",
+        "si": "බය වෙන්න එපා, මගේ කටේ පිට්ටු. හැබැයි සීනි බාගයක් දාන්න.",
+        "en": "Don't worry, my lips are sealed. Keep it half-sugar though, uncle.",
+        "how": "caring, playful"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-son-parking",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල්ගේ පුතා අලුත් කාර් එකක් ගත්තලු නේද? ෂා, හරි සතුටුයි!",
+        "en": "Heard your son bought a new car, uncle! Whoa, so happy to hear it!",
+        "how": "warm, sincere"
+      },
+      {
+        "by": "man-1",
+        "si": "ගත්තා නම් තමයි පුතා. ඒත් ගේට්ටුවෙන් ඇතුළට දාගන්න තාම මට කතා කරනවා.",
+        "en": "He did indeed, son. Still calls me out every night to reverse it through the gate.",
+        "how": "teasing, proud"
+      },
+      {
+        "by": "hero",
+        "si": "අපේ කොළඹ පාරවල්වල පාර්ක් කරන එක ඉංජිනේරු විභාගෙට වඩා අමාරුයිනේ.",
+        "en": "Parking in Colombo lanes is harder than an engineering exam anyway.",
+        "how": "laughing, agreeable"
+      },
+      {
+        "by": "man-1",
+        "si": "ඒකනේ. තාත්තව තාම ඕනේ වෙන එකට මං යටින් හරි කැමතියි.",
+        "en": "True enough. Secretly, I'm glad he still needs his old man for something.",
+        "how": "quiet, deeply tender"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-horn-symphony",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "මට ඇස් වහගෙන කියන්න පුළුවන් මේ පාරේ කවුද හෝන් ගහන්නේ කියලා.",
+        "en": "I could tell you blindfolded who's honking on this street.",
+        "how": "playful, gravelly"
+      },
+      {
+        "by": "hero",
+        "si": "ඇත්තද? මගේ වීල් එකේ සද්දෙත් අඳුරනවද අන්කල්?",
+        "en": "Really? You even recognize my tuk-tuk's horn, uncle?",
+        "how": "skeptical, grinning"
+      },
+      {
+        "by": "man-1",
+        "si": "පුතා විතරයි පොඩි ටිප් ටිප් දෙකක් ගහන්නේ. අනිත් අය ගහන්නේ පළිගන්න වගේ.",
+        "en": "You're the only one who gives two polite taps. Everyone else honks out of revenge.",
+        "how": "chuckling, warm"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-tin-roof-rain",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල්, මේ වැස්සට බිස්නස් ඔක්කොම නැවතුණා නේද?",
+        "en": "Uncle, this rain has brought all business to a standstill, hasn't it?",
+        "how": "sympathetic, casual"
+      },
+      {
+        "by": "man-1",
+        "si": "කමක් නෑ පුතා. ටකරන් වහලෙට වැස්ස වැටෙන සද්දෙට මං හරි ආසයි.",
+        "en": "I don't mind, son. I love the sound of rain drumming on the zinc roof.",
+        "how": "calm, content"
+      },
+      {
+        "by": "hero",
+        "si": "මෙහෙ හැමෝම වැස්සට බනිනවා, අන්කල් විතරයි සතුටු වෙන්නේ.",
+        "en": "Everyone else here curses the rain, you're the only one enjoying it.",
+        "how": "amused, warm"
+      },
+      {
+        "by": "man-1",
+        "si": "වැස්ස වෙලාවට විතරයි කොළඹ මිනිස්සු දුවන එක නවත්තලා ටිකක් හුස්ම ගන්නේ.",
+        "en": "Only when it rains do people in Colombo stop running and take a breath.",
+        "how": "reflective, gentle"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-closing-shutters",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "මේ මලකඩ ෂටර් එක අදින්න දැන් ඉස්සර වගේ හයිය නෑ පුතා.",
+        "en": "Don't have the strength I used to for pulling down this rusty shutter, son.",
+        "how": "tired, gravelly"
+      },
+      {
+        "by": "hero",
+        "si": "ඉන්න අන්කල්, මං අල්ලන්නම්. අද බිස්නස් හොඳද?",
+        "en": "Hold on uncle, let me grab it. Was business good today?",
+        "how": "helpful, kind"
+      },
+      {
+        "by": "man-1",
+        "si": "ලොකු ලාබයක් නෑ. ඒත් කාටවත් අත පාන්නේ නැතුව ගෙදර යන එකම ඇති.",
+        "en": "Nothing huge. Still, going home owing nobody a cent is plenty enough.",
+        "how": "proud, steady"
+      },
+      {
+        "by": "hero",
+        "si": "ඒක නම් ඇත්ත. පරිස්සමින් යන්න අන්කල්, හෙට හම්බවෙමු.",
+        "en": "That's the truth. Get home safe, uncle, see you tomorrow.",
+        "how": "warm, respectful"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-first-customer",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "morning",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල්, උදේම කඩේ ඇරලා ඇයි තාම ඇතුළට යන්නේ නැත්තේ?",
+        "en": "Uncle, you opened up early, why aren't you going inside yet?",
+        "how": "curious, cheerful"
+      },
+      {
+        "by": "man-1",
+        "si": "අර රවාගෙන යන අල්ලපු ගෙදර මිනිහා උදේම බඩු ගන්න ආවොත් දවසම ඉවරයි.",
+        "en": "If that scowling neighbor walks in as my first sale, the whole day is jinxed.",
+        "how": "superstitious, chuckling"
+      },
+      {
+        "by": "hero",
+        "si": "එහෙනම් මං රුපියල් විස්සක ටොෆි අරන් අද බෝනි කරන්නම්කෝ.",
+        "en": "Then let me buy twenty rupees of toffees and start your till off lucky.",
+        "how": "playful, warm"
+      },
+      {
+        "by": "man-1",
+        "si": "අන්න හරි කොල්ලෝ! හිනාවෙන මූණකින් පටන් ගත්තම මටත් හිතට හොඳයි.",
+        "en": "Now you're talking, lad! Starting with a smiling face lifts my whole mood.",
+        "how": "delighted, gravelly"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-phones-at-halt",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "බලන්න පුතා, බස් හෝල්ට් එකේ කවුරුත් බෙල්ල උස්සන්නේ නෑ.",
+        "en": "Look at this, son, nobody at the bus halt even lifts their head anymore.",
+        "how": "grumpy, amused"
+      },
+      {
+        "by": "hero",
+        "si": "ඔක්කොම ෆෝන් එකේනේ අන්කල්. බස් එක ආවත් දන්නේ නෑ.",
+        "en": "Everyone's glued to their phone, uncle. They don't even notice when the bus pulls up.",
+        "how": "laughing, agreeable"
+      },
+      {
+        "by": "man-1",
+        "si": "ඉස්සර මෙතන බලාගෙන ඉන්න ගමන් යාළුවෝ පවා හදාගත්තා අපි.",
+        "en": "Back in the day, we even made friends waiting right here.",
+        "how": "nostalgic, affectionate"
+      }
+    ]
+  },
+  {
+    "id": "chat-m1-marine-sunset",
+    "kind": "chat",
+    "voices": ["man-1"],
+    "when": "evening",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "අන්කල් කොහෙද මේ හවස කඩේ දාලා හෙමින් ඇවිදගෙන යන්නේ?",
+        "en": "Where are you strolling off to this evening, leaving the shop behind, uncle?",
+        "how": "friendly, curious"
+      },
+      {
+        "by": "man-1",
+        "si": "මැරීන් ඩ්‍රයිව් පැත්තට ටිකක් යනවා පුතා. මුහුදු හුළඟ ටිකක් වදින්න.",
+        "en": "Heading down toward Marine Drive for a bit, son. Catch a little sea breeze.",
+        "how": "relaxed, peaceful"
+      },
+      {
+        "by": "hero",
+        "si": "කඩේ කවුද ඉතින් බලාගන්නේ?",
+        "en": "Who's minding the shop then?",
+        "how": "smiling, light"
+      },
+      {
+        "by": "man-1",
+        "si": "පැය බාගෙකට වහලා ආවා. ඉර බහිනවා බලන්න සල්ලි යන්නේ නෑනේ.",
+        "en": "Shut it for half an hour. Watching the sunset doesn't cost a rupee.",
+        "how": "content, wise"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-driving-test",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා! තුන්වෙනි පාරට හරි මං ඩ්‍රයිවින් ටෙස්ට් එක පාස් වුණා!",
+        "en": "Brother! Third time's the charm, I finally passed my driving test!",
+        "how": "thrilled, beaming"
+      },
+      {
+        "by": "hero",
+        "si": "ෂා, නියමයි නංගි! රිවර්ස් එක හරියටම ගැහුවද?",
+        "en": "Whoa, awesome sister! Did you nail the reverse parking?",
+        "how": "cheerful, teasing"
+      },
+      {
+        "by": "woman-0",
+        "si": "එක කෝන් එකක්වත් වැටුණේ නෑ! හැබැයි ගාලු පාරට දාන්න තාම ටිකක් බයයි.",
+        "en": "Didn't knock down a single cone! Still a bit scared to drive onto Galle Road though.",
+        "how": "proud, giggling"
+      },
+      {
+        "by": "hero",
+        "si": "වීල්වලට බය වෙන්න එපා, ඉරිදට උදේම පුරුදු වෙන්න.",
+        "en": "Don't let us tuk drivers scare you, practice early on Sunday mornings.",
+        "how": "encouraging, warm"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-dead-battery",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි, ෆෝන් එක හොලව හොලව ඉන්නේ සිග්නල් නැද්ද?",
+        "en": "Sister, you keep shaking your phone, no signal?",
+        "how": "friendly, helpful"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ අයියා, බැටරි සීයට දෙකයි! අතේ කෑෂ් නෑ, කාඩ් එක විතරයි.",
+        "en": "Oh brother, battery's at two percent! I've got no cash on me, only my card.",
+        "how": "flustered, worried"
+      },
+      {
+        "by": "hero",
+        "si": "කලබල වෙන්න එපා. අර මැෂින් එක වැඩ. මං ළඟ චාර්ජර් එකකුත් තියෙනවා.",
+        "en": "Don't panic. The ATM by that bank works, and I've got a charger right here too.",
+        "how": "calm, reassuring"
+      },
+      {
+        "by": "woman-0",
+        "si": "අම්මෝ, තැන්ක් යූ සෝ මච් අයියා! අද මගේ ජීවිතේ බේරුවා.",
+        "en": "Oh my goodness, thank you so much brother! You saved my life today.",
+        "how": "relieved, bright"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-first-salary-gift",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා, මේ පෙට්ටිය පොඩි වැඩිද මන්දා. තාත්තට ගත්තේ.",
+        "en": "Brother, I wonder if this box looks too small. I bought it for my dad.",
+        "how": "nervous, tender"
+      },
+      {
+        "by": "hero",
+        "si": "මොකක්ද නංගි තියෙන්නේ, උපන්දිනේද?",
+        "en": "What's inside, sister, is it his birthday?",
+        "how": "warm, gentle"
+      },
+      {
+        "by": "woman-0",
+        "si": "නෑ, මගේ පළවෙනි සැලරි එක. හොඳ ලෙදර් පර්ස් එකක් ගත්තා.",
+        "en": "No, it's from my very first salary. I bought him a proper leather wallet.",
+        "how": "proud, shyly smiling"
+      },
+      {
+        "by": "hero",
+        "si": "සල්ලි නාස්ති කළා කියලා බැන්නට, හිත ඇතුළෙන් මාර සතුටු වෙයි නංගි.",
+        "en": "He'll scold you for spending money, then be over the moon inside, sister.",
+        "how": "knowing, heartfelt"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඒකනේ! තාත්තා පරණ ඉරුණු පර්ස් එකක් තාම පාවිච්චි කරනවා.",
+        "en": "Right! He's still using an old torn wallet after all these years.",
+        "how": "affectionate, soft"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-iced-coffee-shock",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි ඔය කෝප්පේ දිහා බලන් ඉන්නේ ඒකේ රත්තරන් තියෙනවා වගේනේ.",
+        "en": "Sister, you're staring at that cup like there's gold inside it.",
+        "how": "teasing, amused"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ අයියා, මේ පොඩි අයිස් කොෆි එක එක්දාස් දෙසීයයි! ඔක්කොම අයිස්.",
+        "en": "Oh brother, this tiny iced coffee cost twelve hundred rupees! Half of it is ice cubes.",
+        "how": "indignant, funny"
+      },
+      {
+        "by": "hero",
+        "si": "කුරුඳුවත්තේ වතුර වුණත් ඒ ගාණ. පිටකොටුවෙන් තැඹිලි හයක් බොන්න තිබුණා.",
+        "en": "In Cinnamon Gardens even water costs that much. You could've had six thambilis in Pettah.",
+        "how": "laughing, streetwise"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-library-crush",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා, මං පිස්සියෙක් වගේ තනියම හිනාවෙනවා පේනවද?",
+        "en": "Brother, do I look crazy smiling to myself like this?",
+        "how": "giddy, blushing"
+      },
+      {
+        "by": "hero",
+        "si": "ටිකක් විතර. මොකද නංගි, ලොතරැයියක් ඇදුණද?",
+        "en": "A tiny bit. What happened, sister, did you win the lottery?",
+        "how": "playful, warm"
+      },
+      {
+        "by": "woman-0",
+        "si": "ලයිබ්‍රරි එකේ ජනේලේ ළඟ ඉන්න කොල්ලා අද මගෙන් හයිලයිටර් එක ඉල්ලුවා!",
+        "en": "That guy who always sits by the window at the Public Library asked for my highlighter today!",
+        "how": "excited, shy"
+      },
+      {
+        "by": "hero",
+        "si": "අන්න වැඩේ! හෙට යද්දී පාට තුනකින් අරන් යන්න නංගි.",
+        "en": "There you go! Take three different colors when you go tomorrow, sister.",
+        "how": "teasing, cheerful"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-group-project",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි, ඕක හුළඟට ගහගෙන යයි. මොකක්ද ඔය ලොකු පෙට්ටිය?",
+        "en": "Sister, the wind's going to blow that away. What is that giant cardboard thing?",
+        "how": "amused, helpful"
+      },
+      {
+        "by": "woman-0",
+        "si": "කැම්පස් ගෘප් ප්‍රොජෙක්ට් එක අයියා. හතර දෙනෙක් ඉන්නවා, හැදුවේ මං තනියම.",
+        "en": "Campus group project, brother. Four of us in the group, and I built it all by myself.",
+        "how": "exasperated, energetic"
+      },
+      {
+        "by": "hero",
+        "si": "පාන්දර වෙනකල් ඇහැරලා හිටියා වගේ. ඇස් දෙක රතුයි.",
+        "en": "Looks like you were up till dawn. Your eyes are red.",
+        "how": "sympathetic, gentle"
+      },
+      {
+        "by": "woman-0",
+        "si": "පාන්දර තුනට නිදාගත්තේ. අනිත් අය දැන් ලස්සනට එයි ෆොටෝ ගහන්න.",
+        "en": "Slept at three in the morning. The other three will stroll in all dressed up for photos.",
+        "how": "sarcastic, laughing"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-pettah-thrift",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා, කියන්න බලන්න මේ ඩෙනිම් ජැකට් එක කීයක් වෙන්න ඇතිද?",
+        "en": "Brother, guess how much this denim jacket cost me?",
+        "how": "proud, playful"
+      },
+      {
+        "by": "hero",
+        "si": "හොඳ කොලිටි වගේනේ. හාරදාහක්වත් වෙන්න ඇති.",
+        "en": "Looks pretty good quality. Must have been at least four thousand.",
+        "how": "impressed, guessing"
+      },
+      {
+        "by": "woman-0",
+        "si": "පන්සීයයි! පිටකොටුවේ දෙවෙනි හරස් වීදියෙන් හාරලා ගත්තේ.",
+        "en": "Five hundred! Dug it right out of a pile on Second Cross Street in Pettah.",
+        "how": "triumphant, bubbly"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-white-sneakers",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි මොකද බිත්තියටම ඇලිලා ඇඟිලි තුඩුවලින් යන්නේ?",
+        "en": "Sister, why are you hugging the wall and tiptoeing like that?",
+        "how": "amused, curious"
+      },
+      {
+        "by": "woman-0",
+        "si": "මේ සුදු ස්නීකර්ස් අදමයි දැම්මේ! කොළඹට වහින්න වෙන දවසක් නෑනේ.",
+        "en": "Today's the very first time I wore these white sneakers! Colombo couldn't pick another day to pour.",
+        "how": "dramatic, half laughing"
+      },
+      {
+        "by": "hero",
+        "si": "කොළඹ වැස්සට අලුත් සපත්තු සුවඳ දැනෙනවා නංගි, ෂුවර්.",
+        "en": "Colombo rain can smell brand-new shoes from miles away, sister, guaranteed.",
+        "how": "joking, warm"
+      },
+      {
+        "by": "woman-0",
+        "si": "මඩ ටිකක් වැදුණොත් නම් මං අඬනවා අයියා. පාර පනින්නත් බෑ.",
+        "en": "If one drop of mud hits them I'll actually cry, brother. I can't even cross the street.",
+        "how": "exaggerated, giggling"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-late-internship",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අම්මා දැනටමත් මිස්ඩ් කෝල් හයක් ගහලා අයියා. තාම නවයයිනේ.",
+        "en": "Mom has already given me six missed calls, brother. It's only nine.",
+        "how": "tired, fond"
+      },
+      {
+        "by": "hero",
+        "si": "ඉන්ටර්න්ෂිප් එකේ වැඩ වැඩිද නංගි? අම්මලා ඉතින් එහෙම තමයි.",
+        "en": "Heavy workload at the internship, sister? Mothers are always like that.",
+        "how": "warm, understanding"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඩෙඩ්ලයින් එකක් තිබුණා. දැන් ගේට්ටුව ළඟ ටෝච් එක ගහන් බලාගෙන ඇති.",
+        "en": "We had a deadline. She's probably standing by the gate with a torch right now.",
+        "how": "affectionate, amused"
+      },
+      {
+        "by": "hero",
+        "si": "කෝල් එකක් දීලා කියන්න පාරේ ඉන්නේ කියලා. එතකොට හිත නිවෙනවා.",
+        "en": "Give her a ring and say you're on your way. It'll put her mind at ease.",
+        "how": "caring, brotherly"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-mismatched-earrings",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "morning",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි, අද අලුත් ෆැෂන් එකක්ද, කනේ දෙපැත්තේ කරාබු දෙකක්?",
+        "en": "Sister, is that a new fashion, wearing two different earrings?",
+        "how": "teasing, gentle"
+      },
+      {
+        "by": "woman-0",
+        "si": "අයියෝ! එලාම් එක ඕෆ් කරලා නිදාගත්තා. කළුවරේ ලෑස්ති වෙලා දුවන් ආවේ!",
+        "en": "Ayyo! I turned off my alarm and fell back asleep. Got dressed in the dark and ran out!",
+        "how": "embarrassed, laughing"
+      },
+      {
+        "by": "hero",
+        "si": "ගණන් ගන්න එපා, කවුරුහරි ඇහුවොත් ස්ටයිල් එක කියන්න.",
+        "en": "Don't sweat it, if anyone asks, tell them it's the latest style.",
+        "how": "playful, reassuring"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-missed-bus-stop",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා, අද නම් හෙඩ්ෆෝන් දාන්නේ නෑ බස් එකේදී.",
+        "en": "Brother, I am definitely not putting my headphones on in the bus today.",
+        "how": "determined, sheepish"
+      },
+      {
+        "by": "hero",
+        "si": "ඇයි නංගි, සින්දු අහන්න එපා වුණාද?",
+        "en": "Why sister, got tired of listening to music?",
+        "how": "curious, smiling"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඊයේ සින්දුවේ හිටියා වැඩි වෙලා වැල්ලවත්ත පහුවෙලා දෙහිවලටම ගියානේ!",
+        "en": "Yesterday I got so lost in my playlist I went right past Wellawatte all the way to Dehiwala!",
+        "how": "laughing at herself, bubbly"
+      },
+      {
+        "by": "hero",
+        "si": "කොන්දොස්තර කෑගහන සද්දෙත් ඇහුණේ නැත්නම් ඒක නම් මාර හෙඩ්ෆෝන් එකක්.",
+        "en": "If it blocked out a Colombo bus conductor yelling, those are seriously good headphones.",
+        "how": "joking, warm"
+      }
+    ]
+  },
+  {
+    "id": "chat-w0-sunset-photo",
+    "kind": "chat",
+    "voices": ["woman-0"],
+    "when": "evening",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "නංගි දැන් විනාඩි දහයක් තිස්සේ එකම තැන ඉඳන් ෆොටෝ ගහනවානේ.",
+        "en": "Sister, you've been standing in the same spot taking photos for ten minutes.",
+        "how": "amused, friendly"
+      },
+      {
+        "by": "woman-0",
+        "si": "හරියටම ඉර බහින ෂොට් එක ගන්න හදද්දීම කපුටෙක් හරහට පියාඹනවා අයියා!",
+        "en": "Every time I line up the perfect sunset shot, a crow flies straight across, brother!",
+        "how": "exasperated, laughing"
+      },
+      {
+        "by": "hero",
+        "si": "කපුටා නැත්නම් කොළඹ ගතියක් නෑනේ. ඌත් එක්කම ගන්න, ලස්සනයි.",
+        "en": "It wouldn't feel like Colombo without the crow. Keep him in the shot, it's great.",
+        "how": "wry, playful"
+      },
+      {
+        "by": "woman-0",
+        "si": "බලන්නකෝ, ඇත්තටම ඒ ෆොටෝ එක තමයි හොඳටම ඇවිල්ලා තියෙන්නේ!",
+        "en": "Wait, look—that one actually came out the best of all of them!",
+        "how": "delighted, surprised"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-skipping-lunch",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "පුතා, දැන් දෙකත් පහුවෙලා. දවල්ට බත් ටිකක් කෑවද නැත්නම් ප්ලේන්ටී විතරද?",
+        "en": "Son, it's already past two. Did you eat some rice or are you living on plain tea?",
+        "how": "scolding, motherly"
+      },
+      {
+        "by": "hero",
+        "si": "අනේ ඇන්ටි, දවල්ට හයර් දෙකක් එක දිගට ආවා. රෝල්ස් එකක් කෑවා.",
+        "en": "Oh auntie, I got two hires back to back at noon. I grabbed a roll.",
+        "how": "sheepish, smiling"
+      },
+      {
+        "by": "woman-1",
+        "si": "තෙල් කෑම කාලා ලෙඩ හදාගන්න එපා ළමයෝ. ඉස්සරහා කඩෙන් බත් පැකට් එකක් ගන්න.",
+        "en": "Don't ruin your stomach with oily snacks, child. Go get a proper rice packet up ahead.",
+        "how": "firm, caring"
+      },
+      {
+        "by": "hero",
+        "si": "හරි ඇන්ටි, දැන්ම කනවා. අම්මා මතක් වුණා ඇන්ටි බනිද්දී.",
+        "en": "Okay auntie, I'll eat right now. You sounded just like my mom scolding me.",
+        "how": "warm, touched"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-red-onions",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටිගේ බෑග් දෙක පිරිලානේ. මුළු පිටකොටුවම අරන් ආවද?",
+        "en": "Both your bags are stuffed full, auntie. Did you buy out all of Pettah?",
+        "how": "cheerful, teasing"
+      },
+      {
+        "by": "woman-1",
+        "si": "රතු ලූනු හොයන්න ඇවිද්දා පුතා. සුපර්මාකට් ඒවායේ කිසි සුවඳක් නෑ.",
+        "en": "Walked everywhere hunting for proper red onions, son. Supermarket ones have zero smell.",
+        "how": "opinionated, lively"
+      },
+      {
+        "by": "hero",
+        "si": "හොඳ ඒවා හම්බවුණාද ඉතින්?",
+        "en": "Did you find the good ones then?",
+        "how": "interested, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "නැතුව! රසට පොල් සම්බෝලයක් හදන්න නම් පොඩි ලූනුම ඕනේ.",
+        "en": "Of course! If you want a truly tasty pol sambol, only the little shallots will do.",
+        "how": "proud, emphatic"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-empty-nest",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "පුතා, මේ පොත් කඩේ පහු කරද්දී තාම මට පොඩි දුවට පෑන් ගන්න හිතෙනවා.",
+        "en": "Son, whenever I pass this bookshop I still get the urge to buy pens for my youngest.",
+        "how": "wistful, soft"
+      },
+      {
+        "by": "hero",
+        "si": "දුව දැන් ලොකුයිද ඇන්ටි?",
+        "en": "Is your daughter all grown up now, auntie?",
+        "how": "gentle, attentive"
+      },
+      {
+        "by": "woman-1",
+        "si": "ගිය මාසේ රට ගියා ඉගෙන ගන්න. ගෙදර දැන් හරිම පාළුයි.",
+        "en": "She went abroad to study last month. The house feels terribly quiet now.",
+        "how": "quiet, tender"
+      },
+      {
+        "by": "hero",
+        "si": "දවසට දෙපාරක්වත් වීඩියෝ කෝල් ගන්නවා ඇතිනේ?",
+        "en": "She probably video-calls you twice a day, doesn't she?",
+        "how": "warm, comforting"
+      },
+      {
+        "by": "woman-1",
+        "si": "ගන්නවා. ඒත් අදත් පුරුද්දට හතර දෙනෙකුටම බත් ඉව්වා පුතා.",
+        "en": "She does. Yet even today I cooked rice for four out of habit, son.",
+        "how": "understated, heartfelt"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-borella-rooster",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටි අද ටිකක් නිදිමත පාටයි. රෑ නින්ද ගියේ නැද්ද?",
+        "en": "You look a bit sleepy today, auntie. Couldn't sleep last night?",
+        "how": "friendly, observant"
+      },
+      {
+        "by": "woman-1",
+        "si": "අපේ අල්ලපු ගෙදර කුකුළෙක් හදනවා පුතා. පාන්දර තුනට හඬලනවා මහ කොළඹ මැද!",
+        "en": "My neighbor is raising a rooster, son. Crows at three in the morning right in the middle of Colombo!",
+        "how": "grumpy, hilarious"
+      },
+      {
+        "by": "hero",
+        "si": "බොරැල්ලේ ඉඳන් ගමේ වගේ නැගිටින්න පුළුවන් එහෙනම් ඇන්ටිට.",
+        "en": "Then you get a village wake-up call right in Borella, auntie.",
+        "how": "laughing, teasing"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-rambutan-husband",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "අර කොනේ තට්ටුවේ මල්වාන රඹුටන් ඇවිත් පුතා. ගෙදරට ටිකක් ගත්තා.",
+        "en": "That corner stall got Malwana rambutan in, son. Grabbed some for home.",
+        "how": "pleased, lively"
+      },
+      {
+        "by": "hero",
+        "si": "අන්කල් රඹුටන්වලට හරි ආසයි වගේ.",
+        "en": "Sounds like uncle loves rambutan.",
+        "how": "smiling, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "මූණට කියන්නේ කම්මැලියි කියලා. හැබැයි ලෙලි ඇරලා දුන්නම ඔක්කොම ඉවරයි.",
+        "en": "He claims he's too lazy to eat fruit. Yet the moment I peel them, the whole plate vanishes.",
+        "how": "affectionate, teasing"
+      },
+      {
+        "by": "hero",
+        "si": "අන්කල් හරි වාසනාවන්තයි ඇන්ටි, ඇත්තටම.",
+        "en": "Uncle is a very lucky man, auntie, truly.",
+        "how": "sincere, cheerful"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-online-curtains",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටි රෙදි කඩෙන් එළියට ආවේ මාර සතුටකින් වගේ.",
+        "en": "You walked out of that fabric shop looking mighty pleased, auntie.",
+        "how": "playful, curious"
+      },
+      {
+        "by": "woman-1",
+        "si": "මගේ දුව ඔන්ලයින් තිර රෙදි ගෙන්නුවා. ඇවිල්ලා බලද්දී ලේන්සු සයිස්!",
+        "en": "My daughter ordered curtains online. When they arrived, they were handkerchief-sized!",
+        "how": "vindicated, laughing"
+      },
+      {
+        "by": "hero",
+        "si": "ඉතින් අන්තිමේ ඇන්ටිටම එන්න වුණාද කඩේට?",
+        "en": "So in the end you had to come to the shop yourself?",
+        "how": "amused, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "රෙදි නම් අතින් අල්ලලා බලලම ගන්න ඕනේ. ෆෝන් එකේ පේන ඔක්කොම බොරු.",
+        "en": "Fabric has to be felt with your own hands. Everything on a phone screen is a trick.",
+        "how": "firm, chuckling"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-speed-bumps",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "අර බලන්න පුතා, බේස්ලයින් පාරේ වීල් ඉගිල්ලෙන හැටි! පිස්සු හැදිලද මන්දා.",
+        "en": "Look at that, son, how those tuk-tuks fly down Baseline Road! Are they out of their minds?",
+        "how": "stern, disapproving"
+      },
+      {
+        "by": "hero",
+        "si": "මං නම් හෙමින් එළවන්නේ ඇන්ටි, මීටරේට වැඩ, හදිස්සියක් නෑ.",
+        "en": "I drive steady, auntie, on the meter, no rush.",
+        "how": "polite, reassuring"
+      },
+      {
+        "by": "woman-1",
+        "si": "අන්න එහෙම ඉන්න පුතා. පරිස්සමින් එළවන්න, ගෙදර අම්මා බලාගෙන ඉන්නවනේ.",
+        "en": "Stay that way, son. Drive carefully, your mother is waiting for you at home.",
+        "how": "softened, motherly"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-laundry-rain",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "අයියෝ පුතා, උදේම හෝදපු ඇඳ ඇතිරිලි ඔක්කොම බැල්කනියේ වැලේ!",
+        "en": "Ayyo son, all the bedsheets I washed this morning are still on the balcony line!",
+        "how": "flustered, frantic"
+      },
+      {
+        "by": "hero",
+        "si": "ගෙදර කවුරුත් නැද්ද ඇන්ටි රෙදි ටික ගන්න?",
+        "en": "Nobody's home to pull them in, auntie?",
+        "how": "concerned, quick"
+      },
+      {
+        "by": "woman-1",
+        "si": "අපේ මහත්තයා ඉන්නවා, ඒත් ටීවී එක ඉස්සරහා වැස්ස පේනවද දන්නේ නෑ!",
+        "en": "My husband's home, though parked in front of the TV who knows if he notices the rain!",
+        "how": "exasperated, half laughing"
+      },
+      {
+        "by": "hero",
+        "si": "ඉක්මනට කෝල් එකක් දෙන්න ඇන්ටි, නැත්නම් ආයේ හෝදන්න වෙනවා.",
+        "en": "Ring him quick, auntie, or you'll be washing them all over again.",
+        "how": "smiling, helpful"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-father-medicine",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටි මේ රෑ තනියම? කොහෙද මේ යන්නේ?",
+        "en": "Out alone this late, auntie? Where are you headed?",
+        "how": "caring, protective"
+      },
+      {
+        "by": "woman-1",
+        "si": "තාත්තගේ රෑ බෙහෙත් පෙති ඉවර වෙලා පුතා. බොරැල්ල ෆාමසියෙන් ගත්තා.",
+        "en": "My father ran out of his evening tablets, son. Just picked them up at the Borella pharmacy.",
+        "how": "tired, devoted"
+      },
+      {
+        "by": "hero",
+        "si": "තාත්තට දැන් කොහොමද ඇන්ටි? සනීපද?",
+        "en": "How is your father doing now, auntie? Feeling better?",
+        "how": "gentle, respectful"
+      },
+      {
+        "by": "woman-1",
+        "si": "දැන් හොඳයි. මං ගිහින් දුන්නොත් මිසක් බෙහෙත් බොන්නෙත් නෑ පොඩි ළමයා වගේ.",
+        "en": "He's better. Won't take his medicine unless I hand it to him myself, just like a child.",
+        "how": "tender, smiling softly"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-school-run-done",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "morning",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "අම්මෝ පුතා, දැන් තමයි පණ ටිකක් ආවේ!",
+        "en": "Oh my goodness son, I've only just caught my breath!",
+        "how": "exhausted, relieved"
+      },
+      {
+        "by": "hero",
+        "si": "උදේ යුද්ධේ ඉවරද ඇන්ටි? ළමයි ස්කූල් වෑන් එකට නැග්ගද?",
+        "en": "Morning battle over, auntie? Did the kids make the school van?",
+        "how": "amused, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "පොඩි එකාගේ මේස් නෑ, ලොකු එකාගේ බෝතලේ නෑ. යන්තම් දෙන්නම යැව්වා.",
+        "en": "One was missing a sock, the other lost his water bottle. Barely got them both aboard.",
+        "how": "triumphant, laughing"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-bus-sleeping-men",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටි ඔච්චර බර මලු දෙකක් අරන් බස් එකේ යන්න අමාරුයිනේ.",
+        "en": "It's going to be rough getting on the bus with two heavy bags like that, auntie.",
+        "how": "concerned, polite"
+      },
+      {
+        "by": "woman-1",
+        "si": "කමක් නෑ පුතා, මට පුරුදුයි. හැබැයි එක හාස්කමක් හැමදාම වෙනවා.",
+        "en": "It's fine son, I'm used to it. Though one miracle happens every single time.",
+        "how": "wry, teasing"
+      },
+      {
+        "by": "hero",
+        "si": "මොකක්ද ඇන්ටි ඒ හාස්කම?",
+        "en": "What miracle is that, auntie?",
+        "how": "curious, grinning"
+      },
+      {
+        "by": "woman-1",
+        "si": "මං බඩු මලු එක්ක නගිද්දීම ජනේලේ ළඟ ඉන්න කොල්ලෝ ඔක්කොටම තදටම නින්ද යනවා!",
+        "en": "The second I board with heavy bags, every young man by the window falls fast asleep!",
+        "how": "humorous, sharp"
+      }
+    ]
+  },
+  {
+    "id": "chat-w1-park-walk",
+    "kind": "chat",
+    "voices": ["woman-1"],
+    "when": "evening",
+    "turns": [
+      {
+        "by": "hero",
+        "si": "ඇන්ටි හවසට පාර්ක් එක වටේ හරි වේගෙන් ඇවිදිනවානේ!",
+        "en": "You're power-walking around the park every evening, auntie!",
+        "how": "admiring, cheerful"
+      },
+      {
+        "by": "woman-1",
+        "si": "ඩොක්ටර් කිව්වා දවසට පැය බාගයක් ඇවිදින්න කියලා. කරන්න දෙයක් නෑ ඉතින්.",
+        "en": "Doctor ordered half an hour of walking a day. No choice but to do it.",
+        "how": "determined, amused"
+      },
+      {
+        "by": "hero",
+        "si": "හවසට හෙවණේ ඇවිදින එක ඇඟට හරි හොඳයි ඇන්ටි.",
+        "en": "Walking in the evening shade is great for your health, auntie.",
+        "how": "encouraging, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "හොඳයි තමයි, හැබැයි වඩේ කරත්ත පහු කරන් යන එක තමයි ලොකුම අමාරුව!",
+        "en": "Good for me, sure—the hardest part is walking past all the vade carts!",
+        "how": "laughing, playful"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-thambili-tap",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "cart",
+    "cart": "thambili",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "පුතා, ඔහොම අතට දෙන තැඹිලි ගෙඩිය ගන්න එපා. තට්ටු කරලා බලන්න ඕනේ.",
+        "en": "Son, don't just take whichever king coconut they hand you. You have to tap it first.",
+        "how": "teasing, knowing"
+      },
+      {
+        "by": "man-0",
+        "si": "අන්කල්, මට ඕවා තේරෙන්නේ නෑ. වතුර සීතල නම් ඇති.",
+        "en": "Uncle, I can't tell the difference. As long as the water's cool, I'm happy.",
+        "how": "laughing, casual"
+      },
+      {
+        "by": "man-1",
+        "si": "කොළඹ හැදුණු ළමයි ඔහොම තමයි. බර ගෙඩියේ තමයි රස ලොඳ තියෙන්නේ.",
+        "en": "City kids are all the same. The heavy one has the sweet soft flesh inside.",
+        "how": "proud, gravelly"
+      },
+      {
+        "by": "man-0",
+        "si": "එහෙනම් අන්කල්ම මට එකක් තෝරලා දෙන්නකෝ. කැපුවම බලමු.",
+        "en": "Then pick one out for me yourself, uncle. Let's see when he chops it.",
+        "how": "playful, challenging"
+      },
+      {
+        "by": "man-1",
+        "si": "මෙන්න මේක ගන්න. ඊට පස්සේ කියයි අන්කල් හරි කියලා.",
+        "en": "Take this one here. Afterwards you'll admit the old man was right.",
+        "how": "confident, warm"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-racing-buses",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අර බස් දෙක බලන්න අන්කල්, පාරේ රේස් යනවා වගේ!",
+        "en": "Look at those two buses, uncle, racing each other down the street!",
+        "how": "alarmed, wry"
+      },
+      {
+        "by": "man-1",
+        "si": "පිටිපස්සෙන් එන එකාට කලින් හෝල්ට් එක අල්ලන්න දඟලනවා. පරණ සෙල්ලම.",
+        "en": "Scrambling to beat the next bus to the halt. Same old game.",
+        "how": "gravelly, unimpressed"
+      },
+      {
+        "by": "man-0",
+        "si": "මං පාපුවරුවේ ඉන්නේ හුස්ම අල්ලගෙන. බ්‍රේක් ගහද්දී ඉස්සරහටම විසි වෙනවා.",
+        "en": "I step onto the footboard holding my breath. When they brake, you fly straight to the front.",
+        "how": "joking, weary"
+      },
+      {
+        "by": "man-1",
+        "si": "මං යන්නේ රජයේ රතු බස් එකේ විතරයි. හිමින් ගියත් ඇඟට ගුණයි.",
+        "en": "I only take the red state buses. Slower, sure, but kinder on my nerves.",
+        "how": "calm, dry humor"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-missed-last-train",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අයියෝ අන්කල්, පානදුර අන්තිම කෝච්චිය විනාඩි පහකින් මිස් වුණා!",
+        "en": "Ayyo uncle, I missed the last train to Panadura by five minutes!",
+        "how": "stressed, breathless"
+      },
+      {
+        "by": "man-1",
+        "si": "කලබල වෙන්න එපා මල්ලි. ගාලු පාරේ රෑ බස් තාම යනවා.",
+        "en": "Don't panic, brother. The night buses along Galle Road are still running.",
+        "how": "steady, reassuring"
+      },
+      {
+        "by": "man-0",
+        "si": "ඒවත් පැයක් විතර බලාගෙන ඉන්න වෙනවනේ. බඩගිනියිත් එක්ක.",
+        "en": "Still have to wait almost an hour for those. And I'm starving too.",
+        "how": "tired, sighing"
+      },
+      {
+        "by": "man-1",
+        "si": "අර කොනේ කඩේ තාම ඇරලා. උණු ප්ලේන්ටී එකක් බීලා හෝල්ට් එකට යන්න.",
+        "en": "That corner shop is still open. Have a hot plain tea and then head to the halt.",
+        "how": "kind, practical"
+      },
+      {
+        "by": "man-0",
+        "si": "බොහොම ස්තූතියි අන්කල්. නැත්නම් මෙතනම උදේ වෙනකල් ඉන්න හිතිලා තිබුණේ.",
+        "en": "Thanks a lot, uncle. Otherwise I was half ready to camp here till morning.",
+        "how": "grateful, smiling"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-old-motorbike",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අන්කල්, අලුත් ස්කූටර් එකක් ලීස් කරන්න බැලුවේ. ට්‍රැෆික් එකේ ලේසියිනේ.",
+        "en": "Uncle, I'm thinking of leasing a new scooter. Much easier in this traffic.",
+        "how": "enthusiastic, practical"
+      },
+      {
+        "by": "man-1",
+        "si": "ප්ලාස්ටික් සෙල්ලම් බඩු එපා මල්ලි. මගේ පරණ බයික් එකට අවුරුදු විස්සයි.",
+        "en": "Don't buy plastic toys, brother. My old motorbike is twenty years old.",
+        "how": "gruff, proud"
+      },
+      {
+        "by": "man-0",
+        "si": "ඒකට ඉතින් අන්කල් හැම සතියෙම ගරාජ් යන්න එපැයි.",
+        "en": "Yeah, and you have to visit the garage every week for it, uncle.",
+        "how": "teasing, laughing"
+      },
+      {
+        "by": "man-1",
+        "si": "පිස්සුද, ස්පැනර් එකෙන් තට්ටුවක් දැම්මම ඕන කන්දක යනවා. වාරිකත් නෑ.",
+        "en": "Nonsense, one spanner and a gentle tap and it climbs any hill. No monthly lease either.",
+        "how": "amused, stubborn"
+      },
+      {
+        "by": "man-0",
+        "si": "අන්තිම කතාව නම් හරි අන්කල්. වාරික නැති එකම ලොකු නිදහසක්.",
+        "en": "That last part is true, uncle. No monthly payments is real freedom.",
+        "how": "conceding, thoughtful"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-office-cricket",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "අර ළමයි ටේප් බෝල් ගහන හැටි බලන්න. ඒ කාලේ අපිත් ඔහොමයි.",
+        "en": "Look at those boys playing tape-ball cricket. We used to be just like that.",
+        "how": "nostalgic, smiling"
+      },
+      {
+        "by": "man-0",
+        "si": "අපේ ඔෆිස් මැච් එකේ මං ගිය සතියේ එක බෝලයක් දැම්මා. තාම කකුල අදිනවා.",
+        "en": "I bowled one ball at our office match last week. My leg is still aching.",
+        "how": "self-deprecating, wincing"
+      },
+      {
+        "by": "man-1",
+        "si": "අවුරුදු තිහෙන්ම ඔහොම නම් පනහ වෙද්දී කොහොම ඉඳියිද මල්ලි!",
+        "en": "If you're falling apart at thirty, what'll you be like at fifty, brother!",
+        "how": "laughing heartily, teasing"
+      },
+      {
+        "by": "man-0",
+        "si": "ඒකනේ අන්කල්. දැන් පුටුවේ ඉඳන් ටීවී එකෙන් බලන එක තමයි ඇඟට හොඳ.",
+        "en": "Tell me about it, uncle. Watching from a chair on TV is much safer for my body now.",
+        "how": "joking, sheepish"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0m1-anniversary-advice",
+    "kind": "pair",
+    "voices": ["man-0", "man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අන්කල්, හෙට අපේ වෙඩින් ඇනිවර්සරි එක. මොනවා ගන්නද කියලා හිතාගන්න බෑ.",
+        "en": "Uncle, tomorrow's our wedding anniversary. I have no idea what to buy her.",
+        "how": "stressed, asking advice"
+      },
+      {
+        "by": "man-1",
+        "si": "කීවෙනි අවුරුද්දද? පස්වෙනි එක නම් හොඳට ලෑස්ති වෙන්න.",
+        "en": "Which year is it? If it's the fifth, you'd better do it right.",
+        "how": "knowing, gravelly"
+      },
+      {
+        "by": "man-0",
+        "si": "අලුත් ෆෝන් එකක්ද, සාරියක්ද කියලා බලනවා. තෝරගන්න අමාරුයි.",
+        "en": "Debating between a new phone or a sari. So hard to pick.",
+        "how": "uncertain, rushed"
+      },
+      {
+        "by": "man-1",
+        "si": "බඩු මොනවා ගත්තත් වැඩක් නෑ. හවස ෆෝන් එක තියලා උයලා දෙන්න.",
+        "en": "Doesn't matter what you buy, son. Put your phone away tomorrow evening and cook dinner.",
+        "how": "wise, gentle"
+      },
+      {
+        "by": "man-0",
+        "si": "අම්මෝ අන්කල්, ඒක නම් මට හිතුණෙම නෑ. අනිවාර්යයෙන් ඒක කරනවා.",
+        "en": "Whoa uncle, I never even thought of that. I'm definitely doing that.",
+        "how": "enlightened, warm"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-bus-spot",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "දුව, ඔය බර බෑග් එක පිටේ දාන් ඉස්සරහට එන්න. නගින්න ලේසියි.",
+        "en": "Dear, step up in front of me with that heavy backpack. Easier to board when the bus comes.",
+        "how": "warm, protective"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ කමක් නෑ ඇන්ටි, ඇන්ටි මට කලින් ඉඳන් ඉන්නවනේ.",
+        "en": "Oh no, it's okay auntie, you've been waiting here before me.",
+        "how": "polite, bright"
+      },
+      {
+        "by": "woman-1",
+        "si": "කියන දේ අහලා එන්නකෝ. මගේ දුවත් නුවර ඉඳන් ඔහොම ලොකු බෑග් උස්සන් එන්නේ.",
+        "en": "Listen to me and step up. My own daughter hauls a huge bag just like that from Kandy.",
+        "how": "tender, motherly"
+      },
+      {
+        "by": "woman-0",
+        "si": "තැන්ක් යූ ඇන්ටි. ඇතුළේ සීට් එකක් තිබුණොත් ඇන්ටිටම අල්ලගන්නම්.",
+        "en": "Thank you, auntie. If there's an empty seat inside, I'll save it straight for you.",
+        "how": "sweet, grateful"
+      },
+      {
+        "by": "woman-1",
+        "si": "ඔන්න එනවා එකසිය විස්ස. බලාගෙන නගින්න දුව.",
+        "en": "Here comes the one-twenty. Watch your step getting on, dear.",
+        "how": "alert, caring"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-isso-vade-spice",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "cart",
+    "cart": "isso",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "ඇන්ටි, ලුණු මිරිස් ටිකක් වැඩිපුර දාගන්න හිතෙනවා. ගොඩක් සැර ඇතිද?",
+        "en": "Auntie, I'm tempted to ask for extra lunu miris. Reckon it's super spicy?",
+        "how": "curious, adventurous"
+      },
+      {
+        "by": "woman-1",
+        "si": "අප්පෝ දුව, ඕක හරිම සැරයි. බම්බලපිටියට යනකල් කඳුළු පෙරන්න වෙයි.",
+        "en": "Oh dear, that stuff is fiery. You'll be crying all the way to Bambalapitiya.",
+        "how": "warning, amused"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඒත් ඉස්සෝ වඩේ එකේ නියම රහ එන්නේ සැරට කෑවමනේ ඇන්ටි!",
+        "en": "But the real magic of isso vade is when it burns a little, auntie!",
+        "how": "playful, smiling"
+      },
+      {
+        "by": "woman-1",
+        "si": "කාලා බලන්නකෝ එහෙනම්. හැබැයි වතුර බෝතලේ අතේම තියාගන්න.",
+        "en": "Go ahead and try it then. Keep your water bottle right in your hand though.",
+        "how": "teasing, chuckling"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඇන්ටිත් හොරෙන් තව දෙකක් පාර්සල් දාගත්තා මං දැක්කා හොඳේ!",
+        "en": "I saw you sneak two extra ones into a parcel for yourself too, auntie!",
+        "how": "mischievous, laughing"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-shared-umbrella",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියෝ! මේ හුළඟට මගේ කුඩේ අනිත් පැත්ත හැරුණානේ!",
+        "en": "Ayyo! This wind flipped my umbrella completely inside out!",
+        "how": "flustered, laughing"
+      },
+      {
+        "by": "woman-1",
+        "si": "ඔය ෆැෂන් කුඩ කොළඹ වැස්සට හරියන්නේ නෑ දුව. එන්න මගේ කුඩේ යටට.",
+        "en": "Those tiny fashion umbrellas can't handle Colombo rain, dear. Come under mine.",
+        "how": "scolding gently, warm"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ ඇන්ටි තෙමෙයිනේ, ටිකක් එහාට යන්න.",
+        "en": "Oh auntie, you'll get wet, shift it over yourself a bit.",
+        "how": "polite, worried"
+      },
+      {
+        "by": "woman-1",
+        "si": "මේක ලොකු කළු කුඩේ. තුන් දෙනෙකුට වුණත් ඉන්න පුළුවන්.",
+        "en": "This is a proper big black umbrella. Three people could fit under here.",
+        "how": "proud, motherly"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඇත්තටම හෙටම මාත් මේ වගේ හයිය කුඩයක් ගන්නවා.",
+        "en": "Honestly, I'm buying a sturdy umbrella just like this tomorrow.",
+        "how": "convinced, grateful"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-polos-recipe",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "ඇන්ටි, ඊයේ වීඩියෝ එකක් බලන් පොළොස් උයන්න ගිහින් හට්ටියම පිච්චුණා!",
+        "en": "Auntie, I tried cooking polos from a video at my boarding house yesterday and burned the whole pot!",
+        "how": "embarrassed, giggling"
+      },
+      {
+        "by": "woman-1",
+        "si": "අප්පෝ, පොළොස් හදිස්සියට උයන්න බෑ දුව. ගින්දර අඩුම කරලා තම්බන්න ඕනේ.",
+        "en": "Oh dear, you can't rush polos. You have to simmer it on the lowest flame.",
+        "how": "amused, instructing"
+      },
+      {
+        "by": "woman-0",
+        "si": "වීඩියෝ එකේ විනාඩි පහෙන් ඉවර කළානේ ඇන්ටි! මං හිතුවේ ලේසියි කියලා.",
+        "en": "The video finished it in five minutes, auntie! I thought it was easy.",
+        "how": "exasperated, laughing"
+      },
+      {
+        "by": "woman-1",
+        "si": "ඒවා කපලා පෙන්නන්නේ ළමයෝ. ගොරකා ටිකක් වැඩියෙන් දාලා හෙමින් උයන්න.",
+        "en": "They edit all the waiting out, child. Add an extra piece of goraka and let it cook slow.",
+        "how": "warm, chuckling"
+      },
+      {
+        "by": "woman-0",
+        "si": "හොඳයි, මේ ඉරිදා ආයේ ට්‍රයි කරනවා. පිච්චුණොත් ඉතින් පාන් තමයි.",
+        "en": "Okay, I'll try again this Sunday. If it burns, it's bread for dinner.",
+        "how": "playful, upbeat"
+      },
+      {
+        "by": "woman-1",
+        "si": "පුරුදු වෙනකොට ඔහොම තමයි දුව. දෙවෙනි පාරට රහට එයි.",
+        "en": "Everyone learns that way, dear. Second time around it'll turn out delicious.",
+        "how": "encouraging, tender"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-wedding-sari",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "නංගි, ඇත්තම කියන්න. මේ කහ පාට සාරිය මගේ වයසට වැඩියි වගේද?",
+        "en": "Sister, be honest with me. Is this bright yellow sari a bit too much for my age?",
+        "how": "uncertain, hopeful"
+      },
+      {
+        "by": "woman-0",
+        "si": "පිස්සුද ඇන්ටි! ඔය මස්ටර්ඩ් පාට ඇන්ටිට පට්ට ලස්සනට කැපිලා පෙනෙයි.",
+        "en": "Are you crazy, auntie! That mustard shade will look stunning on you.",
+        "how": "enthusiastic, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "අපේ නෑදෑයෝ ඔක්කොම ළා පාට අඳිනවා. මං විතරක් දිලිසෙයිද දන්නේ නෑ.",
+        "en": "All our relatives wear pale colors. Wonder if I'll stand out too bright.",
+        "how": "gossiping, amused"
+      },
+      {
+        "by": "woman-0",
+        "si": "දිලිසෙන්නම ඕනේ ඇන්ටි! හැමෝම අහයි කොහෙන්ද ගත්තේ කියලා.",
+        "en": "You SHOULD shine, auntie! Everyone will be asking where you bought it.",
+        "how": "cheerful, encouraging"
+      }
+    ]
+  },
+  {
+    "id": "pair-w0w1-interview-pep",
+    "kind": "pair",
+    "voices": ["woman-0", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "දුව, ඔය ෆයිල් එක ඔච්චර තදින් අල්ලන් ඉන්නේ ඉන්ටර්වීව් එකක්ද?",
+        "en": "Dear, holding that folder so tight—do you have an interview?",
+        "how": "gentle, observant"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඔව් ඇන්ටි. අත් දෙකත් වෙව්ලනවා. මගේ පළවෙනි ලොකු ඉන්ටර්වීව් එක.",
+        "en": "Yes, auntie. My hands are literally shaking. It's my first big interview.",
+        "how": "nervous, quiet"
+      },
+      {
+        "by": "woman-1",
+        "si": "පොඩ්ඩක් ඉන්න, කොලර් එක නැමිලා. ඔන්න දැන් හරි. හොඳට හුස්මක් ගන්න.",
+        "en": "Hold still, your collar's folded. There, fixed. Take a nice deep breath.",
+        "how": "motherly, soothing"
+      },
+      {
+        "by": "woman-0",
+        "si": "ප්‍රශ්න අමතක වෙයිද කියලා බයයි ඇන්ටි.",
+        "en": "I'm scared I'll blank out on the questions, auntie.",
+        "how": "worried, vulnerable"
+      },
+      {
+        "by": "woman-1",
+        "si": "මොකුත් අමතක වෙන්නේ නෑ. හිනාවෙලා ඇතුළට යන්න, ජොබ් එක දුවගේ.",
+        "en": "You won't forget a thing. Walk in smiling—that job is yours.",
+        "how": "fierce, heartfelt"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w0-kottu-debate",
+    "kind": "pair",
+    "voices": ["man-0", "woman-0"],
+    "when": "cart",
+    "cart": "kottu",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "මේ කොත්තු ගහන සද්දේ ඇහුණම බඩගිනි නැතත් කන්න හිතෙනවා අයියා.",
+        "en": "Hearing that kottu chopping makes me hungry even when I'm not, brother.",
+        "how": "bright, amused"
+      },
+      {
+        "by": "man-0",
+        "si": "හැබැයි නංගි චීස් කොත්තු ඉල්ලලා මේක නාස්ති කරන්න එපා.",
+        "en": "Just don't ruin it by ordering cheese kottu, sister.",
+        "how": "teasing, mock serious"
+      },
+      {
+        "by": "woman-0",
+        "si": "මොකක්? චීස් කොත්තු තමයි හොඳම! අයියට ටේස්ට් එකක් නෑ.",
+        "en": "What? Cheese kottu is the absolute best! You have no taste, brother.",
+        "how": "indignant, laughing"
+      },
+      {
+        "by": "man-0",
+        "si": "නියම කොත්තු කියන්නේ චිකන් එකට මිරිස් හොදි දාලා. චීස් බර වැඩියි.",
+        "en": "Real kottu is classic chicken with plenty of spicy gravy. Cheese makes it too heavy.",
+        "how": "passionate, joking"
+      },
+      {
+        "by": "woman-0",
+        "si": "හා හා, අයියා හොදි බොන්න, මං මගේ චීස් කොත්තු එක රස විඳිනවා.",
+        "en": "Ha, you go drink your gravy, I'll enjoy my cheese kottu.",
+        "how": "playful, cheerful"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w0-awning-rain",
+    "kind": "pair",
+    "voices": ["man-0", "woman-0"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "මං කුඩේ ගෙදර තියලා එන දවස බලලමයි කොළඹට වහින්නේ.",
+        "en": "Colombo waits specifically for the day I leave my umbrella at home to pour.",
+        "how": "wry, sighing"
+      },
+      {
+        "by": "woman-0",
+        "si": "මගෙත් එහෙමයි අයියා. උදේ අහස දිලිසුණා, දැන් බලන්නකෝ!",
+        "en": "Same here, brother. The sky was sparkling this morning, and look at it now!",
+        "how": "amused, shivering slightly"
+      },
+      {
+        "by": "man-0",
+        "si": "ඔය බෑග් එකේ තියෙන පොත් ටික තෙමුණාද? ඇතුළට එන්න ටිකක්.",
+        "en": "Did the books in your tote get wet? Step further under the awning.",
+        "how": "kind, polite"
+      },
+      {
+        "by": "woman-0",
+        "si": "තැන්ක්ස් අයියා. තව විනාඩි දහයකින් පායයි වගේ, ඉඳලා යමු.",
+        "en": "Thanks, brother. Looks like it'll clear in ten minutes, let's wait it out.",
+        "how": "friendly, upbeat"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w0-exact-change",
+    "kind": "pair",
+    "voices": ["man-0", "woman-0"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියෝ, මගේ ළඟ පන්දාහේ කොළයක් විතරයි තියෙන්නේ! කොන්දොස්තර බනියි.",
+        "en": "Ayyo, I only have a five-thousand note on me! The conductor is going to yell.",
+        "how": "flustered, nervous"
+      },
+      {
+        "by": "man-0",
+        "si": "පනහේ ටිකට් එකට පන්දාහ දුන්නොත් නම් ඊළඟ හෝල්ට් එකෙන්ම බස්සවනවා නංගි.",
+        "en": "Hand over five thousand for a fifty-rupee ticket and he'll drop you at the next stop, sister.",
+        "how": "joking, amused"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ කඩේකින් මාරු කරන්න වෙලාවත් නෑ, බස් එක එනවා.",
+        "en": "Oh no, no time to break it at a shop, the bus is coming.",
+        "how": "rushed, worried"
+      },
+      {
+        "by": "man-0",
+        "si": "මෙන්න සීයෙ කොළයක් ගන්න නංගි. පස්සේ බලාගමු, බස් එක යයි!",
+        "en": "Here, take a hundred-rupee note, sister. Don't worry about it, the bus is leaving!",
+        "how": "helpful, breezy"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w0-dropped-sketchbook",
+    "kind": "pair",
+    "voices": ["man-0", "woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "නංගි, ඔයාගේ පොතක් වැටුණා! පොඩ්ඩක් ඉන්න, මං අරන් දෙන්නම්.",
+        "en": "Sister, you dropped your notebook! Hold on, let me grab it for you.",
+        "how": "alert, polite"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ තැන්ක් යූ අයියා. පිටු ටික පොඩි වුණාද දන්නේ නෑ.",
+        "en": "Oh thank you, brother. Hope the pages didn't get crumpled.",
+        "how": "grateful, slightly shy"
+      },
+      {
+        "by": "man-0",
+        "si": "ෂා, කොටුවේ පරණ බිල්ඩින් එක ඔයාද ඇන්දේ? හරිම ලස්සනයිනේ.",
+        "en": "Whoa, did you draw that old Fort building yourself? It's genuinely beautiful.",
+        "how": "impressed, gentle"
+      },
+      {
+        "by": "woman-0",
+        "si": "ආ, ඒක තාම ඉවර නෑ අයියා. නිකන් හවසට ඇඳපු එකක්.",
+        "en": "Oh, it's not even finished, brother. Just something I sketched in the evening.",
+        "how": "blushing, modest"
+      },
+      {
+        "by": "man-0",
+        "si": "ඉවර කළාම බලන්න ආසයි. කැෆේ එකක් පැත්තේ යනවද දැන්?",
+        "en": "I'd love to see it once it's finished. Heading toward a cafe right now?",
+        "how": "subtly flirty, warm"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w0-free-coffee-trap",
+    "kind": "pair",
+    "voices": ["man-0", "woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියා, මගේ අලුත් ඔෆිස් එකේ කොෆි ෆ්‍රී! ඒ මදිවට බීන්බෑග් පවා තියෙනවා.",
+        "en": "Brother, my new office has free coffee! And beanbags on top of that.",
+        "how": "excited, bubbly"
+      },
+      {
+        "by": "man-0",
+        "si": "අප්පා, ඕක හරිම භයානක ලකුණක් නංගි. හිනාවෙන්න එපා.",
+        "en": "Oh boy, that's a very dangerous sign, sister. Don't laugh.",
+        "how": "dry, mocking gently"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඇයි අයියා එහෙම කියන්නේ? හරිම චිල් තැනක් වගේනේ.",
+        "en": "Why would you say that, brother? It seems like such a chill place.",
+        "how": "confused, amused"
+      },
+      {
+        "by": "man-0",
+        "si": "කොෆි ෆ්‍රී දෙන්නේ රෑ අට වෙනකල් වැඩ කරවන්න. බීන්බෑග් එකේ ඉන්න වෙලා නෑ.",
+        "en": "Free coffee is to keep you awake working till eight at night. Nobody gets time for the beanbag.",
+        "how": "cynical, laughing"
+      },
+      {
+        "by": "woman-0",
+        "si": "අනේ මගේ සතුට කඩන්න එපා! පළවෙනි සතියේවත් ආතල් එකේ ඉන්න දෙන්න.",
+        "en": "Hey, don't burst my bubble! Let me enjoy at least my first week.",
+        "how": "playful, smiling"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w1-wrong-chilies",
+    "kind": "pair",
+    "voices": ["man-1", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මං කිව්වේ මාළු මිරිස් ගේන්න කියලා. ඔයා අරන් ඇවිත් තියෙන්නේ අමු මිරිස්!",
+        "en": "I told you to buy capsicum. You've gone and bought hot green chilies!",
+        "how": "scolding, exasperated"
+      },
+      {
+        "by": "man-1",
+        "si": "දෙකම කොළ පාටයිනේ නෝනා. කඩේ ළමයා දුන්නු එක මං ගත්තා.",
+        "en": "They're both green, dear. I just took what the shop boy handed me.",
+        "how": "defensive, gravelly"
+      },
+      {
+        "by": "woman-1",
+        "si": "අවුරුදු තිහක් පවුල් කාලත් මාළු මිරිස් අඳුරන්නේ නෑ! හරි ෂෝක්.",
+        "en": "Thirty years of marriage and you still can't tell capsicum apart! Brilliant.",
+        "how": "grumpy, half smiling"
+      },
+      {
+        "by": "man-1",
+        "si": "හරි හරි, මං ආයේ ගිහින් මාරු කරන් එන්නම්. තරහ ගන්න එපා.",
+        "en": "Okay okay, I'll walk back and swap them. Don't get worked up.",
+        "how": "softening, affectionate"
+      },
+      {
+        "by": "woman-1",
+        "si": "දැන් යන්න ඕනේ නෑ, දණහිස රිදෙයි. ඕවායින් සම්බෝලයක් හදමු.",
+        "en": "Don't walk back now, your knee will ache. I'll make a sambol out of them instead.",
+        "how": "tender, relenting"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w1-cousin-kitchen",
+    "kind": "pair",
+    "voices": ["man-1", "woman-1"],
+    "when": "night",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "දැක්කද අර ශිරාණි එයාගේ අලුත් කිචන් එක ගැන පැයක් තිස්සේ කියවපු හැටි?",
+        "en": "Did you see how Shirani went on for an hour bragging about her new kitchen?",
+        "how": "gossiping, amused"
+      },
+      {
+        "by": "man-1",
+        "si": "මං හිටියේ පිඟාන දිහා බලන්. කිචන් එක ලස්සන වුණාට කරි එකේ ලුණු මදි.",
+        "en": "I was focused on my plate. Fancy kitchen or not, the curry needed salt.",
+        "how": "dry humor, chuckling"
+      },
+      {
+        "by": "woman-1",
+        "si": "හිමින් කියන්න, පාරේ මිනිස්සුන්ට ඇහෙයි! ඒත් ඇත්ත තමයි.",
+        "en": "Keep your voice down, people on the street will hear! True though.",
+        "how": "laughing softly, conspiratorial"
+      },
+      {
+        "by": "man-1",
+        "si": "කොහෙ ගියත් ඔයාගේ වටලප්පන් එකට ගහන්න කාටවත් බෑ.",
+        "en": "Wherever we go, nobody comes close to your watalappan.",
+        "how": "warm, cozy"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w1-bus-route-argument",
+    "kind": "pair",
+    "voices": ["man-1", "woman-1"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "මෙතන ඉන්න, එකසිය විස්සේ හැව්ලොක් පාරෙන් ගියාම ඉක්මන්.",
+        "en": "Stay right here, taking the one-twenty down Havelock Road is faster.",
+        "how": "stubborn, certain"
+      },
+      {
+        "by": "woman-1",
+        "si": "මේ වෙලාවට හැව්ලොක් පාරේ හෙල්ලෙන්නවත් බෑ. බේස්ලයින් එකෙන් යමු.",
+        "en": "At this hour Havelock Road is bumper to bumper. Let's go via Baseline.",
+        "how": "firm, impatient"
+      },
+      {
+        "by": "man-1",
+        "si": "මං හැමදාම කොළඹ යන එන මිනිහා. මට පාර කියන්න එන්න එපා.",
+        "en": "I travel around Colombo every single day. Don't try teaching me the roads.",
+        "how": "grumpy, proud"
+      },
+      {
+        "by": "woman-1",
+        "si": "ගිය සතියෙත් ඔහොම කියලා පැයක් ට්‍රැෆික් එකේ හිටියා මතකද?",
+        "en": "Remember saying that last week and sitting in traffic for an hour?",
+        "how": "pointed, wry"
+      },
+      {
+        "by": "man-1",
+        "si": "ඔන්න ඔයාගේ බස් එකම ඉස්සෙල්ලා ආවා. යමු යමු, ඔයා දිනුම්.",
+        "en": "There, your bus showed up first anyway. Come on, you win.",
+        "how": "surrendering, amused"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w1-mango-tree-nostalgia",
+    "kind": "pair",
+    "voices": ["man-1", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මෙතනත් තට්ටු දහයක ඇපාර්ට්මන්ට් එකක් ගහලා. ගහක් කොළක් නෑ දැන්.",
+        "en": "They built a ten-story apartment block here too. Not a tree or leaf left now.",
+        "how": "wistful, sighing"
+      },
+      {
+        "by": "man-1",
+        "si": "අපේ පරණ ගෙදර මිදුලේ කර්තකොලොම්බන් අඹ ගහ මතකද?",
+        "en": "Remember the karthakolomban mango tree in our old yard?",
+        "how": "nostalgic, warm"
+      },
+      {
+        "by": "woman-1",
+        "si": "මතක නැතුවද! ඒ සුවඳ මුළු ගෙදරටම එනවා අප්‍රේල් වෙද්දී.",
+        "en": "How could I forget! The scent filled the whole house come April.",
+        "how": "fond, smiling"
+      },
+      {
+        "by": "man-1",
+        "si": "අල්ලපු වත්තේ කොල්ලෝ ගල් ගහද්දී ඔයා කොස්ස අරන් දුවන හැටි තාම මතකයි.",
+        "en": "I can still picture you charging out with a broom whenever the neighbor boys threw stones at it.",
+        "how": "chuckling, affectionate"
+      },
+      {
+        "by": "woman-1",
+        "si": "ඉතින් ඉදෙන්න කලින් කඩනවනේ! පස්සේ මංම ළමයින්ට බෑග් පුරවලා දුන්නා.",
+        "en": "Well, they kept knocking them down unripe! Afterwards I packed them full bags myself.",
+        "how": "laughing, tender"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w1-grandbaby-video",
+    "kind": "pair",
+    "voices": ["man-1", "woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මෙන්න බලන්න, දුව වීඩියෝ එකක් එවලා! චූටි දෝණි අඩි තුනක් තනියම ගියා.",
+        "en": "Look here, our daughter just sent a video! Little granddaughter took three steps on her own.",
+        "how": "delighted, glowing"
+      },
+      {
+        "by": "man-1",
+        "si": "කෝ කෝ, මගේ කණ්ණාඩි නැතුව පේන්නේ නෑ. ළඟට කරන්න ෆෝන් එක.",
+        "en": "Where, where, I can't see without my glasses. Hold the phone closer.",
+        "how": "eager, squinting"
+      },
+      {
+        "by": "woman-1",
+        "si": "බලන්නකෝ වැටිලත් හිනාවෙන හැටි! හරියටම ඔයාගේ මූණ.",
+        "en": "Look how she giggles even after tumbling! She has your exact face.",
+        "how": "melting, tender"
+      },
+      {
+        "by": "man-1",
+        "si": "අනේ ආයේ එක පාරක් දාන්නකෝ. දැන්ම ගෙදර ගිහින් බලන්න හිතෙනවා.",
+        "en": "Oh, play it one more time. Makes me want to go straight over and see her right now.",
+        "how": "soft, deeply proud"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w1-flooded-gutter",
+    "kind": "pair",
+    "voices": ["man-0", "woman-1"],
+    "when": "rain",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "ඇන්ටි, කාණුව උතුරලා වතුර ගැඹුරුයි. පොඩ්ඩක් ඉන්න, බෑග් දෙක මට දෙන්න.",
+        "en": "Auntie, the drain overflowed there, it's deep. Hold on, hand me your bags.",
+        "how": "helpful, attentive"
+      },
+      {
+        "by": "woman-1",
+        "si": "අනේ පුතා, ඔයාගේ ඔෆිස් කලිසම තෙමෙයි. කමක් නෑ, මං පනින්නම්.",
+        "en": "Oh son, your office trousers will get soaked. Never mind, I'll jump across.",
+        "how": "concerned, reluctant"
+      },
+      {
+        "by": "man-0",
+        "si": "කලිසම හෝදගන්න පුළුවන් ඇන්ටි. අත අල්ලගෙන මේ ගල උඩින් අඩිය තියන්න.",
+        "en": "Trousers can be washed, auntie. Hold my hand and step onto this concrete slab.",
+        "how": "warm, steady"
+      },
+      {
+        "by": "woman-1",
+        "si": "මේ මරදානේ කාණු හැමදාම ඔහොමයි. පොඩි වැස්සටත් මුහුද වගේ.",
+        "en": "These Maradana drains are like this every time. Even a light shower turns it into a sea.",
+        "how": "grumbling, relieved"
+      },
+      {
+        "by": "man-0",
+        "si": "ඔන්න ගොඩ ආවා. පරිස්සමින් යන්න ඇන්ටි, ලිස්සනවා.",
+        "en": "There, safe and dry. Walk carefully, auntie, it's slippery.",
+        "how": "kind, smiling"
+      }
+    ]
+  },
+  {
+    "id": "pair-m0w1-cart-skipping-meals",
+    "kind": "pair",
+    "voices": ["man-0", "woman-1"],
+    "when": "cart",
+    "cart": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "පුතා, හවස හතරට මේ කරත්තෙන් කන්නේ දවල්ට කෑවේ නැද්ද?",
+        "en": "Son, eating from this cart at four in the afternoon—did you skip lunch?",
+        "how": "observant, scolding gently"
+      },
+      {
+        "by": "man-0",
+        "si": "මීටින් දෙකක් තිබුණා ඇන්ටි. බඩේ ගිනි නිවාගන්න මොනවා හරි ගන්න ආවේ.",
+        "en": "Had two back-to-back meetings, auntie. Came out to grab something before I faint.",
+        "how": "sheepish, tired"
+      },
+      {
+        "by": "woman-1",
+        "si": "අම්මා දන්නවා නම් බනියි. අන්න අර උණුවෙන් බාපු ටිකෙන් ඉල්ලගන්න, අලුත්.",
+        "en": "If your mother knew, she'd give you an earful. Ask for the fresh batch just off the heat.",
+        "how": "caring, practical"
+      },
+      {
+        "by": "man-0",
+        "si": "තැන්ක් යූ ඇන්ටි. ඇන්ටි කිව්වම මට හරියටම ගෙදර වගේ දැනුණා.",
+        "en": "Thank you, auntie. Hearing you say that felt just like home.",
+        "how": "warm, smiling"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w0-gps-directions",
+    "kind": "pair",
+    "voices": ["man-1", "woman-0"],
+    "when": "bus",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අන්කල්, සොරි කරදර කරනවට. නිදහස් චතුරශ්‍රයට යන්නේ මේ පැත්තෙන්ද?",
+        "en": "Uncle, sorry to bother you. Is Independence Square down this way?",
+        "how": "polite, lost"
+      },
+      {
+        "by": "man-1",
+        "si": "ෆෝන් එකේ මැප් එක බලාගෙන කැරකුණා නේද දුව? ඕක කොළඹ පාරවල් දන්නේ නෑ.",
+        "en": "Been spinning in circles staring at your phone map, haven't you dear? It doesn't know Colombo.",
+        "how": "teasing, gravelly"
+      },
+      {
+        "by": "woman-0",
+        "si": "හරියටම! විනාඩි පහළොවක් තිස්සේ එකම වටේ යනවා මං.",
+        "en": "Spot on! I've been walking in the same loop for fifteen minutes.",
+        "how": "laughing at herself, relieved"
+      },
+      {
+        "by": "man-1",
+        "si": "නුග ගහ ගාවින් වමට හැරෙන්න. කහ ගේට්ටුව පහු වෙද්දීම පේනවා.",
+        "en": "Turn left by the banyan tree. Right past the yellow gate you'll see it.",
+        "how": "clear, helpful"
+      },
+      {
+        "by": "woman-0",
+        "si": "අන්කල් නම් ෆෝන් මැප් එකට වඩා සීය ගුණයක් හොඳයි. තැන්ක් යූ!",
+        "en": "You're a hundred times better than maps, uncle. Thank you!",
+        "how": "bright, grateful"
+      }
+    ]
+  },
+  {
+    "id": "pair-m1w0-bargaining-lesson",
+    "kind": "pair",
+    "voices": ["man-1", "woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අන්කල්, මේ පිත්තල අලියා රුපියල් එක්දාස් අටසීයට දෙන්න පුළුවන්ද? ප්ලීස්.",
+        "en": "Uncle, could you possibly let this brass elephant go for eighteen hundred? Please.",
+        "how": "polite, hesitant"
+      },
+      {
+        "by": "man-1",
+        "si": "අයියෝ දුව, ප්ලීස් කියලා කේවල් කරන්න බෑ. පිටකොටුවේ නම් අමාරුවේ වැටෙයි.",
+        "en": "Ayyo dear, you can't bargain saying please like that. In Pettah they'd eat you alive.",
+        "how": "amused, teasing"
+      },
+      {
+        "by": "woman-0",
+        "si": "මට අඩු කරලා ඉල්ලන්න ටිකක් ලැජ්ජයි අන්කල්. කීයක් අඩු කරයිද?",
+        "en": "I feel a bit shy haggling, uncle. How much would you drop it?",
+        "how": "shy, smiling"
+      },
+      {
+        "by": "man-1",
+        "si": "මූණ රවලා, වෙන කඩේකට යනවා වගේ හැරෙන්න ඕනේ. ඔන්න ට්‍රික් එක.",
+        "en": "You have to frown and pretend you're walking to another shop. That's the trick.",
+        "how": "mischievous, chuckling"
+      },
+      {
+        "by": "woman-0",
+        "si": "හා, එහෙනම් මං දැන් රවාගෙන අනිත් පැත්ත හැරෙනවා. එක්දාස් හත්සීයට දෙන්න!",
+        "en": "Alright, I'm frowning and turning away right now. Give it for seventeen hundred!",
+        "how": "playful, laughing"
+      }
+    ]
+  },
+  {
+    "id": "phone-m0-boss-traffic",
+    "kind": "phone",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "හලෝ සර්, ඔව් සර්, මං දැන්ම එනවා. බොරැල්ල පහු කළා විතරයි.",
+        "en": "Hello sir, yes sir, I'm almost there. Just passed Borella.",
+        "how": "rushed, polite"
+      },
+      {
+        "by": "man-0",
+        "si": "නෑ සර්, ට්‍රැෆික් එක පොඩ්ඩක් හිරවෙලා. තව විනාඩි පහෙන් ලිෆ්ට් එකේ.",
+        "en": "No sir, traffic's just a tiny bit jammed. I'll be in the elevator in five minutes.",
+        "how": "bluffing, nervous"
+      },
+      {
+        "by": "man-0",
+        "si": "ස්ලයිඩ්ස් ටික? ඔව් සර්, ඔක්කොම ඊයේ රෑම හදලා ඉවර කළා.",
+        "en": "The slides? Yes sir, finished them all last night.",
+        "how": "quick, reassuring"
+      },
+      {
+        "by": "man-0",
+        "si": "හරි සර්, ඕකේ සර්. දැන්ම ඇතුළට එනවා.",
+        "en": "Yes sir, okay sir. Walking right in now.",
+        "how": "relieved, exhaling"
+      }
+    ]
+  },
+  {
+    "id": "phone-m0-friday-buddy",
+    "kind": "phone",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අඩෝ මචං! සිකුරාදා හවස වැඩේ තාම ෆික්ස්ද?",
+        "en": "Hey buddy! Is the Friday evening plan still on?",
+        "how": "casual, upbeat"
+      },
+      {
+        "by": "man-0",
+        "si": "නෑ බං, කසුන්ට තැන තෝරන්න දෙන්න එපා. ගිය පාර බිල් එකට පපුව හිරවුණා.",
+        "en": "No man, don't let Kasun pick the place. Seeing the bill last time gave me chest pain.",
+        "how": "laughing, teasing"
+      },
+      {
+        "by": "man-0",
+        "si": "ආ, එහෙනම් නියමයි! මැරීන් ඩ්‍රයිව් පැත්තේ පොඩි තැනක් බලමු.",
+        "en": "Oh, awesome then! Let's find a chill spot along Marine Drive.",
+        "how": "enthusiastic, relaxed"
+      },
+      {
+        "by": "man-0",
+        "si": "හරි මචං, හයහමාරට හම්බවෙමු. පරක්කු වෙන්න එපා හොඳේ.",
+        "en": "Alright man, see you at six-thirty. Don't be late, okay?",
+        "how": "friendly, breezy"
+      }
+    ]
+  },
+  {
+    "id": "phone-m0-mechanic-quote",
+    "kind": "phone",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "හලෝ අයියා, කාර් එක බැලුවද? ඉස්සරහෙන් ආපු සද්දේ මොකක්ද?",
+        "en": "Hello brother, did you check the car? What was that rattling sound up front?",
+        "how": "anxious, curious"
+      },
+      {
+        "by": "man-0",
+        "si": "මොකක්? තිස්පන්දාහක්? අයියෝ, පොඩි නට් එකක් බුරුල් වෙලා කියලා හිතුවේ!",
+        "en": "What? Thirty-five thousand? Ayyo, I thought it was just a loose nut!",
+        "how": "shocked, groaning"
+      },
+      {
+        "by": "man-0",
+        "si": "හරි අයියා, අලුත් පාර්ට් එක දාන්න. සැලරි ආවම ගෙවන්නද අහන්නත් බෑනේ.",
+        "en": "Alright brother, put the new part in. Can't exactly ask to pay after payday, can I.",
+        "how": "resigned, wry"
+      }
+    ]
+  },
+  {
+    "id": "phone-m0-sick-wife",
+    "kind": "phone",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "හලෝ, දැන් උණ ටිකක් අඩුයිද? මං කිව්ව විදියට බෙහෙත් බිව්වද?",
+        "en": "Hello, has your fever come down a bit? Did you take the medicine like I asked?",
+        "how": "gentle, worried"
+      },
+      {
+        "by": "man-0",
+        "si": "නෑ නෑ, උයන්න නැගිටින්න එපා! ළිපේ තියෙන සුප් එක ටිකක් බීලා නිදාගන්න.",
+        "en": "No no, don't get up to cook! Drink some of the soup on the stove and rest.",
+        "how": "firm yet tender"
+      },
+      {
+        "by": "man-0",
+        "si": "ආ, ඉඟුරුයි දෙහියිද? හරි, මං කඩෙන් අරන් කෙළින්ම ගෙදර එනවා.",
+        "en": "Oh, ginger and limes? Okay, I'll grab them at the shop and come straight home.",
+        "how": "caring, soft"
+      },
+      {
+        "by": "man-0",
+        "si": "හරි පැටියෝ, දොර ලොක් කරන් ඉන්න. විනාඩි විස්සෙන් එනවා.",
+        "en": "Okay sweetheart, keep the door locked. I'll be home in twenty minutes.",
+        "how": "loving, reassuring"
+      }
+    ]
+  },
+  {
+    "id": "phone-m1-wrong-delivery",
+    "kind": "phone",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "හලෝ, ඔයාලා එව්වේ මොනවද මේ? මං ඕඩර් කළේ පොඩි තේ පැකට් පනහක්!",
+        "en": "Hello, what on earth did you send me? I ordered fifty small tea packets!",
+        "how": "grumpy, sharp"
+      },
+      {
+        "by": "man-1",
+        "si": "ලොකු ගෝනි තුනක් බාලා ගිහින්. මගේ කඩේ ඉඩ තියෙනවද ඕවා තියන්න?",
+        "en": "They unloaded three huge sacks and left. Do I have room in my shop for those?",
+        "how": "exasperated, gravelly"
+      },
+      {
+        "by": "man-1",
+        "si": "හෙට බෑ ළමයෝ, අද හවසම ලොරිය එවලා මාරු කරලා දෙන්න.",
+        "en": "Not tomorrow, lad, send the lorry back this very evening and swap them.",
+        "how": "firm, impatient"
+      },
+      {
+        "by": "man-1",
+        "si": "හරි, බිල් එක මං ළඟ තියෙනවා. පහට කලින් එවන්න.",
+        "en": "Fine, I've got the invoice right here. Send them before five.",
+        "how": "curt, settling down"
+      }
+    ]
+  },
+  {
+    "id": "phone-m1-old-schoolmate",
+    "kind": "phone",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "අඩෝ රංජිත්! කොහොමද බං, කාලෙකින් කටහඬ ඇහුණේ!",
+        "en": "Hey Ranjith! How are you man, been ages since I heard your voice!",
+        "how": "delighted, booming"
+      },
+      {
+        "by": "man-1",
+        "si": "ගල්කිස්සේ හමුවීමට? එන්නම් බං, හැබැයි උඹේ තට්ටේ දිලිසෙනවද බලන්න.",
+        "en": "To the Mount Lavinia reunion? I'll be there man, mostly to see how shiny your bald head is.",
+        "how": "laughing, teasing"
+      },
+      {
+        "by": "man-1",
+        "si": "හරි හරි, නෝනට කියලා පරණ ෂර්ට් එක මැදගෙන එන්නම්. සෙනසුරාදා හම්බවෙමු.",
+        "en": "Alright alright, I'll iron my good shirt and be there. See you Saturday.",
+        "how": "warm, nostalgic"
+      }
+    ]
+  },
+  {
+    "id": "phone-m1-nephew-advice",
+    "kind": "phone",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "ආ පුතා, මොකද කටහඬ අවුල්? අලුත් ජොබ් එකේ ප්‍රශ්නයක්ද?",
+        "en": "Hey son, why the down voice? Trouble at the new job?",
+        "how": "gentle, attentive"
+      },
+      {
+        "by": "man-1",
+        "si": "පළවෙනි සතියෙම අස්වෙන්න හදන්න එපා ළමයෝ. බොස්ලා කෑගහනවා තමයි.",
+        "en": "Don't go quitting in your very first week, lad. Bosses yell, that's just how it is.",
+        "how": "steady, firm"
+      },
+      {
+        "by": "man-1",
+        "si": "මං පටන් ගත්තෙත් කඩේ අතුගාලා. මාස තුනක් ඉවසලා වැඩේ ඉගෙන ගන්න.",
+        "en": "I started out sweeping shop floors too. Stick it out three months and learn the ropes.",
+        "how": "wise, encouraging"
+      },
+      {
+        "by": "man-1",
+        "si": "අන්න හරි. හවසට කඩේ පැත්තේ එන්න, තේ එකක් බොන ගමන් කතා කරමු.",
+        "en": "That's the spirit. Drop by the shop this evening, we'll talk over tea.",
+        "how": "warm, supportive"
+      }
+    ]
+  },
+  {
+    "id": "phone-w0-terrible-date",
+    "kind": "phone",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අනේ හලෝ! ඔයාට අහන්න ඕනේ, ඒ ඩේට් එක ෆුල් ඩිසාස්ටර් එකක්!",
+        "en": "Oh hello! You have to hear this, that date was a total disaster!",
+        "how": "gossiping, laughing"
+      },
+      {
+        "by": "woman-0",
+        "si": "පැය දෙකක් තිස්සේ ජිම් රුටීන් කියෙව්වා. මගෙන් එක ප්‍රශ්නයක් ඇහුවේ නෑ!",
+        "en": "He talked about his gym routine for two straight hours. Didn't ask me a single question!",
+        "how": "indignant, dramatic"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඒ මදිවට යද්දී මගේ නමත් වැරැද්දුවා! ෂුවර් එකට තව කවුරුහරි මතක් වෙලා.",
+        "en": "On top of that he got my name wrong when leaving! Definitely had someone else in mind.",
+        "how": "amused, outraged"
+      },
+      {
+        "by": "woman-0",
+        "si": "නෑ අනේ, බ්ලොක් කළා දැන්ම. රෑට කෝල් එකක් ගන්නම්, ඔක්කොම කියන්නම්.",
+        "en": "No way, I blocked him already. I'll call you tonight and tell you everything.",
+        "how": "breezy, giggly"
+      }
+    ]
+  },
+  {
+    "id": "phone-w0-lost-delivery",
+    "kind": "phone",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "හලෝ අයියා, ඩිලිවරි එකද? නෑ, ඔයා ඇවිල්ලා තියෙන්නේ පිටිපස්සේ පාරට.",
+        "en": "Hello brother, is this the delivery? No, you've gone down the back lane.",
+        "how": "patient, clear"
+      },
+      {
+        "by": "woman-0",
+        "si": "ෆාමසිය පහු කරලා දකුණට නෙවෙයි, වමට. කොළ පාට ගේට්ටුවක් තියෙන්නේ.",
+        "en": "Past the pharmacy, not right—left. It's the green gate.",
+        "how": "slightly impatient, guiding"
+      },
+      {
+        "by": "woman-0",
+        "si": "අන්න හරි, මට පේනවා! මං දැන් පහළට එනවා අයියා.",
+        "en": "Yes right there, I see you! Coming down right now, brother.",
+        "how": "relieved, bright"
+      }
+    ]
+  },
+  {
+    "id": "phone-w0-exam-results",
+    "kind": "phone",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අම්මා! රිසල්ට්ස් ආවා! අම්මා ඉඳගෙනද ඉන්නේ?",
+        "en": "Mom! The results are out! Are you sitting down?",
+        "how": "thrilled, breathless"
+      },
+      {
+        "by": "woman-0",
+        "si": "ෆේල් වෙයි කියලා මං අඬපු සබ්ජෙක්ට් එකට ඒ එකක් ඇවිල්ලා!",
+        "en": "I got an A in the exact subject I cried over thinking I failed!",
+        "how": "overjoyed, tearing up"
+      },
+      {
+        "by": "woman-0",
+        "si": "ඔව් අම්මා, දෙපාරක් චෙක් කළා. මගේ ඉන්ඩෙක්ස් නම්බර් එකමයි!",
+        "en": "Yes mom, I checked twice. It's definitely my index number!",
+        "how": "laughing, emotional"
+      },
+      {
+        "by": "woman-0",
+        "si": "තාත්තටත් කියන්න! මං හවසට කේක් එකක් අරන්ම ගෙදර එනවා.",
+        "en": "Tell dad too! I'm picking up a cake on my way home this evening.",
+        "how": "beaming, warm"
+      }
+    ]
+  },
+  {
+    "id": "phone-w0-cancel-hangout",
+    "kind": "phone",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අනේ සොරි, මට අද හවස කැෆේ එකට එන්න වෙන්නේ නෑ වගේ.",
+        "en": "Oh I'm so sorry, looks like I can't make it to the cafe this evening.",
+        "how": "apologetic, tired"
+      },
+      {
+        "by": "woman-0",
+        "si": "බොස් දැන් විනාඩි පහකට කලින් අලුත් ප්‍රසන්ටේෂන් එකක් දුන්නා හෙට උදේට.",
+        "en": "My boss just dumped a brand-new presentation on me five minutes ago for tomorrow morning.",
+        "how": "stressed, sighing"
+      },
+      {
+        "by": "woman-0",
+        "si": "තරහ වෙන්න එපා. හෙට අයිස් කොෆි මගේ ගාණේ, ප්‍රොමිස්!",
+        "en": "Don't be mad. Tomorrow's iced coffee is on me, I promise!",
+        "how": "sweet, sincere"
+      }
+    ]
+  },
+  {
+    "id": "phone-w1-husband-stove",
+    "kind": "phone",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "හලෝ, ළිපේ පරිප්පු එක උතුරනවද බලන්නකෝ! ගින්දර අඩු කරන්න.",
+        "en": "Hello, check if the dhal on the stove is boiling over! Turn the flame down.",
+        "how": "frantic, half laughing"
+      },
+      {
+        "by": "woman-1",
+        "si": "නෑ අනේ, ඒ සීනි බෝතලේ! තුනපහ ටින් එක තියෙන්නේ දකුණු පැත්තේ කෙළවරේ.",
+        "en": "No dear, that's the sugar jar! The curry powder tin is on the far right.",
+        "how": "exasperated, amused"
+      },
+      {
+        "by": "woman-1",
+        "si": "හැඳි බාගයක් විතරයි දාන්නේ, පුරවලා දාන්න එපා! ඊට පස්සේ කලවම් කරන්න.",
+        "en": "Only half a spoon, don't heap it! Now give it a stir.",
+        "how": "firm, bossy warmly"
+      },
+      {
+        "by": "woman-1",
+        "si": "හරි හරි, දැන් ළිප ඕෆ් කරන්න. මං විනාඩි දහයෙන් ගෙදර.",
+        "en": "Okay okay, turn the stove off now. I'll be home in ten minutes.",
+        "how": "relieved, affectionate"
+      }
+    ]
+  },
+  {
+    "id": "phone-w1-kandy-sister",
+    "kind": "phone",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "ආ අක්කා, කොහොමද? නුවරට දැන් හරි සීතල ඇති නේද?",
+        "en": "Hey sister, how are you? Must be lovely and cool in Kandy right now, huh?",
+        "how": "warm, chatty"
+      },
+      {
+        "by": "woman-1",
+        "si": "මෙහෙ නම් පුදුම රස්නෙයි. අක්කගේ දණහිසේ අමාරුව දැන් ටිකක් අඩුද?",
+        "en": "It's unbelievably hot down here. Is your knee pain any better now?",
+        "how": "caring, gentle"
+      },
+      {
+        "by": "woman-1",
+        "si": "අන්න මං ලුණු දෙහි බෝතලයක් හැදුවා. හෙට මල්ලි අතේ එවන්නම්.",
+        "en": "Oh, I made a jar of lime pickle. I'll send it up with our brother tomorrow.",
+        "how": "pleased, generous"
+      },
+      {
+        "by": "woman-1",
+        "si": "හරි අක්කා, පරිස්සමින් ඉන්න. ඉරිදා රෑට ආයේ කතා කරන්නම්.",
+        "en": "Alright sister, take good care. I'll call you again Sunday night.",
+        "how": "loving, warm"
+      }
+    ]
+  },
+  {
+    "id": "phone-w1-son-umbrella",
+    "kind": "phone",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "පුතා, ඔයා ටියුෂන් ගියේ කුඩයක්වත් අරන් නෙවෙයි නේද?",
+        "en": "Son, you went off to tuition without even taking an umbrella, didn't you?",
+        "how": "scolding, alert"
+      },
+      {
+        "by": "woman-1",
+        "si": "මෙහෙ අහස කළු කරලා එනවා! හැමදාම කිව්වට අහන්නේ නෑ.",
+        "en": "The sky's turning pitch black here! I tell you every single day and you never listen.",
+        "how": "worried, lecturing"
+      },
+      {
+        "by": "woman-1",
+        "si": "වැස්සොත් තෙමීගෙන පයින් එන්න එපා. වීල් එකක් අරන් එන්න, මං ගෙවන්නම්.",
+        "en": "If it rains, don't walk home getting drenched. Take a tuk-tuk, I'll pay at the gate.",
+        "how": "loving, softening"
+      }
+    ]
+  },
+  {
+    "id": "bye-m0-boss-calling",
+    "kind": "bye",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අයියෝ බොස් කෝල් කරනවා මල්ලි, මං දුවන්න ඕනේ!",
+        "en": "Ayyo my boss is ringing, brother, I have to run!",
+        "how": "rushed, panicked"
+      }
+    ]
+  },
+  {
+    "id": "bye-m0-lunch-break",
+    "kind": "bye",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "තව කතා කළොත් ලන්ච් බ්‍රේක් එකත් ඉවර වෙනවා. පස්සේ සෙට් වෙමු මල්ලි!",
+        "en": "Chat any longer and my whole lunch break's gone. Catch you later, brother!",
+        "how": "joking, breezy"
+      }
+    ]
+  },
+  {
+    "id": "bye-m0-wife-missed-calls",
+    "kind": "bye",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "ගෙදරින් මිස්ඩ් කෝල් තුනයි. දැන් නොගියොත් ඉවරයි මල්ලි, යන්නම්!",
+        "en": "Three missed calls from home. If I don't leave now I'm dead, brother, gotta go!",
+        "how": "sheepish, amused"
+      }
+    ]
+  },
+  {
+    "id": "bye-m0-brain-fried",
+    "kind": "bye",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "අද මොළේ හොඳටම මහන්සියි මල්ලි. ගෙදර ගිහින් නිදාගන්න ඕනේ, යන්නම්.",
+        "en": "My brain is completely fried today, brother. Need to get home and sleep, bye.",
+        "how": "exhausted, polite"
+      }
+    ]
+  },
+  {
+    "id": "bye-m0-bank-closing",
+    "kind": "bye",
+    "voices": ["man-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-0",
+        "si": "තුනට කලින් බැංකුවට පනින්න ඕනේ මල්ලි. ආයේ දවසක කතා කරමු!",
+        "en": "Have to make the bank before three, brother. Let's talk another day!",
+        "how": "urgent, stressed"
+      }
+    ]
+  },
+  {
+    "id": "bye-m1-cat-buns",
+    "kind": "bye",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "කඩේ බනිස් ටික පූසා කන්න කලින් යන්න ඕනේ පුතා. පරිස්සමින්!",
+        "en": "Better get back before the cat eats all the buns in my shop, son. Take care!",
+        "how": "teasing, gravelly"
+      }
+    ]
+  },
+  {
+    "id": "bye-m1-sore-knees",
+    "kind": "bye",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "ගොඩක් වෙලා හිටන් ඉඳලා දණහිස් රිදෙනවා. හෙවණේ ටිකක් ඉඳගන්න යනවා පුතා.",
+        "en": "My knees ache from standing too long. Going to sit in the shade a bit, son.",
+        "how": "tired, dry humor"
+      }
+    ]
+  },
+  {
+    "id": "bye-m1-go-earn-hire",
+    "kind": "bye",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "නාකි මාත් එක්ක කියවන්නේ නැතුව ගිහින් හයර් එකක් ගහන්න පුතා!",
+        "en": "Stop chatting with an old man and go pick up a hire, son!",
+        "how": "warm, gruff"
+      }
+    ]
+  },
+  {
+    "id": "bye-m1-cold-tea",
+    "kind": "bye",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "මගේ හවස තේ එක නිවෙනවා ඇති පුතා. පත්තරේ ටිකක් බලන්න යනවා.",
+        "en": "My afternoon tea must be getting cold, son. Going to read the paper.",
+        "how": "relaxed, amused"
+      }
+    ]
+  },
+  {
+    "id": "bye-m1-locked-gate",
+    "kind": "bye",
+    "voices": ["man-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "man-1",
+        "si": "කළුවර වෙන්න කලින් ගෙදර නොගියොත් නෝනා ගේට්ටුව ලොක් කරයි. ගිහින් එන්නම්!",
+        "en": "If I'm not home before dark my wife will lock the gate. Off I go!",
+        "how": "playful, wry"
+      }
+    ]
+  },
+  {
+    "id": "bye-w0-lecture-sprint",
+    "kind": "bye",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අයියෝ විනාඩි පහෙන් ලෙක්චර් එක! මං දුවන්න ඕනේ අයියා, බායි!",
+        "en": "Ayyo lecture starts in five minutes! I have to sprint, brother, bye!",
+        "how": "rushed, bright"
+      }
+    ]
+  },
+  {
+    "id": "bye-w0-friends-cafe",
+    "kind": "bye",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "යාළුවෝ කැෆේ එකේ ඉඳන් මැසේජ් ගහනවා අයියා. පස්සේ හම්බවෙමු!",
+        "en": "My friends are blowing up my phone from the cafe, brother. See you later!",
+        "how": "cheerful, apologetic"
+      }
+    ]
+  },
+  {
+    "id": "bye-w0-find-charger",
+    "kind": "bye",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "ෆෝන් එක ඕෆ් වෙන්න යනවා, චාර්ජර් එකක් හොයාගන්න ඕනේ. යන්නම් අයියා!",
+        "en": "My phone's about to die, need to find a charger quick. Gotta go, brother!",
+        "how": "flustered, polite"
+      }
+    ]
+  },
+  {
+    "id": "bye-w0-midnight-assignment",
+    "kind": "bye",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "රෑ දොළහට කලින් අසයින්මන්ට් එක දාන්න ඕනේ. පස්සේ කතා කරමු අයියා!",
+        "en": "Got an assignment due before midnight. Talk later, brother!",
+        "how": "stressed, smiling"
+      }
+    ]
+  },
+  {
+    "id": "bye-w0-spotted-bus",
+    "kind": "bye",
+    "voices": ["woman-0"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-0",
+        "si": "අන්න මගේ බස් එක වංගුවෙන් හැරෙනවා! සොරි අයියා, අත දාන්න දුවනවා!",
+        "en": "Oh, my bus is turning the corner! Sorry brother, running to flag it down!",
+        "how": "excited, hasty"
+      }
+    ]
+  },
+  {
+    "id": "bye-w1-fish-spoiling",
+    "kind": "bye",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මල්ලේ තියෙන මාළු ටික අව්වේ නරක් වෙයි පුතා. මං ඉක්මනට යන්නම්!",
+        "en": "The fish in my bag will spoil in this sun, son. Let me hurry home!",
+        "how": "practical, hurried"
+      }
+    ]
+  },
+  {
+    "id": "bye-w1-dinner-stove",
+    "kind": "bye",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මෙහෙ කියව කියව හිටියට තාම රෑට උයලත් නෑ. මං යනවා පුතා!",
+        "en": "Standing here chatting and I haven't even started dinner yet. I'm off, son!",
+        "how": "amused, bustling"
+      }
+    ]
+  },
+  {
+    "id": "bye-w1-grandson-waiting",
+    "kind": "bye",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "මං පරක්කු වුණොත් පොඩි මුණුබුරා අඬනවා පුතා. ආයේ දවසක කතා කරමු.",
+        "en": "My little grandson gets fussy if I'm late, son. Let's chat another day.",
+        "how": "fond, warm"
+      }
+    ]
+  },
+  {
+    "id": "bye-w1-drink-water",
+    "kind": "bye",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "හරි පුතා, මං යන්නම්. වතුර ටිකක් බීලා පරිස්සමින් එළවන්න හොඳේ.",
+        "en": "Alright son, I'll get going. Drink plenty of water and drive safely, okay?",
+        "how": "motherly, gentle"
+      }
+    ]
+  },
+  {
+    "id": "bye-w1-spare-key",
+    "kind": "bye",
+    "voices": ["woman-1"],
+    "when": "any",
+    "turns": [
+      {
+        "by": "woman-1",
+        "si": "අල්ලපු ගෙදර නංගි ගේට්ටුව ළඟ යතුර ඉල්ලන් ඇති. ගිහින් එන්නම් පුතා!",
+        "en": "My neighbor is waiting by the gate for the spare key. Off I go, son!",
+        "how": "apologetic, rushed"
+      }
+    ]
+  }
+]

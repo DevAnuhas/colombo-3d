@@ -16,6 +16,8 @@ export interface Act {
   guard?: boolean
   hands?: 'up' | 'head' | 'wave'
   phone?: boolean
+  /** Speaking, with the hands as well. */
+  talk?: boolean
   umbrella?: boolean
   /** Chopping kottu with a blade in each hand, or paying out the string of a kite: how far through the round, from 0 to 1. */
   chop?: number

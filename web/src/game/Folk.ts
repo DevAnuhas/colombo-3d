@@ -5,10 +5,12 @@ import type { Role } from '../render/wardrobe'
 import type { Collision } from '../ride/Collision'
 import { random } from '../world/plants'
 import type { Fields } from '../world/surfaces'
+import { friends } from './conversations'
 import type { Motor } from './Motors'
 import { QUALITY, thrift } from '../quality'
 import type { Report } from './Police'
 import { along, angle, bearing, distance, type Point, type Roads, type Segment } from './Roads'
+import { voiceOf } from './voices'
 
 export type Mood = 'stroll' | 'flee' | 'dive' | 'down' | 'rise' | 'cower' | 'yield' | 'call' | 'fight' | 'stand' | 'go' | 'duty' | 'chat' | 'post'
 export interface Person extends Point {
@@ -47,7 +49,11 @@ export interface Person extends Point {
   /** Part of the crowd that walks the pavements of the streets nearby. */
   walk?: { line: Segment; side: number; sign: number; wait: number; pace: number }
   /** Where somebody stands who is there for a reason, like a bus or a stall, and what they do. They come back to it. */
-  post?: Point & { heading: number; act?: Act; bus?: boolean }
+  post?: Point & { heading: number; act?: Act; bus?: boolean; /** What is sold there. */ cart?: string }
+  /** Whom they talk to instead of the player, or nobody that one can see, on the phone. */
+  beside?: Person | 'phone'
+  /** Whom they walk with. */
+  mate?: Person
 }
 /** The player, as far as everybody else is concerned. */
 export interface Target extends Point { y: number; speed: number; heading: number; onFoot: boolean; down: boolean }
@@ -149,7 +155,12 @@ export class Folk {
     for (let i = 0; i < 32 && this.nearby.length; i++) {
       const spot = this.pavement(player)
       if (!spot || this.walkers.some((w) => distance(spot.p, w) < 2.4)) continue
-      this.enter(spot.p, spot)
+      const who = this.enter(spot.p, spot), next = along(who, who.heading, 0, 0.78)
+      if (this.rand() > 0.4 || !this.valid(next)) return
+      const i = this.slots.findLastIndex((id) => friends(voiceOf(id, 'street'), voiceOf(who.as, 'street')))
+      if (i < 0) return
+      this.slots.push(...this.slots.splice(i, 1))
+      this.enter(next, spot).mate = who
       return
     }
   }
@@ -198,7 +209,7 @@ export class Folk {
     who.mood = mood
     who.time = 0
     who.lasts = lasts
-    who.act = undefined
+    who.act = who.beside = undefined
   }
   /** Still able to do something about it. */
   up(who: Person) { return who.mood !== 'down' && who.mood !== 'rise' && who.mood !== 'dive' && who.hp > 0 }
@@ -440,10 +451,14 @@ export class Folk {
         else this.move(who, post.heading, 0, dt)
         return
       }
-      case 'chat':
-        this.move(who, bearing(who, player), 0, dt)
-        if (over || !player.onFoot || distance(who, player) > 5) this.settle(who)
+      case 'chat': {
+        const { beside } = who
+        if (beside === 'phone') this.move(who, who.heading, 0, dt)
+        else if (beside) this.go(who, bearing(who, beside), who.post || distance(who, beside) < 1.25 ? 0 : 1.3, dt)
+        else this.move(who, bearing(who, player), 0, dt)
+        if (over || (!beside && (!player.onFoot || distance(who, player) > 5))) this.settle(who)
         return
+      }
       default:
         if (who.walk) this.stroll(who, who.walk, dt)
     }
@@ -479,7 +494,24 @@ export class Folk {
     const at = (p.x - line.a.x) * Math.sin(line.heading) - (p.z - line.a.z) * Math.cos(line.heading)
     return bearing(p, along(line.a, line.heading, at + sign * 2, side))
   }
+  /** Next to somebody, or behind them where it is narrow. */
+  private follow(who: Person, mate: Person, walk: NonNullable<Person['walk']>, dt: number) {
+    const far = distance(who, mate)
+    if (!mate.walk || (mate.mood !== 'stroll' && mate.mood !== 'chat') || far > 9 || !this.walkers.includes(mate)) {
+      who.mate = undefined
+      return false
+    }
+    Object.assign(walk, { line: mate.walk.line, side: mate.walk.side, sign: mate.walk.sign })
+    const next = along(mate, mate.heading, -0.1, 0.78), to = this.valid(next) ? next : along(mate, mate.heading, -1), gap = distance(who, to), pace = gap > 0.1 ? Math.min(2.6, mate.speed + gap * 1.6) : mate.speed
+    const h = gap > 0.4 ? bearing(who, to) : mate.heading, p = along(who, h, Math.min(gap, pace * dt))
+    who.heading += angle(h, who.heading) * Math.min(1, dt * 7)
+    who.speed = pace
+    if (this.valid(p) || !this.valid(who)) Object.assign(who, p)
+    else who.speed = 0
+    return true
+  }
   private stroll(who: Person, walk: NonNullable<Person['walk']>, dt: number) {
+    if (who.mate && this.follow(who, who.mate, walk, dt)) return
     walk.wait -= dt
     const { line, sign } = walk
     const at = (who.x - line.a.x) * Math.sin(line.heading) - (who.z - line.a.z) * Math.cos(line.heading)
@@ -508,7 +540,7 @@ export class Folk {
       case 'call': return { phone: true }
       case 'fight': return { guard: true, punch: punch * (who.time % 2 > 1 ? 1 : -1) }
       case 'stand': return who.lasts === Infinity ? { hands: 'wave' } : undefined
-      case 'post': return who.speed < 0.1 && who.post?.act ? who.post.act : this.covered(who) ? { umbrella: true } : undefined
+      case 'post': case 'chat': if (!who.post && who.mood === 'chat') return who.act ?? (this.covered(who) ? { umbrella: true } : undefined); return who.act ? who.act : who.speed < 0.1 && who.post?.act ? who.post.act : this.covered(who) ? { umbrella: true } : undefined
       default: return who.act ?? (who.walk && this.covered(who) ? { umbrella: true } : undefined)
     }
   }

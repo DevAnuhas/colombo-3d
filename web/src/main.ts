@@ -112,6 +112,7 @@ async function start() {
   const { settings } = save
   game.sound.volume = settings.volume
   game.sound.muted = settings.muted
+  game.sound.voices = settings.voices
   const level = levels.find((l) => l === settings.quality)
   if (level) graphics.pick(level)
 
@@ -244,7 +245,7 @@ async function start() {
     get route() { return game.route.map(({ x, z }) => ({ x, z })) },
     get vehicles() { return game.motors.list.map((m) => ({ id: m.id, kind: m.kind, x: m.x, y: m.y, z: m.z, heading: m.heading, pace: m.pace, hp: m.hp, dents: [...m.dents], driver: m.driver?.role ?? null, mine: m === game.ride, wreck: m.wreck })) },
     get people() { return [...game.folk.all()].map(({ id, x, z, role, mood, hp, heading, speed }) => ({ id, x, z, role, mood, hp, heading, speed })) },
-    get speech() { return game.talk.now.map(({ line: [si, en] }) => ({ si, en })) },
+    get speech() { return game.talk.now.map(({ line: [si, en], voice, heard }) => ({ si, en, voice, heard })) },
     get muted() { return game.sound.muted },
     get jumpHeight() { return game.air },
     get flying() { return !!game.flyer?.aloft },

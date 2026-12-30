@@ -201,7 +201,7 @@ export class People {
     life.round += (Math.sign(life.speed) * dt * pace) / (short + (long - short) * runs)
     const away = this.away(x, y + 0.9, z)
     if (away === null || this.count === MOST) return
-    const { body } = this, stands = 1 - life.walks, grounded = 1 - life.flies, pause = does ? (does.phone ? 'phone' : 'idle') : who.pause
+    const { body } = this, stands = 1 - life.walks, grounded = 1 - life.flies, pause = does ? (does.phone ? 'phone' : does.talk ? 'talk' : 'idle') : who.pause
     body.begin(looks[who.look])
     body.add(pause, life.clock / tracks[pause].seconds, stands * grounded)
     body.add(who.gait, life.round, life.walks * (1 - runs) * grounded)

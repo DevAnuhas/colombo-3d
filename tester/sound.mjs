@@ -24,6 +24,7 @@ async function render(name) {
   const drive = (kind, top, over) => ({ long: over + 5, at: (t) => { const lift = 1.2 + over, v = t < lift ? go(t, 1.2, over, top) : Math.max(0, top - (t - lift) * top * 0.24); return { car: { kind, speed: v, sliding: false }, throttle: t > 1.2 && t < lift ? 1 : 0, horn: t > lift + 1.4 && t < lift + 1.9 ? { kind } : null } }, events: [] })
   const pass = (id, kind, from, speed, z) => (t) => ({ id, kind, speed: Math.abs(speed), x: (t - from) * speed, z })
   const cars = [pass(1, 'tuktuk', 3, 9, -5), pass(2, 'ctb-bus', 6, -8, -9), pass(3, 'hatch', 8, 13, -5), pass(4, 'scooter', 5, -11, -8)]
+  const talk = []
   const scenes = {
     tuktuk: drive('tuktuk', 17, 9), hatch: drive('hatch', 33, 11), bus: drive('ctb-bus', 17, 10), scooter: drive('scooter', 22, 7),
     helicopter: { long: 14, at: (t) => ({ car: { kind: 'helicopter', speed: go(t, 4, 8, 50), rotor: Math.min(1, Math.max(0.15, (t - 1.1) / 2)) }, throttle: t > 3 && t < 11 ? 1 : 0, horn: null, up: Math.max(0, t - 3) * 10 }), events: [] },
@@ -36,6 +37,10 @@ async function render(name) {
     street: {
       long: 12, at: () => ({ car: null, throttle: 0, horn: null }),
       events: [...Array.from({ length: 26 }, (_, i) => [1 + i * 0.161, 'kottu', [1, 0.55, 0.8, 0.5, 1, 0.6][i % 6], { x: 2, z: -2 }]), ...[5.6, 6.5, 7.1, 7.6].map((t) => [t, 'bark', 1, { x: -4, z: -3 }]), ...[8.4, 9.4, 10].map((t) => [t, 'crow', 1, { x: 8, z: -6 }])],
+    },
+    voices: {
+      long: 12,
+      at: (t) => { const said = [[0.5, 3, 'hero', 'කොහොමද?', 1], [3, 7, 'woman-0', 'හොඳින් ඉන්නවා. ඔයාට කොහොමද?', -2], [6.5, 11, 'man-1', 'තාම නෑ. පැය බාගයක් ඉඳන් බලන් ඉන්නවා!', 5]]; for (const [i, [from, , voice, words, x]] of said.entries()) (talk[i] ??= { who: { x, y: 0, z: -3 }, line: [words, ''], voice, lift: 2, time: 0, lasts: 9 }).time = t - from; return { car: null, throttle: 0, horn: null, others: cars.map((c) => c(t)), talk: { now: talk.filter((_, i) => t >= said[i][0] && t < said[i][1]) } } }, events: [],
     },
     crashes: { long: 7, at: () => ({ car: null, throttle: 0, horn: null }), events: [[0.6, 'crash', 0.3], [1.6, 'crash', 0.6], [2.9, 'crash', 1.1], [4.6, 'crash', 1.1]] },
   }
@@ -61,13 +66,13 @@ function save(name, pcm) {
   h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
   writeFileSync(`${out}sound-${name}.wav`, Buffer.concat([h, pcm]))
 }
-for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes', 'storm', 'street']) {
+for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes', 'storm', 'street', 'voices']) {
   const { peak, start, later, wav } = await page.evaluate(render, name)
   save(name, Buffer.from(wav, 'base64'))
   console.log(name.padEnd(8), 'peak', peak.toFixed(2), ' idling', start.toFixed(3), ' halfway', later.toFixed(3))
   assert(later > 0.01, name + ' is silent')
   assert(peak < 1, name + ' clips')
-  if (!['mayhem', 'crashes', 'storm', 'street'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
+  if (!['mayhem', 'crashes', 'storm', 'street', 'voices'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
 }
 await browser.close()
 await server.close()

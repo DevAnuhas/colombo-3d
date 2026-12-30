@@ -1,21 +1,21 @@
-/** What people say, in spoken Sinhala, and what it means in English. */
-export type Line = readonly [si: string, en: string]
+/** What people say, in spoken Sinhala, and what it means in English. Some words only men use on the street. */
+export type Line = readonly [si: string, en: string, only?: 'man']
 /** The player says one thing, and somebody answers. */
 export type Exchange = readonly [ask: Line, answer: Line]
 
 export const lines = {
   /** Jumped out of the way of a vehicle. */
-  dodge: [['අඩෝ! ඇස් පේන්නේ නැද්ද?', 'Hey! Can’t you see?'], ['බලාගෙන යනවා!', 'Watch where you’re going!'], ['අයියෝ! පිස්සුද?', 'Ayyo! Are you crazy?'], ['අම්මෝ! යන්තම් බේරුණා!', 'Oh my! That was close!']],
+  dodge: [['අඩෝ! ඇස් පේන්නේ නැද්ද?', 'Hey! Can’t you see?', 'man'], ['බලාගෙන යනවා!', 'Watch where you’re going!'], ['අයියෝ! පිස්සුද?', 'Ayyo! Are you crazy?'], ['අම්මෝ! යන්තම් බේරුණා!', 'Oh my! That was close!']],
   hurt: [['අයියෝ! රිදුණා!', 'Ow! That hurt!'], ['ඇයි මේ? මං මොනවද කළේ?', 'Why? What did I do?'], ['අම්මෝ!', 'Oh, mother!']],
-  fight: [['වරෙන් බලන්න!', 'Come on then!'], ['උඹට මං පෙන්නන්නම්!', 'I’ll show you!']],
+  fight: [['වරෙන් බලන්න!', 'Come on then!', 'man'], ['උඹට මං පෙන්නන්නම්!', 'I’ll show you!']],
   flee: [['දුවන්න! දුවන්න!', 'Run! Run!'], ['කවුරුහරි උදව් කරන්න!', 'Somebody help!'], ['අනේ, මාව බේරගන්න!', 'Please, save me!']],
   cower: [['අනේ, වෙඩි තියන්න එපා!', 'Please don’t shoot!'], ['බුදු අම්මෝ!', 'Oh, dear mother!']],
   yield: [['සල්ලි ගන්න, මට මොකුත් කරන්න එපා!', 'Take the money, don’t hurt me!'], ['අනේ, වෙඩි තියන්න එපා!', 'Please don’t shoot!']],
   call: [['හලෝ, පොලිසියද? ඉක්මනට එන්න!', 'Hello, police? Come quickly!'], ['හලෝ, 119 ද? මෙතන ප්‍රශ්නයක්!', 'Hello, is that 119? There’s trouble here!']],
   /** Thrown out of their vehicle. */
-  jacked: [['ඒයි! ඒ මගේ වාහනේ!', 'Hey! That’s my vehicle!'], ['හොරා! හොරා!', 'Thief! Thief!'], ['මගේ වාහනේ දීපන්!', 'Give me back my vehicle!']],
+  jacked: [['ඒයි! ඒ මගේ වාහනේ!', 'Hey! That’s my vehicle!'], ['හොරා! හොරා!', 'Thief! Thief!'], ['මගේ වාහනේ දීපන්!', 'Give me back my vehicle!', 'man']],
   /** Got out after a crash. */
-  crash: [['බලලා එලවනවා බං!', 'Look where you’re driving, man!'], ['මේකට කවුද ගෙවන්නේ?', 'Who’s going to pay for this?'], ['අයියෝ, මගේ වාහනේ!', 'Ayyo, my vehicle!']],
+  crash: [['බලලා එලවනවා බං!', 'Look where you’re driving, man!', 'man'], ['මේකට කවුද ගෙවන්නේ?', 'Who’s going to pay for this?'], ['අයියෝ, මගේ වාහනේ!', 'Ayyo, my vehicle!']],
   halt: [['නවතිනවා! පොලිසිය!', 'Stop! Police!'], ['දුවන්න එපා!', 'Don’t run!'], ['එතනම ඉන්නවා!', 'Stay right there!']],
   /** Waits for a tuk-tuk. */
   hail: [['ත්‍රීවීල්! මෙහෙට!', 'Three-wheeler! Over here!'], ['මල්ලි, හයර් එකක් යමුද?', 'Brother, can you take a hire?']],
@@ -75,3 +75,5 @@ export const local: Record<string, Exchange[]> = {
 
 /** What a passenger asks for. `$` is where to, already in the right case. */
 export const rides: Line[] = [['$ යමුද?', 'Shall we go to $?'], ['$ යන්න පුළුවන්ද?', 'Can you go to $?'], ['මට පරක්කුයි! ඉක්මනට $ යමු.', 'I’m late! Quickly, to $.']]
+/** Each destination has its own way of being asked for. */
+export const hire = (stop: number, to: string, name: string): Line => { const [si, en] = rides[stop % rides.length]; return [si.replace('$', to), en.replace('$', name)] }

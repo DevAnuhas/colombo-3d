@@ -69,7 +69,7 @@ export class Halts {
         if (folk.alight({ ...back, y: bus.y })) this.count.off++
       }
       h.crowd.forEach((who, i) => {
-        if (who.mood === 'post' && b.time > 0.5 + i * 0.6 && bus.left > 1.2) {
+        if ((who.mood === 'post' || (who.mood === 'chat' && who.beside)) && b.time > 0.5 + i * 0.6 && bus.left > 1.2) {
           folk.set(who, 'go')
           who.goal = distance(who, front) < distance(who, back) + 1.5 ? front : back
         }

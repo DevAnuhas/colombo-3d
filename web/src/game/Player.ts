@@ -1,5 +1,5 @@
 /** The player on foot: running, jumping, getting hurt and getting up again. */
-import type { Act } from '../render/acting'
+import type { Act, snacks } from '../render/acting'
 import { OVERHEAD, type Collision } from '../ride/Collision'
 import type { Controls } from '../ride/Vehicle'
 import type { Fields } from '../world/surfaces'
@@ -37,6 +37,8 @@ export class Player {
   /** From 1 to 0 while a fist flies. */
   punch = 0
   bag = false
+  /** What they eat, and seconds left of it. */
+  snack: { what: keyof typeof snacks; left: number } | null = null
   /** Seconds since something last hurt. */
   calm = 60
   private left = false
@@ -94,6 +96,7 @@ export class Player {
     if (this.hp > 0 && this.hp < 50 && this.calm > 5) this.hp = Math.min(50, this.hp + dt * 5)
     this.cooldown -= dt
     this.raised -= dt
+    if (this.snack && ((this.snack.left -= dt) < 0 || this.down > 0 || this.punch > 0 || this.aiming)) this.snack = null
     this.kick = Math.max(0, this.kick - dt * 7)
     if (this.reloading > 0 && (this.reloading -= dt) <= 0) {
       const more = Math.min(CLIP - this.clip, this.ammo)
@@ -207,6 +210,7 @@ export class Player {
     const gun = this.armed, bag = this.bag
     if (gun && (this.aiming || this.raised > 0) && this.reloading <= 0) return { gun, bag, aim: { pitch: this.pitch, twist: this.twist, kick: this.kick } }
     if (this.punch > 0) return { punch: (1 - this.punch) * (this.left ? -1 : 1) || 0.01, bag }
+    if (this.snack) return { snack: { what: this.snack.what, bite: Math.sin(this.snack.left * 3.4) * 1.6 }, bag }
     return gun || bag ? { gun, bag } : undefined
   }
   /** For somebody dead on their feet. */

@@ -33,6 +33,10 @@ async function render(name) {
       events: [[8.2, 'crash', 1.1, { x: 6, z: -5 }], [8.5, 'woman', 1, { x: 9, z: -2 }], [8.6, 'man', 1, { x: 2, z: -4 }], [8.8, 'gasp', 1, { x: -3, z: -2 }], [9.3, 'woman', 1, { x: -8, z: -3 }], [10.4, 'man', 1, { x: 12, z: -6 }], [11.6, 'shot', 1, { x: 20, z: -20 }], [12.2, 'shot', 1, { x: 4, z: -4 }], [12.5, 'woman', 1, { x: 5, z: -9 }], [13, 'hurt', 1, { x: 3, z: -3 }]],
     },
     storm: { long: 12, at: (t) => ({ car: null, throttle: 0, horn: null, rain: Math.min(1, t / 3), roofed: t > 8 }), events: [[4, 'thunder', 300]] },
+    street: {
+      long: 12, at: () => ({ car: null, throttle: 0, horn: null }),
+      events: [...Array.from({ length: 26 }, (_, i) => [1 + i * 0.161, 'kottu', [1, 0.55, 0.8, 0.5, 1, 0.6][i % 6], { x: 2, z: -2 }]), ...[5.6, 6.5, 7.1, 7.6].map((t) => [t, 'bark', 1, { x: -4, z: -3 }]), ...[8.4, 9.4, 10].map((t) => [t, 'crow', 1, { x: 8, z: -6 }])],
+    },
     crashes: { long: 7, at: () => ({ car: null, throttle: 0, horn: null }), events: [[0.6, 'crash', 0.3], [1.6, 'crash', 0.6], [2.9, 'crash', 1.1], [4.6, 'crash', 1.1]] },
   }
   const { long, at, events } = scenes[name], ctx = new OfflineAudioContext(2, long * 44100, 44100), mixer = new Mixer(ctx), queue = [...events], STEP = 1 / 30
@@ -57,13 +61,13 @@ function save(name, pcm) {
   h.write('RIFF'); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40)
   writeFileSync(`${out}sound-${name}.wav`, Buffer.concat([h, pcm]))
 }
-for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes', 'storm']) {
+for (const name of process.argv[2] ? [process.argv[2]] : ['tuktuk', 'hatch', 'bus', 'scooter', 'helicopter', 'mayhem', 'crashes', 'storm', 'street']) {
   const { peak, start, later, wav } = await page.evaluate(render, name)
   save(name, Buffer.from(wav, 'base64'))
   console.log(name.padEnd(8), 'peak', peak.toFixed(2), ' idling', start.toFixed(3), ' halfway', later.toFixed(3))
   assert(later > 0.01, name + ' is silent')
   assert(peak < 1, name + ' clips')
-  if (!['mayhem', 'crashes', 'storm'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
+  if (!['mayhem', 'crashes', 'storm', 'street'].includes(name)) assert(later > start * 1.3, name + ' does not rev up')
 }
 await browser.close()
 await server.close()

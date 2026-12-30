@@ -23,6 +23,12 @@ export const lines = {
   thanks: [['බොහොම ස්තූතියි!', 'Thank you very much!'], ['හොඳට එලෙව්වා. ස්තූතියි!', 'You drove well. Thank you!']],
   late: [['හරි හිමින්නේ ආවේ.', 'That was very slow.'], ['මට දැන් පරක්කුයි!', 'Now I’m late!']],
   bail: [['පොලිසිය! මං මෙතනින් බහිනවා!', 'Police! I’m getting off here!']],
+  /** Sells something from a cart, by what it is. */
+  kottu: [['චීස් කොත්තු එකක්ද? දැන්ම හදන්නම්!', 'A cheese kottu? Coming right up!'], ['රස්නෙ පිටින්ම කන්න!', 'Eat it while it’s hot!']],
+  thambili: [['හොඳට සීතලයි, බොන්න!', 'Nice and cool, drink up!'], ['තැඹිලි එකක් බිව්වම මහන්සිය යනවා!', 'A king coconut takes the tiredness away!']],
+  isso: [['උණු උණු ඉස්සෝ වඩේ!', 'Hot, hot isso vade!'], ['ලුණු මිරිස් එක්කම දෙන්නද?', 'Shall I add some lunu miris?']],
+  /** To a dog. */
+  dog: [['හොඳ බල්ලා!', 'Good dog!'], ['මෙහෙ වරෙන්, පුතා!', 'Come here, little one!']],
   /** The first drops. */
   rain: [['වැස්ස පටන් ගත්තා!', 'It’s started to rain!'], ['අයියෝ, මං තෙමෙනවා!', 'Ayyo, I’m getting wet!'], ['කුඩයක් ගෙනාවා නම් හොඳයි.', 'I should have brought an umbrella.']],
   /** Has already had a chat. */
@@ -39,6 +45,12 @@ export const chats: Exchange[] = [
   [['ඊයේ මැච් එක බැලුවද?', 'Did you watch the match yesterday?'], ['බැලුවා! අන්තිම ඕවර් එක නම් පිස්සු!', 'I did! The last over was crazy!']],
   [['අද වහියිද?', 'Will it rain today?'], ['හවසට වහියි වගේ. මං කුඩයක් ගෙනාවෙත් නෑ.', 'Looks like it, this evening. I didn’t even bring an umbrella.']],
   [['කොහෙද මේ යන්නේ?', 'Where are you off to?'], ['වැඩට. අදත් පරක්කුයි!', 'To work. Late again today!']],
+]
+/** With somebody who waits for a bus. */
+export const halts: Exchange[] = [
+  [['බස් එකක් ආවද?', 'Has a bus come yet?'], ['තාම නෑ. පැය බාගයක් ඉඳන් බලන් ඉන්නවා!', 'Not yet. I’ve been waiting for half an hour!']],
+  [['මේ බස් එක පිටකොටුවට යනවද?', 'Does this bus go to Pettah?'], ['ඔව්, හැබැයි හරියට සෙනඟ!', 'Yes, but it’s really crowded!']],
+  [['බස් එක පරක්කුයි නේද?', 'The bus is late, isn’t it?'], ['හැමදාම එහෙම තමයි. ත්‍රීවීල් එකක යමු!', 'It always is. Let’s take a three-wheeler!']],
 ]
 /** While it rains. */
 export const showers: Exchange[] = [

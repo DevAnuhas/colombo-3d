@@ -7,9 +7,11 @@
  *
  * Only CC0 and CC BY sources: the repository is public, and most sound libraries forbid passing on the files themselves.
  * Everybody is credited in web/public/credits.html; keep that in step.
+ *
+ * `pnpm sounds` makes all of them, `pnpm sounds bark crow` only these takes and leaves the others as they are.
  */
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
@@ -32,6 +34,7 @@ const sources = {
   man1: freesound(547182, 129727), man2: freesound(547184, 129727), man3: freesound(547186, 129727), man4: freesound(547188, 129727), man5: freesound(547190, 129727),
   hurt1: freesound(547194, 129727), hurt2: freesound(547198, 129727), hurt3: freesound(547202, 129727), hurt4: freesound(547206, 129727), hurt5: freesound(547209, 129727),
   hits: oga('independent_nu_ljudbank-hits_and_punches.7z'), metal: oga('100-CC0-wood-metal-SFX.zip'),
+  dog: freesound(212454, 1038806), crow1: freesound(75162, 1088850), crow2: freesound(437345, 1738686),
 }
 
 /** Slices of engines: source, the second in the middle, seconds long, about how often it fires there in Hz. */
@@ -61,11 +64,15 @@ const shots = {
   woman: [['woman1', 0.6, 1.1], ['woman2', 0.1, 1.5], ['woman3', 0.15, 1.7], ['woman4', 0.2, 1], ['woman4', 5.4, 1.1], ['woman4', 7.3, 1.6]],
   gasp: [['gasps', 0.4, 0.8], ['gasps', 2.4, 0.65], ['gasps', 8.05, 0.55]],
   hurt: [['hurt1', 0, 0.45], ['hurt2', 0, 0.3], ['hurt3', 0, 0.26], ['hurt4', 0, 0.31], ['hurt5', 0, 0.33]],
+  bark: [['dog', 3.65, 0.55], ['dog', 4.6, 0.35], ['dog', 8.5, 0.3], ['dog', 14.3, 0.6]],
+  crow: [['crow1', 0.05, 0.95], ['crow1', 1.1, 0.8], ['crow1', 1.9, 0.55], ['crow2', 9.1, 1.5], ['crow2', 19.4, 0.8]],
+  kottu: [['metal:metal_hit_02.ogg', 0, 0.22], ['metal:metal_hit_04.ogg', 0, 0.22], ['metal:metal_hit_05.ogg', 0, 0.22]],
 }
+const only = process.argv.slice(2), needed = new Set(only.flatMap((take) => { if (!shots[take]) throw new Error('No take called ' + take); return shots[take].map(([source]) => source.split(':')[0]) }))
 
 async function fetchAll() {
   mkdirSync(raw, { recursive: true })
-  const wanted = Object.entries(sources).filter(([name]) => !existsSync(raw + name))
+  const wanted = Object.entries(sources).filter(([name]) => (!only.length || needed.has(name)) && !existsSync(raw + name))
   const next = async () => {
     for (let job; (job = wanted.pop()); ) {
       const [name, url] = job
@@ -75,7 +82,7 @@ async function fetchAll() {
   }
   await Promise.all(Array.from({ length: 6 }, next))
   for (const pack of ['hits', 'metal'])
-    if (!existsSync(raw + pack + '.d')) {
+    if (existsSync(raw + pack) && !existsSync(raw + pack + '.d')) {
       mkdirSync(raw + pack + '.d')
       await run('bsdtar', ['-xf', raw + pack, '-C', raw + pack + '.d'])
     }
@@ -83,7 +90,7 @@ async function fetchAll() {
 function locate(name) {
   const [pack, file] = name.split(':')
   if (!file) return raw + name
-  const found = readdirSync(raw + pack + '.d', { recursive: true }).find((f) => f.split('/').pop() === file)
+  const found = readdirSync(raw + pack + '.d', { recursive: true }).find((f) => f.split(/[\\/]/).pop() === file)
   if (!found) throw new Error('No ' + name)
   return `${raw}${pack}.d/${found}`
 }
@@ -180,11 +187,11 @@ function meet(x, size, reach) {
 const edged = (y, channels = 1) => { const e = Math.round(EDGE * R) * channels, z = new Float32Array(y.length + 2 * e), at = (i) => y[((i % y.length) + y.length) % y.length]; for (let i = 0; i < z.length; i++) z[i] = at(i - e); return z }
 
 await fetchAll()
-rmSync(out, { recursive: true, force: true })
+if (!only.length) rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
-const index = { edge: EDGE, engines: {}, rings: {}, takes: {} }
+const index = only.length ? JSON.parse(readFileSync(out + 'index.json', 'utf8')) : { edge: EDGE, engines: {}, rings: {}, takes: {} }, all = (group) => (only.length ? [] : Object.entries(group))
 
-await Promise.all(Object.entries(engines).map(async ([bank, sides]) => {
+await Promise.all(all(engines).map(async ([bank, sides]) => {
   index.engines[bank] = {}
   for (const [side, slices] of Object.entries(sides))
     index.engines[bank][side] = await Promise.all(slices.map(async ([source, middle, seconds, guess], i) => {
@@ -199,17 +206,17 @@ await Promise.all(Object.entries(engines).map(async ([bank, sides]) => {
       return { name, hz: +hz.toFixed(2), seconds: +(size / R).toFixed(5) }
     }))
 }))
-await Promise.all(Object.entries(rings).map(async ([name, [source, from, seconds, blend, high]]) => {
+await Promise.all(all(rings).map(async ([name, [source, from, seconds, blend, high]]) => {
   const size = Math.round(seconds * R), { y } = ring(await read(source, from, seconds + blend, { high }), size, Math.round(blend * R))
   await write(name, edged(level(y, 0.16)))
   index.rings[name] = +(size / R).toFixed(5)
 }))
-await Promise.all(Object.entries(beds).map(async ([name, [source, from, seconds, blend]]) => {
+await Promise.all(all(beds).map(async ([name, [source, from, seconds, blend]]) => {
   const size = Math.round(seconds * R), { y } = ring(await read(source, from, seconds + blend, { channels: 2, high: 40 }), size, Math.round(blend * R), 2)
   await write(name, edged(level(y, 0.1), 2), 2, 80)
   index.rings[name] = +(size / R).toFixed(5)
 }))
-await Promise.all(Object.entries(shots).map(async ([name, takes]) => {
+await Promise.all(Object.entries(shots).filter(([name]) => !only.length || only.includes(name)).map(async ([name, takes]) => {
   index.takes[name] = takes.length
   await Promise.all(takes.map(async ([source, from, seconds], i) => {
     const x = await read(source, from, seconds, { high: name === 'crash' || name === 'boom' ? 30 : 60 }), w = Math.round(0.05 * R)

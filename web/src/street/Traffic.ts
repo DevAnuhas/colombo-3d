@@ -10,7 +10,7 @@ import type { Collision } from '../ride/Collision'
 import { random } from '../world/plants'
 import { createFleet, type Kind } from './fleet'
 import { GREEN, Lights, WARN } from './lights'
-import type { SceneData } from './scene'
+import { TURN, type SceneData } from './scene'
 
 const FAR = 300, GONE = 380, SHY = 170 // metres from the player: farthest spawn, recycling distance, and how far away a spawn in plain sight goes unnoticed
 const LIMIT = [6.5, 9.5, 12] // m/s by road rank
@@ -26,6 +26,8 @@ const OVERDUE = 6 // seconds after which nobody may even roll into the space it 
 const BERTH = 5 // metres between a waiting vehicle and the player, enough to swing out from
 const CELL = 4
 const FEWEST = 44 // vehicles that stay on the road however bad the jam
+const CALL = 7.5 // seconds a bus stands at a halt
+const PULL_IN = 12 // metres over which it leaves its lane for the kerb
 const APART = 2.5 // metres of height between a flyover and the street below it
 
 export interface Player { x: number; y?: number; z: number; heading: number; speed: number; kind?: VehicleKind }
@@ -39,6 +41,8 @@ interface Disc { x: number; y: number; z: number; r: number; car: Car; pose: num
 /** Stretch of path through a junction: enter at `from` only when everything up to `to` is free. */
 /** A stop line with lights: the last path point to wait at, and where on the path the nose is over the line. */
 interface Stop { at: number; over: number; set: number; phase: number }
+/** A bus halt on the path: where the front axle comes to stand, which halt it is, and seconds spent there. */
+interface Halt { at: number; stop: number; stood: number }
 interface Crossing { from: number; to: number; /** Where the lane before it ends, and which way that was. */ cut: number; way: Way; into: Way }
 interface Car {
   kind: Kind; color: string; live: boolean
@@ -50,6 +54,8 @@ interface Car {
   crossings: Crossing[]
   /** Stop lines with traffic lights ahead, by the path point where it waits. */
   stops: Stop[]
+  /** Bus halts ahead. */
+  halts: Halt[]
   /** The road before the one its path ends on. */
   before: Edge | null
   /** Path point under the front axle, and the last one reserved. */
@@ -77,6 +83,10 @@ export class Traffic {
   private readonly banned: Set<string>
   /** Stop lines with lights, by road and direction: metres along the way, and where they are and which way traffic passes them. */
   private readonly lines = new Map<string, { at: number; set: number; phase: number; x: number; z: number; dx: number; dz: number }[]>()
+  /** Bus halts, by the way a bus passes them on: metres along it to the pole. */
+  private readonly berths = new Map<string, { at: number; stop: number; x: number; z: number }[]>()
+  /** Where the player is: buses make for the halts around there. */
+  private eye = { x: 0, z: 0 }
   private readonly exits = new Map<number, Way[]>()
   private readonly cars: Car[] = []
   /** Parked cars and responding patrols also occupy lane space. */
@@ -94,7 +104,7 @@ export class Traffic {
   /** When the street last filled up from empty. */
   private opened = 0
 
-  constructor(data: Pick<SceneData, 'roads' | 'lanes' | 'raised' | 'banned' | 'lights'>, private readonly collision: Collision, seed = 4) {
+  constructor(data: Pick<SceneData, 'roads' | 'lanes' | 'raised' | 'banned' | 'lights' | 'stops'>, private readonly collision: Collision, seed = 4) {
     this.random = random(seed)
     this.lights = new Lights(data)
     this.banned = new Set(data.banned.map(String))
@@ -123,6 +133,8 @@ export class Traffic {
     this.trim()
     measure() // narrower carriageways can have fewer lanes, and so fewer junctions
     this.routes = this.fleet.map((kind) => this.route(kind))
+    const bus = this.fleet.find((kind) => kind.name === 'ctb-bus')!
+    for (let i = 0; i < data.stops.length; i += 4) this.berth(bus, i / 4, data.stops[i] / 10, data.stops[i + 1] / 10, data.stops[i + 2] * TURN)
 
     for (const [k, kind] of this.fleet.entries()) for (let i = 0; i < kind.count; i++)
       this.cars.push({ kind, index: i, color: kind.colors[(i * 3 + k) % kind.colors.length], live: false, held: [], body: [] } as unknown as Car)
@@ -133,6 +145,13 @@ export class Traffic {
     return this.cars.flatMap(({ live, x, y, z, heading, speed, color, kind: { name, long, wide } }, id) => live ? [{ id, x, y, z, heading, speed, color, kind: name, long, wide }] : [])
   }
 
+  /** Halts that buses can get to. */
+  get served() { return new Set([...this.berths.values()].flat().map((b) => b.stop)) }
+  /** Buses with their doors open at a halt, and how many seconds that lasts. */
+  get calling() {
+    return this.cars.flatMap(({ live, halts, x, y, z, heading }, id) => (live && halts[0]?.stood ? [{ id, stop: halts[0].stop, left: CALL - halts[0].stood, x, y, z, heading }] : []))
+  }
+
   claimVehicle(id: number) {
     const car = this.cars[id]
     if (car.live) this.retire(car)
@@ -141,6 +160,7 @@ export class Traffic {
   update(dt: number, player: Player, camera: PerspectiveCamera) {
     this.frustum.setFromProjectionMatrix(this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const step = Math.min(dt, 0.1)
+    this.eye = player
     this.lights.now = this.now += step
     for (const car of this.cars) {
       if (car.live && Math.hypot(car.x - player.x, car.z - player.z) > GONE) this.retire(car)
@@ -259,6 +279,24 @@ export class Traffic {
     }
   }
 
+  /** Find the way that has a halt on its left. `turn` is where the halt looks: at the road. */
+  private berth(bus: Kind, stop: number, x: number, z: number, turn: number) {
+    const dx = -Math.cos(turn), dz = -Math.sin(turn) // traffic on this side of the road
+    let best: { key: string; at: number } | undefined, gap = 5
+    for (const edge of this.edges) {
+      if (edge.y || edge.length < 24) continue
+      const { pts, at, half } = edge
+      for (let i = 1; i < at.length; i++) {
+        const ax = pts[i * 2 - 2], az = pts[i * 2 - 1], l = at[i] - at[i - 1], ux = (pts[i * 2] - ax) / l, uz = (pts[i * 2 + 1] - az) / l, t = Math.min(l, Math.max(0, (x - ax) * ux + (z - az) * uz))
+        const off = Math.abs(Math.hypot(x - ax - ux * t, z - az - uz * t) - half - 1.35), along = ux * dx + uz * dz, way = { edge, forward: along > 0 }
+        if (off >= gap || Math.abs(along) < 0.7 || !this.usable(bus, way)) continue
+        gap = off
+        best = { key: this.key(way), at: way.forward ? at[i - 1] + t : edge.length - at[i - 1] - t }
+      }
+    }
+    if (best) this.berths.set(best.key, [...(this.berths.get(best.key) ?? []), { at: best.at, stop, x, z }].sort((a, b) => a.at - b.at))
+  }
+
   private offset(way: Way, lane: number, wide: number) {
     const { edge, forward } = way, left = forward ? edge.left : edge.right, lanes = this.lanes(way), k = Math.min(lanes - 1, Math.floor(lane * lanes))
     if (edge.oneway) return Math.min(((k + 0.5) * (left + edge.right)) / lanes - edge.right, left - wide - 0.25)
@@ -328,6 +366,26 @@ export class Traffic {
     car.stops.sort((a, b) => a.over - b.over)
   }
 
+  /** Put the halts of a way on the path of a bus and lead it to the kerb there. The way takes up the path from index `from` on, starting `s0` metres along it. */
+  private call(car: Car, way: Way, from: number, s0: number) {
+    if (car.kind.name !== 'ctb-bus') return
+    const { px, pz, left, right, first } = car, last = px.length - 1
+    for (const { at, stop } of this.berths.get(this.key(way)) ?? []) {
+      const mark = from + Math.round((at + 0.7 - s0) / STEP), k = Math.min(last - 7, Math.max(from + 13, mark)) // the front door is a little behind the axle
+      if (Math.abs(k - mark) > 9 || k < from + 13) continue // no room to stand clear of the junctions
+      car.halts.push({ at: first + k, stop, stood: 0 })
+      const back = Math.ceil(car.kind.base / STEP), ramp = Math.min(Math.round(PULL_IN / STEP), k - back - from - 1, last - 2 - k), room = Math.min(1.9, left[k] - 0.45)
+      if (ramp < 9 || room < 0.3) continue
+      const old = [px.slice(), pz.slice()], ease = (t: number) => { const u = Math.min(1, Math.max(0, t)); return u * u * (3 - 2 * u) }
+      for (let i = k - back - ramp; i <= k + ramp; i++) {
+        const o = room * ease((i - (k - back - ramp)) / ramp) * ease((k + ramp - i) / ramp), ux = old[0][i + 1] - old[0][i - 1], uz = old[1][i + 1] - old[1][i - 1], l = Math.hypot(ux, uz) || 1
+        px[i] += (uz / l) * o
+        pz[i] -= (ux / l) * o
+        left[i] -= o
+        right[i] += o
+      }
+    }
+  }
   /** Plan through the next node and along the way after it. */
   private extend(car: Car) {
     const { kind, way, px, pz } = car, { open } = this.routes[this.fleet.indexOf(kind)], [dx, dz] = this.bearing(way, false)
@@ -342,7 +400,7 @@ export class Traffic {
           if (Math.hypot(px[j] - pts[i], pz[j] - pts[i + 1]) < 4) { loop = true; break }
         }
       }
-      return nx * dx + nz * dz + w.edge.rank * 0.3 + this.random() * 1.6 - queue * 0.5 - (w.edge === car.avoid ? 9 : 0) - (loop ? 25 : 0)
+      return nx * dx + nz * dz + w.edge.rank * 0.3 + this.random() * 1.6 - queue * 0.5 - (w.edge === car.avoid ? 9 : 0) - (loop ? 25 : 0) + (kind.name === 'ctb-bus' ? Math.max(0, ...(this.berths.get(this.key(w)) ?? []).map((b) => (this.close(b) ? 2 : 0.8))) : 0)
     }
     const choices = this.onward(kind, way).filter((w) => open.has(this.key(w))), legal = choices.filter((w) => !this.banned.has(`${car.before?.index},${way.edge.index},${w.edge.index}`))
     const next = (legal.length ? legal : choices).map((w) => ({ w, s: score(w) })).reduce((a, b) => (b.s > a.s ? b : a)).w
@@ -368,6 +426,7 @@ export class Traffic {
       pz[i] = (pz[i - 1] + 2 * pz[i] + pz[i + 1]) / 4
     }
     this.watch(car, next, before)
+    this.call(car, next, after, i0)
     for (let i = Math.max(2, before - 5); i < px.length - 2; i++) {
       const bend = Math.abs(turnBetween(Math.atan2(px[i + 2] - px[i], pz[i + 2] - pz[i]), Math.atan2(px[i] - px[i - 2], pz[i] - pz[i - 2])))
       car.top[i] = Math.min(car.top[i], Math.max(CREEP, Math.sqrt((GRIP * 2 * STEP) / (bend + 1e-3))))
@@ -384,6 +443,7 @@ export class Traffic {
     if (!next || car.end > next.from) return
     for (const list of tracks(car)) list.length = next.cut - car.first
     car.stops = car.stops.filter((s) => s.at < next.cut)
+    car.halts = car.halts.filter((h) => h.at < next.cut)
     Object.assign(car, { way: next.way, before: null, avoid: next.into.edge, crossings: [], claim: [], blocker: null }) // but keep the place in the queue
     this.plan(car)
   }
@@ -490,7 +550,12 @@ export class Traffic {
     this.halt(car)
     const want = car.at + ((car.speed * car.speed) / (2 * BRAKE) + car.speed * 0.7 + 4) / STEP
     while (car.end < want) {
-      const next = car.end + 1, crossing = car.crossings.find((c) => next > c.from && next <= c.to), light = car.stops.find((s) => s.over >= car.end)
+      const next = car.end + 1, halt = car.halts[0]
+      if (halt && next > halt.at) { // nothing beyond a halt is claimed while passengers get on and off
+        Object.assign(car, { waiting: 0, claim: [], blocker: null, idle: 0 })
+        return
+      }
+      const crossing = car.crossings.find((c) => next > c.from && next <= c.to), light = car.stops.find((s) => s.over >= car.end)
       // Wait at the line, or before the junction when there is no room to stop between it and the line.
       if (light && (next > light.at || (crossing && light.at < crossing.to)) && !this.go(car, light)) {
         Object.assign(car, { waiting: 0, claim: [], blocker: null, idle: 0 })
@@ -519,19 +584,22 @@ export class Traffic {
   private spawn(car: Car, player: Player) {
     const stuck = this.cars.filter((o) => o.live && o.idle > 2)
     if (stuck.length > 8 && this.cars.filter((o) => o.live).length >= FEWEST) return // enough trouble out there already
-    const { kind } = car, { spots } = this.routes[this.fleet.indexOf(kind)], early = this.now < this.opened + 1 // the street starts out busy, so at first they may appear in view
-    for (let tries = 0; tries < 12; tries++) {
+    const { kind } = car, { spots } = this.routes[this.fleet.indexOf(kind)], bus = kind.name === 'ctb-bus', early = this.now < this.opened + 1 // the street starts out busy, so at first they may appear in view
+    for (let tries = bus ? -60 : 0; tries < 12; tries++) {
       const { way, s, x, z } = spots[Math.floor(this.random() * spots.length)], distance = Math.hypot(x - player.x, z - player.z)
+      if (tries < 0 && !this.berths.get(this.key(way))?.some((b) => b.at > s + 30 && (tries > -20 || this.close(b)))) continue // rather on its way to a halt, where people wait
       if (distance > FAR || distance < 22 || stuck.some((o) => Math.hypot(o.x - x, o.z - z) < 45)) continue
       this.sphere.center.set(x, 1, z)
       if (distance < SHY && !early && this.frustum.intersectsSphere(this.sphere)) continue
-      const { edge } = way, lane = this.random(), off = this.offset(way, lane, kind.wide), spare = edge.half - kind.wide + 0.35, back = kind.base + STEP
+      const { edge } = way, any = this.random(), lane = bus ? 0.99 : any, off = this.offset(way, lane, kind.wide), spare = edge.half - kind.wide + 0.35, back = kind.base + STEP
       Object.assign(car, {
-        way, lane, first: 0, px: [], py: [], pz: [], top: [], left: [], right: [], crossings: [], stops: [], before: null, idle: 0, retry: 0, waiting: 0, claim: [], blocker: null, behind: 0, passing: -1, fickle: 0, avoid: null,
+        way, lane, first: 0, px: [], py: [], pz: [], top: [], left: [], right: [], crossings: [], stops: [], halts: [], before: null, idle: 0, retry: 0, waiting: 0, claim: [], blocker: null, behind: 0, passing: -1, fickle: 0, avoid: null,
         speed: 0, at: Math.ceil(back / STEP), end: Math.ceil(back / STEP),
       })
       this.append(car, this.lanePath(way, off, s - back, edge.length - edge.inset[way.forward ? 1 : 0]), LIMIT[edge.rank] * kind.pace, spare - off, spare + off, (t) => this.level(way, s - back + (edge.length - edge.inset[way.forward ? 1 : 0] - s + back) * t))
       this.watch(car, way, 0, s)
+      this.call(car, way, 0, s - back)
+      car.halts = car.halts.filter((h) => h.at > car.at + 28)
       this.plan(car)
       if (car.crossings[0]?.from < car.at + 4 || car.stops[0]?.at < car.at + 5 || this.taken(car, car.at, true) || this.take(car, car.at + 1, car.at + 4, 0)) continue
       this.reserve(car, car.at, true)
@@ -543,6 +611,7 @@ export class Traffic {
     }
   }
 
+  private close({ x, z }: { x: number; z: number }) { return Math.hypot(x - this.eye.x, z - this.eye.z) < 160 }
   private visible(car: Car) {
     this.sphere.center.set(car.x, 1, car.z)
     return this.frustum.intersectsSphere(this.sphere)
@@ -631,6 +700,11 @@ export class Traffic {
     limit *= 0.95 + 0.05 * Math.sin(car.index * 7 + this.now * 0.3)
     car.speed = Math.max(0, car.speed + Math.max(-8 * dt, Math.min(PULL * dt, limit - car.speed)))
     if (stop - car.at < 0.2) car.speed = 0
+    const halt = car.halts[0]
+    if (halt && (halt.stood || (halt.at - car.at < 1.6 && car.speed < 0.3))) {
+      car.speed = car.idle = 0
+      if ((halt.stood += dt) >= CALL) car.halts.shift()
+    }
 
     const before = Math.floor(car.at)
     car.at = Math.max(car.at, Math.min(car.end, car.at + (car.speed * dt) / STEP)) // what it had reserved may just have been taken back
@@ -641,6 +715,7 @@ export class Traffic {
       this.reserve(car, reached, true)
       while (car.crossings.length && car.crossings[0].to < reached) car.crossings.shift()
       while (car.stops.length && car.stops[0].over < car.at) car.stops.shift()
+      while (car.halts.length && car.halts[0].at < car.at - 2) car.halts.shift()
     }
     Object.assign(car, this.pose(car, car.at))
 

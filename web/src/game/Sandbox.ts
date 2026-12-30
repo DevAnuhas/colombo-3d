@@ -116,7 +116,7 @@ export class Sandbox {
     this.spots = new Spots(this.roads, this.folk, collision, this.markers)
     this.combat = new Combat(collision, fields, this.motors, this.folk, this.effects, this.sound)
     this.people = new People(scene, crowd)
-    this.vehicles = new Vehicles(scene, fields, garage)
+    this.vehicles = new Vehicles(scene, fields, garage, data.buses)
     this.lights = new StreetLights(scene, data, fields, garage)
     this.life = new StreetLife(scene, data, this.roads, this.folk, collision, fields, traffic)
     this.jobs = new Jobs(this)
@@ -725,7 +725,7 @@ export class Sandbox {
   private parkUp() {
     const p = this.player
     let waiting = this.motors.list.filter((m) => !m.owned && !m.driver && m.grudge === Infinity).length
-    for (const line of this.roads.segments) {
+    for (const line of this.roads.around(p, 190)) {
       if (waiting >= 9) return
       const far = distance(line.a, p)
       if (far > 190 || far < 25 || line.length < 16) continue

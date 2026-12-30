@@ -1,7 +1,8 @@
 // Hours of driving without a browser: ambient traffic around a parked and a moving player, then random drives into
 // everything, then a trip over every bridge and flyover. Fails on vehicles that overlap, jam, run a red light or go the
 // wrong way down a one-way street, on a tuk-tuk that gets stuck, and on a deck that is not a smooth, clear road.
-// Usage: pnpm soak [traffic|drives|bridges] [seed], to run the parts next to each other: traffic has 4, 11 and 12, drives 1, 2 and 3
+// Usage: pnpm soak [traffic|suburbs|drives|bridges] [seed], to run the parts next to each other: traffic and suburbs have 4, 11
+// and 12, drives 1, 2 and 3
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
@@ -27,6 +28,17 @@ await load('tiles/decode.worker.ts')
 const manifest = JSON.parse(readFileSync(`${tiles}manifest.json`, 'utf8')), scene = JSON.parse(inflateRawSync(readFileSync(tiles + manifest.scene.file)))
 const raised = new Map(scene.raised.map(([road, ...cm]) => [road, cm]))
 const roads = scene.roads.map(([, , oneway, , width, ...flat], i) => ({ oneway, half: width / 20, pts: flat.map((v) => v / 10), up: raised.has(i) }))
+/** Things by the squares they touch, to look up the ones near a place. `box` gives west, north, east and south of one. */
+function squares(list, box, size = 100) {
+  const cells = new Map(), key = (i, j) => i * 4096 + j
+  for (const one of list) {
+    const [x0, z0, x1, z1] = box(one).map((v) => Math.floor(v / size))
+    for (let i = x0; i <= x1; i++) for (let j = z0; j <= z1; j++) { const k = key(i, j), cell = cells.get(k); if (cell) cell.push(one); else cells.set(k, [one]) }
+  }
+  return (x, z) => cells.get(key(Math.floor(x / size), Math.floor(z / size))) ?? []
+}
+const boxOf = (pts, by) => { const x = pts.filter((_, i) => i % 2 === 0), z = pts.filter((_, i) => i % 2); return [Math.min(...x) - by, Math.min(...z) - by, Math.max(...x) + by, Math.max(...z) + by] }
+const roadsAt = squares(roads, ({ pts }) => boxOf(pts, 30))
 const dice = (seed) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32
 
 // --- Traffic ---------------------------------------------------------------------------------------------------------
@@ -44,9 +56,8 @@ function gap(a, b) {
 /** How far a point is from the nearest carriageway. */
 function offRoad(x, z) {
   let best = Infinity
-  for (const { half, pts } of roads) for (let i = 0; i + 3 < pts.length; i += 2) {
+  for (const { half, pts } of roadsAt(x, z)) for (let i = 0; i + 3 < pts.length; i += 2) {
     const ax = pts[i], az = pts[i + 1], dx = pts[i + 2] - ax, dz = pts[i + 3] - az
-    if (Math.abs(ax - x) > 400 || Math.abs(az - z) > 400) continue
     const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
     best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t) - half)
     if (best < 0) return best
@@ -60,17 +71,18 @@ const stopLines = scene.lights.flatMap(([, ...stops], set) => Array.from({ lengt
   let left = dm / 10, k = 0
   while (k + 5 < pts.length && left > Math.hypot(pts[k + 2] - pts[k], pts[k + 3] - pts[k + 1])) { left -= Math.hypot(pts[k + 2] - pts[k], pts[k + 3] - pts[k + 1]); k += 2 }
   const l = Math.hypot(pts[k + 2] - pts[k], pts[k + 3] - pts[k + 1]), dx = (pts[k + 2] - pts[k]) / l, dz = (pts[k + 3] - pts[k + 1]) / l, way = end ? 1 : -1
-  return { road, x: pts[k] + dx * left, z: pts[k + 1] + dz * left, dx: dx * way, dz: dz * way, half, set, phase }
+  return { road: roads[road], x: pts[k] + dx * left, z: pts[k + 1] + dz * left, dx: dx * way, dz: dz * way, half, set, phase }
 }))
+const linesAt = squares(stopLines, ({ x, z }) => [x - 20, z - 20, x + 20, z + 20])
 /** Another street is nearer, so the line is not for this vehicle. */
 function elsewhere({ x, z }, s) {
   const off = (pts) => { let best = Infinity; for (let i = 0; i + 3 < pts.length; i += 2) { const dx = pts[i + 2] - pts[i], dz = pts[i + 3] - pts[i + 1], t = Math.min(1, Math.max(0, ((x - pts[i]) * dx + (z - pts[i + 1]) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - pts[i] - dx * t, z - pts[i + 1] - dz * t)) } return best }
-  const own = off(roads[s.road].pts)
-  return roads.some(({ pts, up }, i) => i !== s.road && !up && Math.hypot(pts[0] - x, pts[1] - z) < 300 && off(pts) < own - 0.1)
+  const own = off(s.road.pts)
+  return roadsAt(x, z).some((road) => road !== s.road && !road.up && off(road.pts) < own - 0.1)
 }
 /** Driving against a one-way street, well away from its ends. */
 function wrongWay(c) {
-  for (const { half, pts, oneway, up } of roads) {
+  for (const { half, pts, oneway, up } of roadsAt(c.x, c.z)) {
     if (!oneway || up !== c.y > 1) continue
     let long = 0
     for (let i = 0; i + 3 < pts.length; i += 2) long += Math.hypot(pts[i + 2] - pts[i], pts[i + 3] - pts[i + 1])
@@ -83,14 +95,33 @@ function wrongWay(c) {
   return false
 }
 
-if (!only || only === 'traffic') {
-  const SECONDS = 300, WARM_UP = 10, seeds = seedsOf([4, 11, 12])
-  let overlaps = 0, closest = Infinity, longest = 0, strays = 0, samples = 0, jumped = 0, passed = 0, against = 0, calls = 0, astray = 0
-  for (const seed of seeds) for (const [name, x, z, heading, speed] of [
+/** The streets of every bus route, by the squares they touch. */
+const routes = (scene.buses ?? []).map(({ number, ways }) => ({ number, at: squares([...new Set(ways.map((w) => w >> 1))].map((i) => roads[i]), ({ pts }) => boxOf(pts, 30)) }))
+/** A bus has left the streets of its route. */
+const lost = ({ x, z, line }) => !routes[line].at(x, z).some(({ half, pts }) => {
+  for (let i = 0; i + 3 < pts.length; i += 2) {
+    const dx = pts[i + 2] - pts[i], dz = pts[i + 3] - pts[i + 1], t = Math.min(1, Math.max(0, ((x - pts[i]) * dx + (z - pts[i + 1]) * dz) / (dx * dx + dz * dz || 1)))
+    if (Math.hypot(x - pts[i] - dx * t, z - pts[i + 1] - dz * t) < half + 9) return true
+  }
+  return false
+})
+
+const PLACES = {
+  traffic: [
     ['Galle Face, parked in the lane', 74.8, 425.6, -0.35, 0], ['Galle Face, parked aside', 40, 425.6, -0.35, 0], ['Pettah, parked aside', 1020, -1090, 0.14, 0],
     ['Pettah, parked in the lane', 999, -1119, 0.14, 0], ['Red Mosque, facing one-way traffic', 706.3, -1319.1, 2.64, 0], ['Fort, parked', -213, -184, -0.28, 0], ['Beira Lake, parked on a junction', 828, 1157, 0.66, 0],
     ['Maradana, parked', 1700, 700, 0, 0], ['driving north from Galle Face', 74.8, 425.6, -0.35, 9], ['driving east through Slave Island', 300, 700, 1.4, 9],
-  ]) {
+  ],
+  suburbs: [
+    ['Nugegoda flyover', 4830, 6370, 0, 0], ['Kohuwala flyover', 4404, 6636, 0, 0], ['Dehiwala flyover', 2340, 8366, 0, 0], ['Rajagiriya flyover', 5646, 1933, 0, 0], ['Havelock Town', 2150, 4320, 0, 0],
+    ['Thummulla', 1642, 3314, 0, 0], ['Borella', 3592, 1336, 0, 0], ['the south edge, Galle Road', 2312, 8760, 0, 0], ['driving down High Level Road', 4000, 5750, 2.1, 9], ['driving down Galle Road', 1500, 4900, 2.85, 9],
+  ],
+}
+for (const part of ['traffic', 'suburbs']) if (!only || only === part) {
+  const SECONDS = 300, WARM_UP = 10, seeds = seedsOf([4, 11, 12]), lines = new Set()
+  let riding = 0, off = 0
+  let overlaps = 0, closest = Infinity, longest = 0, strays = 0, samples = 0, jumped = 0, passed = 0, against = 0, calls = 0, astray = 0
+  for (const seed of seeds) for (const [name, x, z, heading, speed] of PLACES[part]) {
     const collision = new Collision(), traffic = new Traffic(scene, collision, seed), camera = new PerspectiveCamera(60, 16 / 9, 0.4, 9000), player = { x, z, heading, speed }
     const stopped = new Map(), before = new Map(), boarding = new Set()
     let mine = { overlaps: 0, closest: Infinity, longest: 0, strays: 0, samples: 0, slow: 0, live: 0, worst: '' }, spent = 0
@@ -121,13 +152,14 @@ if (!only || only === 'traffic') {
         mine.samples++
         const nose = { x: c.x + Math.sin(c.heading) * c.long, z: c.z - Math.cos(c.heading) * c.long }, last = before.get(c.id)
         before.set(c.id, nose)
-        if (last && Math.hypot(last.x - nose.x, last.z - nose.z) < 3) for (const s of stopLines) {
+        if (last && Math.hypot(last.x - nose.x, last.z - nose.z) < 3) for (const s of linesAt(nose.x, nose.z)) {
           const along = (p) => (p.x - s.x) * s.dx + (p.z - s.z) * s.dz
           if (along(last) >= 0 || along(nose) < 0 || along(nose) > 3 || c.y > 1 || Math.abs((nose.x - s.x) * s.dz - (nose.z - s.z) * s.dx) > s.half || Math.sin(c.heading) * s.dx - Math.cos(c.heading) * s.dz < 0.5 || elsewhere(nose, s)) continue
           passed++
           const { colour, left } = traffic.lights.show(s.set, s.phase)
           if (colour === 0) { jumped++; if (jumped < 6) console.log(`      through a red light at ${s.x.toFixed(0)},${s.z.toFixed(0)} (set ${s.set}), ${left.toFixed(1)} s to green`) }
         }
+        if (f % 60 === 0 && c.line >= 0) { riding++; lines.add(routes[c.line].number); if (lost(c)) { off++; if (off < 6) console.log(`      a ${routes[c.line].number} off its route at ${c.x.toFixed(0)},${c.z.toFixed(0)}`) } }
         if (f % 60 === 0 && wrongWay(c)) { against++; if (against < 6) console.log(`      the wrong way at ${c.x.toFixed(0)},${c.z.toFixed(0)}`) }
         const was = stopped.get(c.id)
         if (c.speed < 0.3) {
@@ -148,17 +180,19 @@ if (!only || only === 'traffic') {
     overlaps += mine.overlaps; closest = Math.min(closest, mine.closest); longest = Math.max(longest, mine.longest); strays += mine.strays; samples += mine.samples
   }
   check(overlaps === 0, `${overlaps} overlapping pairs in ${samples} vehicle samples, tightest gap ${closest.toFixed(2)} m`)
-  check(longest <= 38, `longest standstill ${longest.toFixed(1)} s, less than one full cycle of the lights`)
+  const patience = part === 'suburbs' ? 76 : 38 // at the big junctions out there somebody can miss a green and wait for the next one
+  check(longest <= patience, `longest standstill ${longest.toFixed(1)} s, less than ${patience > 38 ? 'two full cycles' : 'one full cycle'} of the lights`)
   check(strays / samples < 1e-4, `${strays} wheels over the kerb, squeezing round the player`)
   check(passed > 50 && jumped === 0, `${jumped} of ${passed} vehicles at traffic lights went through on red`)
   check(calls > 20 && astray === 0, `${calls} calls of buses at their halts, ${astray} of them too far off`)
+  if (routes.length) check(riding > 100 && off / riding < 0.03, `${lines.size} bus routes seen (${[...lines].sort((a, b) => a - b).join(' ')}), off their own streets ${((100 * off) / riding).toFixed(1)}% of the time`)
   check(against === 0, `${against} vehicles the wrong way down a one-way street`)
 }
 
 // --- The whole city, loaded at once ----------------------------------------------------------------------------------
 
 const collision = new Collision(), fields = new Fields(manifest), walls = []
-if (only !== 'traffic') {
+if (only !== 'traffic' && only !== 'suburbs') {
   for (const { id, tx, tz } of manifest.tiles) {
     const reply = await new Promise((done) => { answers.set(id, done); globalThis.onmessage({ data: { id, url: `${tiles}${id}.bin` } }) })
     if (reply.error) throw new Error(reply.error)
@@ -172,6 +206,7 @@ if (only !== 'traffic') {
   buildFlyovers(new Scene(), scene, fields.decks, collision)
   buildLights(new Scene(), scene, collision, null)
 }
+const wallsAt = squares(walls, ([ax, az, bx, bz]) => [Math.min(ax, bx) - 5, Math.min(az, bz) - 5, Math.max(ax, bx) + 5, Math.max(az, bz) + 5], 50)
 const rise = (x, z, near) => fields.rise(x, z, near)
 const { grid: { x0, z0, nx, nz }, tileSize } = manifest, bounds = { x0: x0 + 6, z0: z0 + 6, x1: x0 + nx * tileSize - 6, z1: z0 + nz * tileSize - 6 }
 
@@ -196,7 +231,7 @@ if (!only || only === 'drives') {
       metres += Math.abs(v.speed) / 60
       if (i % 6 === 0) {
         for (const end of [0.65, -0.65]) deepest = Math.max(deepest, collision.circle(v.x + Math.sin(v.heading) * end, v.z - Math.cos(v.heading) * end, 0.75, v.y)?.depth ?? 0)
-        if (k % 10 === 0 && v.y < 2.6) for (const [ax, az, bx, bz] of walls) if (Math.abs(ax - v.x) + Math.abs(az - v.z) < 200 && crossed(was.x, was.z, v.x, v.z, ax, az, bx, bz)) through++
+        if (k % 10 === 0 && v.y < 2.6) for (const [ax, az, bx, bz] of wallsAt(v.x, v.z)) if (crossed(was.x, was.z, v.x, v.z, ax, az, bx, bz)) through++
         was = { x: v.x, z: v.z }
       }
       if (Math.hypot(v.x - mark.x, v.z - mark.z) > 1) { if (i - mark.i > 300) still++; mark = { x: v.x, z: v.z, i } }

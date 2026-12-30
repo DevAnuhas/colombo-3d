@@ -1,5 +1,4 @@
-import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector2, Vector3, type Material, type Scene, type WebGLRenderer } from 'three'
-import { QUALITY } from '../quality'
+import { BufferAttribute, BufferGeometry, Group, Mesh, Sphere, Vector3, type Material, type Scene, type WebGLRenderer } from 'three'
 import type { Collision } from '../ride/Collision'
 import type { Fields } from '../world/surfaces'
 import { MIRRORED } from '../world/water'
@@ -36,6 +35,9 @@ export class TileStreamer {
   private readonly carved: { id: string; mesh: DecodedMesh }[] = []
   private carving = 0
   private wanted = new Set<string>()
+  /** Every tile by its place in the grid. */
+  private readonly plots: (TileRef | undefined)[]
+  private readonly refs: Map<string, TileRef>
   /** What stays loaded wherever the player goes: the skyline, the coast and the city beyond the grid. */
   private readonly resident: { id: string; file: string }[]
   /** Water surfaces currently in the scene, for the mirror. */
@@ -49,7 +51,7 @@ export class TileStreamer {
     private readonly baseUrl: string,
     private readonly fields: Fields,
     private readonly renderer: WebGLRenderer,
-    private readonly reach: Reach = QUALITY,
+    private readonly reach: Reach,
   ) {
     this.worker.onmessage = ({ data }: MessageEvent<DecodeReply>) => {
       this.inFlight.delete(data.id)
@@ -61,6 +63,9 @@ export class TileStreamer {
       console.error(`tile ${data.id} failed: ${data.error}`)
       this.retryAt.set(data.id, performance.now() + RETRY_MS)
     }
+    this.refs = new Map(manifest.tiles.map((tile) => [tile.id, tile]))
+    this.plots = Array(manifest.grid.nx * manifest.grid.nz)
+    for (const tile of manifest.tiles) this.plots[tile.tz * manifest.grid.nx + tile.tx] = tile
     this.resident = [manifest.base, ...manifest.ring].map(({ file }) => ({ id: file.replace('.bin', ''), file }))
   }
 
@@ -71,15 +76,26 @@ export class TileStreamer {
   get settled() { return !this.pendingCount && !this.carving && !this.carved.length }
 
   /** True once the ground and walls exist here and up to `around` metres away, so it is safe to drive. */
-  covers(x: number, z: number, around = 0) { return this.manifest.tiles.every((tile) => this.loaded.has(tile.id) || this.distance(tile, x, z) > around) }
+  covers(x: number, z: number, around = 0) { return this.around(x, z, around).every(({ tile }) => this.loaded.has(tile.id)) }
+
+  /** Tiles up to so many metres away. */
+  private around(x: number, z: number, reach: number) {
+    const { tileSize, grid: { x0, z0, nx, nz } } = this.manifest, out: { tile: TileRef; distance: number }[] = []
+    for (let tz = Math.max(0, Math.floor((z - reach - z0) / tileSize)); tz < nz && z0 + tz * tileSize <= z + reach; tz++) for (let tx = Math.max(0, Math.floor((x - reach - x0) / tileSize)); tx < nx && x0 + tx * tileSize <= x + reach; tx++) {
+      const tile = this.plots[tz * nx + tx], distance = tile && this.distance(tile, x, z)
+      if (tile && distance! <= reach) out.push({ tile, distance: distance! })
+    }
+    return out
+  }
 
   /** `up` is how high above the street the player is. */
   update(x: number, z: number, up = 0) {
     const { tiles, maxTiles, aloft = [tiles, maxTiles] } = this.reach, share = Math.min(1, Math.max(0, (up - 15) / 85)), within = tiles + ((aloft[0] - tiles) * share || 0), most = maxTiles + ((aloft[1] - maxTiles) * share || 0)
-    const near = this.manifest.tiles
-      .map((tile) => ({ tile, distance: this.distance(tile, x, z) }))
-      .filter((t) => t.distance < within)
-      .sort((a, b) => a.distance - b.distance)
+    const near = this.around(x, z, within).sort((a, b) => a.distance - b.distance), { tileSize, grid: { x0, z0 } } = this.manifest
+    if (this.fields.centre(Math.floor((x - x0) / tileSize), Math.floor((z - z0) / tileSize))) for (const id of [...this.loaded.keys()]) {
+      const tile = this.refs.get(id)
+      if (tile && !this.fields.holds(tile.tx, tile.tz)) this.evict(id)
+    }
     this.wanted = new Set(near.map((t) => t.tile.id))
 
     const carved = this.arrived.length ? undefined : this.carved.shift()
@@ -129,6 +145,8 @@ export class TileStreamer {
   }
 
   private attach(id: string, tile: DecodedTile) {
+    const ref = this.refs.get(id)
+    if (ref && !this.fields.holds(ref.tx, ref.tz)) return void this.send({ id, forget: true }) // the player has gone elsewhere since
     const group = new Group()
     group.name = id
     group.position.set(tile.origin[0], 0, tile.origin[1])
@@ -143,12 +161,7 @@ export class TileStreamer {
     }
     this.collision.add(id, tile.walls, tile.shore)
     this.fields.roofs.write(tile.roofs)
-    const ref = this.manifest.tiles.find((t) => t.id === id)
-    if (ref && tile.fields) {
-      const { patch, x, y } = this.fields.write(ref.tx, ref.tz, tile.fields, tile.rise)
-      this.renderer.copyTextureToTexture(patch, this.fields.texture, null, new Vector2(x, y))
-      patch.dispose()
-    }
+    if (ref && tile.fields) this.fields.write(ref.tx, ref.tz, tile.fields, tile.rise, this.renderer)
   }
 
   private meshOf(id: string, kind: MeshKind, data: DecodedMesh) {
@@ -183,6 +196,8 @@ export class TileStreamer {
     this.relief.delete(id)
     this.send({ id, forget: true })
     this.collision.remove(id)
+    const { tx, tz } = this.refs.get(id)!
+    this.fields.clear(tx, tz, this.renderer)
   }
 }
 

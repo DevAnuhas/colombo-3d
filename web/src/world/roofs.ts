@@ -3,7 +3,8 @@
 const PATCH = 2 // metres
 const LOW = 2 // metres; nobody lands on anything lower
 const STEP = 1.2 // the highest edge one gets up onto
-const HALF = 4096
+const HALF = 8192 // patches either way of the origin
+const SHEET = 128 // patches along one side of a sheet
 const pack = (i: number, j: number) => (i + HALF) * HALF * 2 + j + HALF
 
 /** Heights to hand over: which patch, and how many centimetres. */
@@ -39,36 +40,29 @@ export class Cover {
 }
 
 export class Roofs {
-  private readonly tops: Uint16Array
-  private readonly i0: number
-  private readonly j0: number
-  private readonly wide: number
-  private readonly deep: number
-  constructor({ tileSize, grid: { x0, z0, nx, nz } }: { tileSize: number; grid: { x0: number; z0: number; nx: number; nz: number } }) {
-    this.i0 = Math.floor(x0 / PATCH)
-    this.j0 = Math.floor(z0 / PATCH)
-    this.wide = Math.ceil((nx * tileSize) / PATCH) + 1
-    this.deep = Math.ceil((nz * tileSize) / PATCH) + 1
-    this.tops = new Uint16Array(this.wide * this.deep)
-  }
+  /** Heights in centimetres, in sheets that are only there where something stands. */
+  private readonly sheets = new Map<number, Uint16Array>()
   /** What stands somewhere stays there, so a tile that leaves may leave its roofs behind. */
   write(list: Uint32Array) {
     for (let n = 0; n < list.length; n += 2) {
-      const i = Math.floor(list[n] / (HALF * 2)) - HALF - this.i0, j = (list[n] % (HALF * 2)) - HALF - this.j0
-      if (i < 0 || j < 0 || i >= this.wide || j >= this.deep) continue
-      const at = j * this.wide + i
-      this.tops[at] = Math.max(this.tops[at], list[n + 1])
+      const i = Math.floor(list[n] / (HALF * 2)), j = list[n] % (HALF * 2), key = Math.floor(i / SHEET) * SHEET + Math.floor(j / SHEET), at = (i % SHEET) * SHEET + (j % SHEET)
+      let sheet = this.sheets.get(key)
+      if (!sheet) this.sheets.set(key, (sheet = new Uint16Array(SHEET * SHEET)))
+      sheet[at] = Math.max(sheet[at], list[n + 1])
     }
   }
-  private patch(i: number, j: number) { return i < 0 || j < 0 || i >= this.wide || j >= this.deep ? 0 : this.tops[j * this.wide + i] / 100 }
+  private patch(a: number, b: number) {
+    const i = a + HALF, j = b + HALF
+    return (this.sheets.get(Math.floor(i / SHEET) * SHEET + Math.floor(j / SHEET))?.[(i % SHEET) * SHEET + (j % SHEET)] ?? 0) / 100
+  }
   /** The tallest thing here, 0 where there is only ground. */
-  at(x: number, z: number) { return this.patch(Math.floor(x / PATCH) - this.i0, Math.floor(z / PATCH) - this.j0) }
+  at(x: number, z: number) { return this.patch(Math.floor(x / PATCH), Math.floor(z / PATCH)) }
   /** The roof under something `near` metres up, or 0. A sloping one is as smooth as it looks. */
   under(x: number, z: number, near: number) {
     if (near < LOW) return 0
     const top = this.at(x, z)
     if (!top || top > near + STEP) return 0
-    const u = x / PATCH - 0.5 - this.i0, v = z / PATCH - 0.5 - this.j0, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j
+    const u = x / PATCH - 0.5, v = z / PATCH - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j
     const a = this.patch(i, j), b = this.patch(i + 1, j), c = this.patch(i, j + 1), d = this.patch(i + 1, j + 1)
     return Math.max(a, b, c, d) - Math.min(a, b, c, d) > 1.6 ? top : (a * (1 - f) + b * f) * (1 - g) + (c * (1 - f) + d * f) * g
   }

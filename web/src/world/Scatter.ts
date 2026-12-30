@@ -41,7 +41,7 @@ export class Scatter {
     })
     this.used = levels.map(() => 0)
     this.meshes = levels.map((level) => {
-      const mesh = new InstancedMesh(level.geometry, level.material, count)
+      const mesh = new InstancedMesh(level.geometry, level.material, count && this.most(level.until))
       mesh.frustumCulled = false
       mesh.castShadow = level.shadow ?? true
       mesh.receiveShadow = true
@@ -53,6 +53,21 @@ export class Scatter {
       scene.add(mesh)
       return mesh
     })
+  }
+
+  /** The most there can be within `reach` metres of anywhere, counted in whole squares. */
+  private most(reach: number) {
+    const squares = this.cells.map(({ members: { length, 0: i } }) => [Math.floor(this.matrices[i + 12] / CELL), Math.floor(this.matrices[i + 14] / CELL), length]), far = Math.ceil(reach / CELL)
+    const span = (k: number) => { let low = Infinity, high = -Infinity; for (const s of squares) { low = Math.min(low, s[k]); high = Math.max(high, s[k]) } return [low, high - low + 1] }
+    const [x0, nx] = span(0), [z0, nz] = span(1), sums = new Uint32Array((nx + 1) * (nz + 1)) // of everything north-west of a corner
+    for (const [i, j, n] of squares) sums[(j - z0 + 1) * (nx + 1) + i - x0 + 1] = n
+    for (let j = 1; j <= nz; j++) for (let i = 1; i <= nx; i++) { const at = j * (nx + 1) + i; sums[at] += sums[at - 1] + sums[at - nx - 1] - sums[at - nx - 2] }
+    let most = 0
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const a = Math.max(0, i - far), b = Math.min(nx, i + far + 1), c = Math.max(0, j - far) * (nx + 1), d = Math.min(nz, j + far + 1) * (nx + 1)
+      most = Math.max(most, sums[d + b] - sums[d + a] - sums[c + b] + sums[c + a])
+    }
+    return most
   }
 
   update(camera: PerspectiveCamera) {

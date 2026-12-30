@@ -6,6 +6,8 @@ z-fighting between road, pavement, grass and water cannot happen.
 
 import json
 import math
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import shapely
@@ -13,7 +15,7 @@ from shapely.geometry import LineString, MultiLineString, box
 
 import bridges
 import markings
-from common import EXTENT, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, height_at, load, polygons, save
+from common import EXTENT, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, halve, height_at, load, polygons, save
 
 GREEN = {"grass", "park", "garden", "pitch", "playground", "recreation_ground", "meadow", "flowerbed", "scrub",
          "grassland", "wood", "forest", "greenfield", "golf_course"}
@@ -119,8 +121,8 @@ def rings(geom):
             for p in polygons(geom) if p.area > 0.02]
 
 
-def lines_in(geom, cell, area):
-    pieces = [l for l in shapely.get_parts(shapely.get_parts(geom.intersection(cell))) if isinstance(l, LineString) and not l.is_empty]
+def lines_in(geom, area):
+    pieces = [l for l in shapely.get_parts(shapely.get_parts(geom)) if isinstance(l, LineString) and not l.is_empty]
     return [np.round(facing(area, bent(l)), 2).tolist() for l in shapely.get_parts(shapely.line_merge(MultiLineString(pieces))) if l.length > 0.3]
 
 
@@ -150,9 +152,19 @@ def bent(line):
     return shapely.segmentize(line, CUT) if slopes.intersects(line) else line
 
 
-def cut(geom, cell):
+def by_tile(geom, grid_size=None):
+    return halve(geom, GRID_X0, GRID_Z0, TILE, GRID_NX, GRID_NZ, grid_size)
+
+
+def spread(work, items):
+    """Do something with every item on several processors, in order."""
+    with ProcessPoolExecutor(8, mp_context=multiprocessing.get_context("fork")) as pool:
+        return list(pool.map(work, items, chunksize=max(1, len(items) // 64)))
+
+
+def cut(geom):
     """Rings of a surface inside a tile, in small pieces where the ground is not flat."""
-    geom = union(polygons(shapely.intersection(geom, cell, grid_size=0.02)))  # without the lines it touches
+    geom = union(polygons(geom))  # without the lines it touches
     if not slopes.intersects(geom):
         return rings(geom)
     hill = union(polygons(shapely.intersection(geom, slopes, grid_size=0.02)))
@@ -164,56 +176,80 @@ def cut(geom, cell):
 # carriageway, the kerb step and surf. Bilinear sampling keeps straight edges exact.
 
 
-def distance_to(geom, pts, limit):
+def distance_to(geom, limit):
+    """A function that gives the distance of points to lines, up to a limit."""
     parts = [p for p in shapely.get_parts(shapely.segmentize(geom, 40))]
     if not parts:
-        return np.full(len(pts), limit)
+        return lambda pts: np.full(len(pts), limit)
     coords = [np.asarray(g.coords) for g in shapely.get_parts(shapely.get_parts(parts))]
     segments = shapely.linestrings(np.concatenate([np.stack([c[:-1], c[1:]], axis=1) for c in coords]))
-    out = np.full(len(pts), limit)
-    (i, _), d = shapely.STRtree(segments).query_nearest(pts, max_distance=limit, return_distance=True, all_matches=False)
-    out[i] = d
-    return out
+    tree = shapely.STRtree(segments)
+
+    def measure(pts):
+        out = np.full(len(pts), limit)
+        (i, _), d = tree.query_nearest(pts, max_distance=limit, return_distance=True, all_matches=False)
+        out[i] = d
+        return out
+
+    return measure
 
 
 footprints = union([shapely.Polygon(s["rings"][0]) for b in json.loads((WORK / "buildings.json").read_text())["buildings"]
                     for s in b["solids"] if s["base"] < 2.5])
 shapely.prepare([footprints, wet_ground, *surface.values()])
-pts = shapely.points(gx.ravel(), gz.ravel())
-inside = lambda g: shapely.intersects_xy(g, gx.ravel(), gz.ravel())  # counting the edge, so the rim of the grid belongs to it
-wall_gap = np.where(inside(footprints), 0, distance_to(footprints.boundary, pts, 6.4))
-road_depth = distance_to(surface["road"].boundary, pts, 8.7) * np.where(inside(surface["road"]), 1, -1)
 banks = wet_ground.boundary.difference(frame)
-surf = np.minimum(distance_to(beach, pts, 25) - 8, distance_to(banks.difference(beach.buffer(0.05)), pts, 25)) if not beach.is_empty else distance_to(banks, pts, 25)
-wet = np.where(inside(wet_ground), surf, -np.minimum(distance_to(banks, pts, 25), 6))
-fields = np.stack([wall_gap * 39.8, (road_depth + 4) * 20, (wet + 8) * 10], axis=-1)
-fields = np.clip(np.round(fields), 0, 255).astype(np.uint8).reshape(len(axis_z), len(axis_x), 3)
+to_wall, to_kerb, to_bank = distance_to(footprints.boundary, 6.4), distance_to(surface["road"].boundary, 8.7), distance_to(banks, 25)
+to_beach, to_quay = distance_to(beach, 25), distance_to(banks.difference(beach.buffer(0.05)), 25)
+
+
+def measured(rows):
+    x, z = (g[rows[0]:rows[-1] + 1].ravel() for g in (gx, gz))
+    pts, inside = shapely.points(x, z), lambda g: shapely.intersects_xy(g, x, z)  # counting the edge, so the rim of the grid belongs to it
+    wall_gap = np.where(inside(footprints), 0, to_wall(pts))
+    road_depth = to_kerb(pts) * np.where(inside(surface["road"]), 1, -1)
+    bank = to_bank(pts)
+    surf = np.minimum(to_beach(pts) - 8, to_quay(pts)) if not beach.is_empty else bank
+    wet = np.where(inside(wet_ground), surf, -np.minimum(bank, 6))
+    out = np.stack([wall_gap * 39.8, (road_depth + 4) * 20, (wet + 8) * 10], axis=-1)
+    return np.clip(np.round(out), 0, 255).astype(np.uint8).reshape(len(rows), len(axis_x), 3)
+
+
+fields = np.concatenate(spread(measured, np.array_split(np.arange(len(axis_z)), 128)))
 
 below = union(polygons(deck.intersection(wet_ground.buffer(0.3), grid_size=0.02)))  # the underside
 shapely.prepare(surface["water"])
-tiles, raster, heights = [], [], []
+raster, heights = [], []
 painted = [np.round(m, 3).tolist() for m in [*strokes(lines), *([0.02, *np.asarray(s).ravel()] for s in shapes)]]
 in_tile = {}
 for m in painted:  # a mark belongs to the tile its middle is in
     x, z = np.mean(m[1::2]), np.mean(m[2::2])
     in_tile.setdefault((int((x - GRID_X0) // TILE), int((z - GRID_Z0) // TILE)), []).append(m)
+nothing = shapely.Polygon()
+ground_in, below_in, kerb_in = {name: by_tile(geom, 0.02) for name, geom in drawn.items()}, by_tile(below, 0.02), by_tile(kerb)
+shore_in = {name: by_tile(geom) for name, geom in SHORE.items()}
+
+
+def tile(at):
+    x, z = GRID_X0 + at[0] * TILE, GRID_Z0 + at[1] * TILE
+    cell = box(x, z, x + TILE, z + TILE)
+    return {
+        "tx": at[0], "tz": at[1],
+        "surface": {name: (rings if name in ("sea", "lake") else cut)(parts.get(at, nothing)) for name, parts in ground_in.items()},
+        "deck": cut(below_in.get(at, nothing)),
+        "shore": {name: lines_in(parts.get(at, nothing), wet_ground if name == "abutment" else surface["water"]) for name, parts in shore_in.items()},
+        "kerb": lines_in(kerb_in.get(at, nothing), surface["road"]),
+        "rails": [np.round(np.asarray(bent(l).coords), 2).tolist() for r in layers["rails"]
+                  for l in shapely.get_parts(shapely.get_parts(r["geom"].intersection(cell))) if l.geom_type == "LineString" and l.length > 1],
+        "marks": in_tile.get(at, []),
+    }
+
+
+tiles = spread(tile, [(tx, tz) for tx in range(GRID_NX) for tz in range(GRID_NZ)])
 for tx in range(GRID_NX):
     for tz in range(GRID_NZ):
-        x, z = GRID_X0 + tx * TILE, GRID_Z0 + tz * TILE
-        cell = box(x, z, x + TILE, z + TILE)
         i, j = tz * (SAMPLES - 1), tx * (SAMPLES - 1)
         raster.append(fields[i:i + SAMPLES, j:j + SAMPLES].tobytes())
         heights.append(rise[i:i + SAMPLES, j:j + SAMPLES].tobytes())
-        tiles.append({
-            "tx": tx, "tz": tz,
-            "surface": {name: cut(geom, cell) if name not in ("sea", "lake") else rings(shapely.intersection(geom, cell, grid_size=0.02)) for name, geom in drawn.items()},
-            "deck": cut(below, cell),
-            "shore": {name: lines_in(geom, cell, wet_ground if name == "abutment" else surface["water"]) for name, geom in SHORE.items()},
-            "kerb": lines_in(kerb, cell, surface["road"]),
-            "rails": [np.round(np.asarray(bent(l).coords), 2).tolist() for r in layers["rails"]
-                      for l in shapely.get_parts(shapely.get_parts(r["geom"].intersection(cell))) if l.geom_type == "LineString" and l.length > 1],
-            "marks": in_tile.get((tx, tz), []),
-        })
 
 # Coarse backdrop, always resident, a few metres below the tiles: it only shows where one is not loaded.
 floor = EXTENT.buffer(12, join_style="mitre")  # past the edge, so nobody looks through the step between the two

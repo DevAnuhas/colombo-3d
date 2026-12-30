@@ -6,7 +6,7 @@ from collections import Counter
 import numpy as np
 import shapely
 
-from common import OVERRIDES, load, polygons, save, squares
+from common import OVERRIDES, cut_up, load, polygons, save
 
 MIN_AREA, MAX_IOU, MAX_OSM_COVER, MAX_INSIDE = 12.0, 0.1, 0.3, 0.3
 SETBACK = 0.3  # metres between a kerb and the wall behind it
@@ -19,11 +19,9 @@ osm, ml = layers["buildings"], layers["ml"]
 driveways = [shapely.LineString(e["line"]) for e in streets["edges"] if e["cls"] == "service" and not e["up"]]
 driveway_tree = shapely.STRtree(driveways)
 # Where a driveway meets a proper street the opening is the street's, with its corners.
-avenues = shapely.union_all([shapely.LineString(e["line"]).buffer(e["half"] + 5) for e in streets["edges"] if e["cls"] != "service" and not e["up"]])
-shapely.prepare(avenues)
-cells = squares(100)
-kerbs = shapely.intersection(shapely.union_all([streets["road"].difference(streets["covered"]), streets["flyover"]]).buffer(SETBACK, join_style="mitre"), cells)
-kerbs = kerbs[~shapely.is_empty(kerbs)]
+avenues = np.array([shapely.LineString(e["line"]).buffer(e["half"] + 5) for e in streets["edges"] if e["cls"] != "service" and not e["up"]])
+avenue_tree = shapely.STRtree(avenues)
+kerbs = np.array([*cut_up(shapely.union_all([streets["road"].difference(streets["covered"]), streets["flyover"]]).buffer(SETBACK, join_style="mitre"), 100).values()])
 kerb_tree = shapely.STRtree(kerbs)
 
 
@@ -33,7 +31,10 @@ def off_road(geom):
     if not len(near):
         return polygons(geom)
     through = [driveways[i].buffer(3.4, cap_style="flat") for i in driveway_tree.query(geom, predicate="intersects") if driveways[i].intersection(geom).length > 6]
-    left = geom.difference(shapely.union_all(kerbs[near]).difference(shapely.union_all(through).difference(avenues.intersection(geom.envelope))))
+    street = shapely.union_all(kerbs[near])
+    if through:
+        street = street.difference(shapely.union_all(through).difference(shapely.union_all(avenues[avenue_tree.query(geom.envelope, predicate="intersects")])))
+    left = geom.difference(street)
     return [p for p in polygons(left) if p.area >= 8 and not p.buffer(-0.7).is_empty]
 
 

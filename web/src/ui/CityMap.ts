@@ -3,7 +3,8 @@ import type { SceneData } from '../street/scene'
 import type { Manifest } from '../tiles/format'
 
 const SIDE = 250 // metres of a square
-const KEPT = { near: 40, far: 330 } // squares to remember
+const SHEETS = [0.2, 0.6, 2] // how finely the big map is drawn, in pixels to the metre
+export const sheetFor = (pixels: number) => (pixels > 1 ? SHEETS[2] : pixels > 0.28 ? SHEETS[1] : SHEETS[0])
 /** `edge` is what a road is drawn on. Roads come in three ranks, from side streets up. */
 export interface Paint { land: string; water: string; green: string; edge: string; roads: [string, string, string]; building: string }
 
@@ -22,7 +23,8 @@ const boxOf = (pts: ArrayLike<number>, grow = 0): Box => {
 const meets = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
 export class CityMap {
-  private readonly streets: Street[]
+  /** By the square they pass through. */
+  private readonly streets = new Map<string, Street[]>()
   private readonly areas: Record<'sea' | 'lake' | 'green', { pts: number[]; box: Box }[]>
   /** Outlines of buildings, by the square they are in. They come with the tiles. */
   private readonly houses = new Map<string, Float32Array[]>()
@@ -32,12 +34,16 @@ export class CityMap {
   readonly edge: Box
   constructor({ roads, map }: SceneData, { grid: { x0, z0, nx, nz }, tileSize }: Manifest) {
     this.edge = [x0, z0, x0 + nx * tileSize, z0 + nz * tileSize]
-    this.streets = roads.map(([, , , rank, width, ...flat]) => {
-      const pts = flat.map((v) => v / 10)
-      return { pts, half: width / 20, rank, box: boxOf(pts, width / 20 + 3) }
-    })
+    for (const [, , , rank, width, ...flat] of roads) {
+      const pts = flat.map((v) => v / 10), street = { pts, half: width / 20, rank, box: boxOf(pts, width / 20 + 14) }, [ax, az, bx, bz] = street.box // wider from far away
+      for (let cx = Math.floor(ax / SIDE); cx <= Math.floor(bx / SIDE); cx++) for (let cz = Math.floor(az / SIDE); cz <= Math.floor(bz / SIDE); cz++) {
+        const key = `${cx},${cz}`, list = this.streets.get(key)
+        if (list) list.push(street)
+        else this.streets.set(key, [street])
+      }
+    }
     const shapes = (rings: number[][]) => rings.map((pts) => ({ pts, box: boxOf(pts) }))
-    const west = [x0 - 4000, z0 - 4000, x0 + 1, z0 - 4000, x0 + 1, 9000, x0 - 4000, 9000]
+    const south = z0 + nz * tileSize + 4000, west = [x0 - 4000, z0 - 4000, x0 + 1, z0 - 4000, x0 + 1, south, x0 - 4000, south]
     this.areas = { sea: shapes([...map.sea, west]), lake: shapes(map.lake), green: shapes(map.green) }
   }
 
@@ -88,7 +94,7 @@ export class CityMap {
       c.fill('nonzero')
     }
     c.lineCap = c.lineJoin = 'round'
-    const near = this.streets.filter((s) => meets(s.box, box)).sort((a, b) => a.rank - b.rank), least = 1.5 / scale // never thinner than a line one can see
+    const near = (this.streets.get(`${cx},${cz}`) ?? []).toSorted((a, b) => a.rank - b.rank), least = 1.5 / scale // never thinner than a line one can see
     for (const pass of [0, 1]) for (const { pts, half, rank } of near) {
       c.beginPath()
       trace(pts)
@@ -97,7 +103,7 @@ export class CityMap {
       c.stroke()
     }
     this.sheets.set(key, { canvas, houses: houses?.length ?? 0 })
-    const most = scale > 1 ? KEPT.near : KEPT.far, same = [...this.sheets.keys()].filter((k) => k.startsWith(`${name}${scale}:`))
+    const most = scale > 1 ? 40 : scale < 0.5 ? 2400 : 330 /* all of the city from far away, a few squares close up */, same = [...this.sheets.keys()].filter((k) => k.startsWith(`${name}${scale}:`))
     if (same.length > most) this.sheets.delete(same[0])
     return canvas
   }

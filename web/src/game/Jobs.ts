@@ -129,9 +129,9 @@ export class Jobs {
   }
   /** Somewhere at the side of a road, so far from a point. */
   private parking(from: Point, near: number, far: number, inset: number) {
-    const { roads, collision } = this.game
-    for (let i = 0; i < 400; i++) {
-      const line = roads.segments[Math.floor(Math.random() * roads.segments.length)], d = distance(line.a, from)
+    const { roads, collision } = this.game, lines = roads.around(from, far)
+    for (let i = 0; i < 400 && lines.length; i++) {
+      const line = lines[Math.floor(Math.random() * lines.length)], d = distance(line.a, from)
       if (line.length < 24 || line.half < 2.8 || d < near || d > far) continue
       const at = along(line.a, line.heading, line.length / 2, -(line.half - inset))
       if (!collision.circle(at.x, at.z, 1.1)) return { ...at, heading: line.heading }
@@ -206,8 +206,9 @@ export class Jobs {
     this.step = 'seek'
     this.hailed = false
     this.target = undefined
-    for (let i = 0; i < 160; i++) {
-      const line = roads.segments[Math.floor(Math.random() * roads.segments.length)], far = distance(line.a, player)
+    const lines = roads.around(player, 400)
+    for (let i = 0; i < 160 && lines.length; i++) {
+      const line = lines[Math.floor(Math.random() * lines.length)], far = distance(line.a, player)
       if (far < 60 || far > 240 + i || line.half < 2.4) continue
       const stop = roads.kerb(along(line.a, line.heading, line.length / 2)), at = folk.waitingSpot(stop, stop.heading)
       if (at === stop) continue

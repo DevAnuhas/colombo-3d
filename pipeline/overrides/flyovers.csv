@@ -1,8 +1,23 @@
-way,ramp,note
-w98046409,100,Justice Akbar Mawatha: climbs from Slave Island over the coast railway
-w1328043438,88,Justice Akbar Mawatha: down to the James Peiris roundabout
-w1060532523,88,Justice Akbar Mawatha: down to the James Peiris roundabout
-w1348846194,90,ramp that swings off Justice Akbar Mawatha and down to Uttarananda Mawatha
-w1348846195,140,Uttarananda Mawatha: over the railway beside the Beira canal
-w1060532520,140,Uttarananda Mawatha: over the railway beside the Beira canal
-w1348853551,98,Baladaksha Mawatha: over the lake and the railway
+way,ramp,clear,lead,note
+w98046409,100,,,Justice Akbar Mawatha: climbs from Slave Island over the coast railway
+w1328043438,88,,,Justice Akbar Mawatha: down to the James Peiris roundabout
+w1060532523,88,,,Justice Akbar Mawatha: down to the James Peiris roundabout
+w1348846194,90,,,ramp that swings off Justice Akbar Mawatha and down to Uttarananda Mawatha
+w1348846195,140,,,Uttarananda Mawatha: over the railway beside the Beira canal
+w1060532520,140,,,Uttarananda Mawatha: over the railway beside the Beira canal
+w1348853551,98,,,Baladaksha Mawatha: over the lake and the railway
+w350074156,95,,,"Nugegoda flyover: High Level Road over Stanley Thilakaratne Mawatha, opened in 2009"
+w50071262,110,yes,,Dehiwala flyover: Galle Road over the junction with Station Road and Hill Street
+w50071268,110,yes,,Dehiwala flyover: Galle Road over the junction with Station Road and Hill Street
+w475476945,130,yes,,"Rajagiriya flyover: Sri Jayewardenepura Mawatha, opened in 2018"
+w475476947,130,yes,,"Rajagiriya flyover: Sri Jayewardenepura Mawatha, opened in 2018"
+w51193424,120,yes,,Dematagoda flyover: Baseline Road over the railway
+w362368110,120,yes,,Dematagoda flyover: Baseline Road over the railway
+w475476943,130,yes,24,Rajagiriya flyover: the ramps
+w475476944,130,yes,24,Rajagiriya flyover: the ramps
+w475476946,130,yes,24,Rajagiriya flyover: the ramps
+w475476948,130,yes,24,Rajagiriya flyover: the ramps
+w1581271514,120,yes,,Dematagoda flyover: the ramps
+w1581271515,120,yes,,Dematagoda flyover: the ramps
+w51193423,120,yes,24,Dematagoda flyover: the ramps
+w200571271,120,yes,24,Dematagoda flyover: the ramps

@@ -222,10 +222,18 @@ def find(streets, layers):
                 if ahead + reach_junction(i, end) <= before + 4 or before > 22:  # lights just past a junction are only for those who walk
                     approaches.setdefault((i, end), []).append(d)
 
+    def brink(i, end):
+        """Where a street that runs straight on past a side street, its markings unbroken, meets the traffic from there."""
+        turning = [bands[j] for j, e in g.at.get(g.node(i, end), []) if j != i and (j, e) != g.partner.get((i, end)) and abs(g.out(i, end) @ g.out(j, e)) < 0.8]
+        d = 0.0
+        while turning and d < min(12.0, lines[i].length / 2) and any(b.intersects(g.cross(i, lines[i].length - d if end else d, edges[i]["half"] * 0.8)) for b in turning):
+            d += 0.5
+        return d
+
     def stop_at(i, end, d):
         """The stop line for lights mapped at `d`: clear of the junction, and in front of a crossing rather than on it."""
         toward = 1 if end else -1
-        rim = mouth.get((i, end), 0) + 0.6
+        rim = (mouth[i, end] if (i, end) in mouth else brink(i, end)) + 0.6
         d = max(d - 8, min(d, lines[i].length - rim)) if end else min(d + 8, max(d, rim))
         for c in crossings:
             if c["edge"] == i and -12 < (c["at"] - d) * toward < 9:

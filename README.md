@@ -7,8 +7,9 @@ far you get with the police behind you. The streets and buildings come from open
 
 https://github.com/user-attachments/assets/05015a07-26fd-4a71-a2cc-4147d4558fa7
 
-The map covers 3.5 x 5.5 km: Fort, Pettah, Galle Face, Slave Island, Beira Lake and the Lotus Tower in the north, then Kollupitiya,
-Cinnamon Gardens and Independence Square, down to Bambalapitiya and Marine Drive.
+The map covers 7 x 10.5 km with about 120,000 buildings: Fort, Pettah, Galle Face, Slave Island, Beira Lake and the Lotus Tower in
+the north, then Kollupitiya, Cinnamon Gardens, Borella and Rajagiriya, Bambalapitiya, Havelock Town, Narahenpita and Kirulapone,
+down to Wellawatte, Dehiwala, Kohuwala and Nugegoda. Buses run on 27 real routes, with the number and both ends on the front.
 
 ## Controls
 
@@ -73,7 +74,7 @@ pnpm dev
 | `pnpm voices [--list]` | Speaks the new and changed lines of `web/src/game/lines.ts` and `script.json` into `web/src/voices/` with Gemini text-to-speech. Needs ffmpeg and `GEMINI_API_KEY`; `BATCH=20` makes the most of the free tier. The cast is at the top of `pipeline/voices.mjs` |
 | `pnpm sounds [take...]` | Downloads the recordings and cuts them again into `web/src/sounds/`, all of them or only the takes named. Needs ffmpeg. The table at the top of `pipeline/sounds.mjs` says where each one comes from |
 | `pnpm record-trailer` | Films `?trailer=1` of a fresh build into `trailer.mp4`: 16 s, 1080p, under 20 MB, ready for X. Fails on any page error. Takes about two minutes and needs [ffmpeg](https://ffmpeg.org) |
-| `pnpm soak [traffic\|drives\|bridges] [seed]` | No browser: 150 minutes of traffic checked for overlaps, jams, red lights and one-way streets, 1,500 random drives checked for a wedged tuk-tuk, then every way over a raised bridge or flyover checked for bumps and obstacles. Takes a few minutes; run one part and seed per terminal to save time (traffic has 4, 11 and 12, drives 1, 2 and 3) |
+| `pnpm soak [traffic\|suburbs\|drives\|bridges] [seed]` | No browser: five hours of traffic checked for overlaps, jams, red lights, one-way streets and buses off their route, 1,500 random drives checked for a wedged tuk-tuk, then every way over a raised bridge or flyover checked for bumps and obstacles. Takes a few minutes; run one part and seed per terminal to save time (traffic and suburbs have 4, 11 and 12, drives 1, 2 and 3) |
 
 ### Change the map
 
@@ -99,10 +100,10 @@ works too: serve `web/dist`.
 Static files only: an offline pipeline bakes OpenStreetMap and Overture Maps into 308 binary tiles of 250 m, and a Three.js
 app streams them.
 
-- `pipeline/` runs in order: `fetch.sh`, `01_extract`, `02_streets`, `03_merge_buildings`, `04_heights`, `05_roads_water`, `06_street_life`, `07_outskirts`, `08_tile`, `09_names`.
+- `pipeline/` runs in order: `fetch.sh`, `01_extract`, `02_streets`, `03_merge_buildings`, `04_heights`, `05_roads_water`, `06_street_life`, `07_outskirts`, `buses`, `08_tile`, `09_names`. To make the map larger, raise the grid in `common.py` and `08_tile.mjs` and the two boxes in `fetch.sh`.
 - Coordinates are metres from 6.9270, 79.8450: x east, y up, z south.
 - `02_streets.py` turns mapped ways into streets: one carriageway per street with rounded corners, traffic islands, roundabouts, lane markings, stop lines, crossings, lights and signs. One-way streets and banned turns come from OpenStreetMap, and traffic, police and job routes read the same graph.
-- What the map lacks was measured on satellite images and sits in `pipeline/overrides/`: `roads.csv` (kerbs and lanes), `roundabouts.csv`, `islands.csv`, `lights.csv` (junctions with lights the map does not have) and `flyovers.csv` (heights). A row in the wrong place stops the build with a message.
+- What the map lacks was measured on satellite images and sits in `pipeline/overrides/`: `roads.csv` (kerbs and lanes), `roundabouts.csv`, `islands.csv`, `lights.csv` (junctions with lights the map does not have), `flyovers.csv` (heights, and which side streets have to make room for a ramp), `bypasses.csv` (flyovers that OpenStreetMap does not have yet) and `joins.csv` (streets it joins in the wrong place). A row in the wrong place stops the build with a message.
 - Buildings that reach into a carriageway are cut back to the pavement by `03_merge_buildings.py`.
 - The timing of the lights is an estimate and lives in `web/src/street/lights.ts`.
 - Flyovers are a second level above the flat city: `web/src/street/flyovers.ts` draws them and tells wheels, traffic and collision how high the deck is.
@@ -117,6 +118,7 @@ app streams them.
 - Beyond what you can drive in, `07_outskirts.py` adds a coarse city from the same map data, 1.5 km deep, so the world has no visible edge.
 - The texture worker combines CC0 WebP scans and procedural layers into texture arrays. Windows and shop interiors are ray-cast in the facade shader.
 - `web/src/street/` holds trees, lamps, bus halts and the traffic, which drives on the left along the mapped roads.
+- Bus routes are rows in `pipeline/overrides/buses.csv`: number, both ends in English and Sinhala, who runs it (`sltb` red, `private` light blue, or `both`) and the junctions it passes, which are in `junctions.csv`. `buses.mjs` finds the way between them on the streets of the game, one-way streets and banned turns included, and says how long every route is.
 - The names of the districts are in `web/src/places.ts`.
 - What people shout is in `web/src/game/lines.ts` and what they talk about in `script.json`, each line in Sinhala and English. `conversations.ts` turns it into scenes: with the player, between two people, on the phone, or a goodbye, some only in the rain, at night, at a bus halt or at a cart. While the voices are on, only scenes that are recorded from beginning to end are played. `voices.ts` gives everybody a voice that fits their body, and names each recording after its words: a line without one shows as a caption, as all do when the sound or the voices are off. Recordings are fetched when somebody says them. `Talk.ts` decides who says what and when, and
   `web/src/ui/Speech.ts` draws the bubbles.

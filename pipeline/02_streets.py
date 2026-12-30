@@ -18,6 +18,7 @@ import shapely
 import shapely.affinity
 
 import controls
+import edits
 import flyovers
 from common import EXTENT, OVERRIDES, load, num, polygons, road_width, save, squares
 
@@ -43,6 +44,11 @@ with open(OVERRIDES / "islands.csv", newline="") as f:
     corrections = list(csv.DictReader(f))
 with open(OVERRIDES / "flyovers.csv", newline="") as f:
     raised = {r["way"]: float(r["ramp"]) for r in csv.DictReader(f)}
+edits.join(layers["roads"])
+edits.clear_ramps(layers)
+ramps, widths = edits.raise_streets(layers["roads"])
+raised |= ramps
+measured |= widths
 
 
 def key(p):

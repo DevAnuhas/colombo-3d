@@ -12,7 +12,8 @@ export function frame(ax: number, az: number, bx: number, bz: number): Frame {
   return { x: ax, z: az, tx: dx / length, tz: dz / length, nx: dz / length, nz: -dx / length, length }
 }
 
-const FIELD_STEP = 2, RISE_UNIT = 1 / 200 // metres between samples and per step, as in the pipeline
+const FIELD_STEP = 2 // metres between samples, as in the pipeline
+export const RISE_UNIT = 1 / 200 // metres per step of a raster of heights
 const AFLOAT = -0.9 // metres; whatever is lower stands on the lake bed and stays there
 
 /** Metres a raster of `n` samples across and `rows` down lifts the point u, v, which counts samples. */

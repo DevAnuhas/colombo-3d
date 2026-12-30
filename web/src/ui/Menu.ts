@@ -7,7 +7,7 @@ import { levels, type Graphics } from '../render/Graphics'
 import { times, type Lighting } from '../render/Lighting'
 import { skies, type Sky } from '../world/weather'
 import { names, naming, type Hit } from '../names'
-import type { CityMap, Paint } from './CityMap'
+import { sheetFor, type CityMap, type Paint } from './CityMap'
 import logo from '../../../assets/logo.svg'
 import { signs, stamp } from './icons'
 import { drawLabels } from './Labels'
@@ -54,7 +54,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       c.scale(scale, scale)
       c.translate(-x, -z)
       const rx = w / 2 / scale, rz = h / 2 / scale
-      city.draw(c, 'map', paint, scale * density > 1 ? 2 : 0.6, [Math.max(x - rx, city.edge[0] - 1500), Math.max(z - rz, city.edge[1] - 750), Math.min(x + rx, city.edge[2] + 750), Math.min(z + rz, city.edge[3] + 250)])
+      city.draw(c, 'map', paint, sheetFor(scale * density), [Math.max(x - rx, city.edge[0] - 1500), Math.max(z - rz, city.edge[1] - 750), Math.min(x + rx, city.edge[2] + 750), Math.min(z + rz, city.edge[3] + 250)])
       if (game.route.length) {
         c.beginPath()
         c.moveTo(player.x, player.z)
@@ -90,7 +90,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const again = () => { due ||= requestAnimationFrame(draw) }
     const clampTo = () => { x = Math.min(city.edge[2], Math.max(city.edge[0], x)); z = Math.min(city.edge[3], Math.max(city.edge[1], z)); again() }
     const zoom = (by: number, ox = w / 2, oy = h / 2) => {
-      const next = Math.min(3, Math.max(0.16, scale * by)), mx = x + (ox - w / 2) / scale, mz = z + (oy - h / 2) / scale
+      const next = Math.min(3, Math.max(0.07, scale * by)), mx = x + (ox - w / 2) / scale, mz = z + (oy - h / 2) / scale
       x = mx - (ox - w / 2) / next
       z = mz - (oy - h / 2) / next
       scale = next

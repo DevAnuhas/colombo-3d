@@ -16,6 +16,8 @@ def zone_of(x, z):
     """Zone boxes from the spec, in metres: lng 79.8475 = 276, 79.8585 = 1492; lat 6.919 = 885, 6.9305 = -387."""
     if port.contains(shapely.Point(x, z)):
         return "port"
+    if z >= 3835 or x >= (3300 if z >= 1335 else 2720):
+        return "suburb"
     if z >= 1335:
         return "gardens" if x >= 1150 and z < 3100 else "south"
     if x >= 1492:
@@ -34,6 +36,7 @@ ZONE_FLOORS = {  # (small, large, area that counts as large)
     "port": ((1, 2), (2, 3), 600),
     "gardens": ((1, 2), (2, 4), 350),  # Cinnamon Gardens: villas, embassies and colleges behind trees
     "south": ((2, 3), (3, 6), 160),  # Kollupitiya and Bambalapitiya
+    "suburb": ((1, 2), (2, 4), 260),  # Havelock Town, Wellawatte, Dehiwala, Nugegoda, Borella, Rajagiriya: houses in gardens, with shops along the roads
 }
 # A zone default is a guess about ordinary buildings. These types are never ordinary.
 CLASS_HEIGHT = {
@@ -117,7 +120,7 @@ def style_of(b, zone, top, area, on_main_road):
         return "ribbon" if r < 0.4 else "balcony" if r < 0.72 else "glass" if r < 0.84 else "plaster"
     if on_main_road and top < 18 and area > 40 and zone != "gardens":
         return "shop" if r < 0.75 else "ribbon"
-    return "shop" if zone == "slave_island" and r < 0.4 else "colonial" if r < {"east": 0.2, "gardens": 0.4}.get(zone, 0) else "plaster"
+    return "shop" if zone == "slave_island" and r < 0.4 else "colonial" if r < {"east": 0.2, "gardens": 0.4, "suburb": 0.08}.get(zone, 0) else "plaster"
 
 
 def quad(poly):
@@ -287,24 +290,24 @@ def rays(start, end):
 
 
 party = np.zeros(len(a), bool)
-for i, k in tree.query(shapely.points(mid + normal * 0.45), predicate="intersects").T:
-    if k != owner[i] and bases[k] < 3 and tops[k] >= tops[owner[i]] - 1.5:
-        party[i] = True
+middle = shapely.points(mid)
+i, k = tree.query(shapely.points(mid + normal * 0.45), predicate="intersects")
+party[i[(k != owner[i]) & (bases[k] < 3) & (tops[k] >= tops[owner[i]] - 1.5)]] = True
 clear = np.full(len(a), 15.0)
-ahead = rays(0.3, 15)
-for i, k in tree.query(ahead, predicate="intersects").T:
-    if k != owner[i] and bases[k] < 4:
-        clear[i] = min(clear[i], shapely.distance(shapes[k], shapely.points(*mid[i])))
+i, k = tree.query(rays(0.3, 15), predicate="intersects")
+i, k = (v[(k != owner[i]) & (bases[k] < 4)] for v in (i, k))
+np.minimum.at(clear, i, shapely.distance(shapes[k], middle[i]))
 fronts = [(g, w) for g, w, cls in roads if cls != "service"]
-street_tree = shapely.STRtree([g for g, _ in fronts])
+front_lines, front_wide = np.array([g for g, _ in fronts]), np.array([w for _, w in fronts])
+street_tree = shapely.STRtree(front_lines)
 street = np.zeros(len(a), bool)
-for i, k in street_tree.query(rays(0.0, 18), predicate="intersects").T:
-    gap = shapely.distance(fronts[k][0], shapely.points(*mid[i])) - fronts[k][1] / 2
+hits, k = street_tree.query(rays(0.0, 18), predicate="intersects")
+for i, gap in zip(hits, shapely.distance(front_lines[k], middle[hits]) - front_wide[k] / 2):
     if gap < clear[i] + 1:
         street[i] = True
         clear[i] = min(clear[i], max(gap, 0))
-for i, k in road_tree.query(rays(0.0, 6), predicate="intersects").T:  # arcades must not stand on service lanes either
-    clear[i] = min(clear[i], max(shapely.distance(roads[k][0], shapely.points(*mid[i])) - roads[k][1] / 2, 0))
+i, k = road_tree.query(rays(0.0, 6), predicate="intersects")  # arcades must not stand on service lanes either
+np.minimum.at(clear, i, np.maximum(shapely.distance(np.array([g for g, *_ in roads])[k], middle[i]) - np.array([w for _, w, _ in roads])[k] / 2, 0))
 flags = street * STREET + party * PARTY + (np.clip(clear / 0.25, 0, 63).astype(int) << 2)
 at = 0
 for s in solid_list:

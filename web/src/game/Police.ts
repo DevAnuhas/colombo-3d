@@ -139,7 +139,7 @@ export class Police {
 
   private dispatch(player: Target, seen: (p: Point) => boolean) {
     const { roads, collision, motors, units } = this, spots: { at: Point; line: Segment; score: number }[] = []
-    for (const line of roads.segments) {
+    for (const line of roads.around(player, 300)) {
       if (distance(line.a, player) > 300 || line.half < 2.2) continue
       const at = along(line.a, line.heading, Math.random() * line.length), d = distance(at, player)
       if (d < 90 || d > 240) continue

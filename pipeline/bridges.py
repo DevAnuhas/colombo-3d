@@ -14,6 +14,7 @@ from shapely.geometry import LineString
 RISE = 1.25  # highest crown in metres
 GRADE = 0.07  # steepest slope along the road
 CROSSFALL = 0.09  # steepest slope that a road passing the bridgehead may see
+KINK = 0.048  # sharpest change of slope from one 2 m cell of the height field to the next: more is a jolt
 SIDE = 7.0  # the banks fall back to street level over this distance from the deck
 PIERS = 9.5  # greatest distance between piers
 WALKWAY = 2.2
@@ -95,9 +96,16 @@ def slope(line, field):
     return np.abs(np.diff(field(xz))).max() / (line.length / n)
 
 
+def kink(line, field):
+    """Sharpest change of grade along a line, as the 2 m grid of the height field will draw it."""
+    h = field(shapely.get_coordinates(line.interpolate(np.arange(0, line.length, 0.5))))
+    return np.abs(h[8:] - 2 * h[4:-4] + h[:-8]).max(initial=0) / 2
+
+
 def raise_decks(decks, roads, rails):
     """Give every road deck the highest crown that keeps all streets around it gentle and the railway level."""
-    ways, tree = [g for g, *_ in roads], shapely.STRtree([g for g, *_ in roads])
+    ways = [l for g, _, w in roads for l in (g, g.offset_curve(w / 4), g.offset_curve(-w / 4)) if not l.is_empty]  # the middle, and where the wheels go
+    tree = shapely.STRtree(ways)
     for deck in decks:
         if deck.kind != "parapet":
             continue
@@ -112,7 +120,7 @@ def raise_decks(decks, roads, rails):
             while crown > max(best[0], 0.15):
                 deck.shape(crown, ramp)
                 level = all(deck.lift(shapely.get_coordinates(shapely.segmentize(t, 2))).max() < 0.03 for t in tracks)
-                if level and max(slope(l, deck.lift) for l in local) <= CROSSFALL:
+                if level and max(slope(l, deck.lift) for l in local) <= CROSSFALL and max(kink(l, deck.lift) for l in local) <= KINK:
                     best = crown, ramp
                     break
                 crown -= 0.05

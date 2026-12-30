@@ -5,9 +5,10 @@ import type { Person } from './Folk'
 import type { Kind } from './Handling'
 import type { Motor } from './Motors'
 import { along, bearing, circuit, distance, type Point } from './Roads'
-import { rides, type Line } from './lines'
+import { hire } from './lines'
 import type { Sandbox } from './Sandbox'
 import type { JobId } from './Save'
+import { voiceOf } from './voices'
 
 export type Icon = JobId | 'goal' | 'person' | 'gate' | 'car' | 'atm' | 'ammo' | 'hospital' | 'station' | 'helicopter' | 'pin'
 export interface Blip extends Point { icon: Icon; label: string; /** Stays on the edge of the minimap when it is out of view. */ rim?: boolean }
@@ -19,7 +20,7 @@ export const catalogue: Record<JobId, { title: string; brief: string; pay: strin
   bag: { title: 'The Pettah pickup', brief: 'Somebody left a bag of cash in Pettah. The police are watching it.', pay: 'LKR 8,000', near: { x: 700, z: -1120 } },
 }
 /** With what a passenger calls it: “to Fort Station”. */
-const stops: [name: string, x: number, z: number, to: string][] = [
+export const stops: [name: string, x: number, z: number, to: string][] = [
   ['Fort Station', 562, -781, 'කොටුව ස්ටේෂන් එකට'], ['the Red Mosque', 759, -1274, 'රතු පල්ලියට'], ['the Lotus Tower', 1471, 58, 'නෙළුම් කුළුණට'], ['Beira Lake', 1124, 1102, 'බේරේ වැව ළඟට'], ['Galle Face Green', 75, 426, 'ගෝල්ෆේස් එකට'], ['the World Trade Center', -110, -640, 'වර්ල්ඩ් ට්‍රේඩ් සෙන්ටර් එකට'],
   ['Union Place', 1380, 840, 'යූනියන් ප්ලේස් එකට'], ['Slave Island', 610, 520, 'කොම්පඤ්ඤවීදියට'], ['Kollupitiya', 470, 1250, 'කොල්ලුපිටියට'], ['Pettah Market', 980, -1080, 'පිටකොටුවට'], ['Maradana', 1900, 150, 'මරදානට'], ['Hulftsdorp courts', 1650, -1050, 'අලුත්කඩේ උසාවියට'],
   ['Kollupitiya Station', 380, 1767, 'කොල්ලුපිටිය ස්ටේෂන් එකට'], ['Town Hall', 2060, 1190, 'ටවුන් හෝල් එකට'], ['Viharamahadevi Park', 1880, 1500, 'විහාරමහාදේවී පාර්ක් එකට'], ['Nelum Pokuna', 2050, 1852, 'නෙළුම් පොකුණට'],
@@ -174,7 +175,7 @@ export class Jobs {
   bumped(blow: number) {
     if (this.aboard === null || blow < 1.6) return
     this.mood = Math.max(0, this.mood - 0.04 * blow)
-    if (blow > 3 && this.game.ride) this.game.talk.say(this.game.ride, 'jolt', ABOARD, true)
+    if (blow > 3 && this.game.ride) this.game.talk.say(this.game.ride, 'jolt', ABOARD, true, voiceOf(this.aboard, 'street'))
   }
 
   /** One second must not pass without `ok`, or the job is off. */
@@ -255,7 +256,7 @@ export class Jobs {
       this.person = undefined
       this.aboard = person.as
       game.sound.play('step', 1.4) // a tuk-tuk has no doors
-      const choices = stops.map(([name, x, z, to]) => ({ name, to, ...game.roads.kerb({ x, z }) })).filter((s) => distance(s, tuk) > 320 && distance(s, tuk) < 1500)
+      const choices = stops.map(([name, x, z, to], i) => ({ name, line: hire(i, to, name), ...game.roads.kerb({ x, z }) })).filter((s) => distance(s, tuk) > 320 && distance(s, tuk) < 1500)
       const goal = choices[Math.floor(Math.random() * choices.length)], path = game.roads.route(tuk, goal)
       let long = 0
       for (let i = 1; i < path.length; i++) long += distance(path[i - 1], path[i])
@@ -265,8 +266,7 @@ export class Jobs {
       this.par = this.time = long / 8.5 + 12
       this.mood = 1
       this.step = 'ride'
-      const [si, en] = rides[this.count % rides.length], ask: Line = [si.replace('$', goal.to), en.replace('$', goal.name)]
-      game.talk.say(tuk, ask, ABOARD, true)
+      game.talk.say(tuk, goal.line, ABOARD, true, voiceOf(person.as, 'street'))
       return
     }
     this.time -= dt

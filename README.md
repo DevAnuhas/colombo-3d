@@ -47,8 +47,9 @@ Click the picture once if the mouse does not turn the camera. Sound, look speed,
   open ground or on a roof to get out, and mind the edge.
 - **Money** you carry is gone when you are wasted or busted. Pay it in at a cash machine to keep it. Mission pay goes straight
   to the bank.
-- **People speak Sinhala**, with English underneath. Walk up to somebody and press E to talk. Drivers, passengers, witnesses and the
-  police all have something to say. Pick Sinhala, English or both in the settings.
+- **People speak Sinhala**, aloud. Walk up to somebody and press E to talk, or listen: friends chat as they walk, and people alone
+  phone their families and bosses. Nobody repeats a conversation before you have heard the others. Drivers, passengers, witnesses and the
+  police all have something to say. Turn on captions in Sinhala, English or both in the settings.
 - Vehicles dent, smoke, burn and blow up. Drivers you hit get out, drive off, call the police or come after you.
 - Money, ammunition, records and settings are saved in the browser.
 
@@ -67,8 +68,9 @@ pnpm dev
 | `pnpm build` | Type check, then a deployable `web/dist`: Node only, no Python |
 | `pnpm check` | Type check |
 | `pnpm verify [url] [drive\|phone\|rate]` | The world, headless, against a running server: streaming, traffic, collision, landmark streets, minimap, thumb controls, frame rate, console errors, screenshots in `tester/out/`. For real numbers point it at `pnpm build && pnpm preview`, not the dev server |
-| `pnpm verify:game [url] [scene...]` | The game, headless, with real keys, clicks and touches: menus, driving, flying, weather, carts, dogs and buses, walking, crime, being busted and wasted, all four jobs, the phone layout at seven screen sizes, and `smooth`: no shader may be built after loading, whatever happens. Defaults to the production preview at port 4173 |
+| `pnpm verify:game [url] [scene...]` | The game, headless, with real keys, clicks and touches: menus, driving, flying, weather, carts, dogs and buses, walking, talking and being talked past, crime, being busted and wasted, all four jobs, the phone layout at seven screen sizes, and `smooth`: no shader may be built after loading, whatever happens. Defaults to the production preview at port 4173 |
 | `pnpm verify:sound [scene]` | Renders a drive in each vehicle, a street scene and a storm through the real mixer to `tester/out/sound-*.wav`. Listen to those after touching the sound |
+| `pnpm voices [--list]` | Speaks the new and changed lines of `web/src/game/lines.ts` and `script.json` into `web/src/voices/` with Gemini text-to-speech. Needs ffmpeg and `GEMINI_API_KEY`; `BATCH=20` makes the most of the free tier. The cast is at the top of `pipeline/voices.mjs` |
 | `pnpm sounds [take...]` | Downloads the recordings and cuts them again into `web/src/sounds/`, all of them or only the takes named. Needs ffmpeg. The table at the top of `pipeline/sounds.mjs` says where each one comes from |
 | `pnpm record-trailer` | Films `?trailer=1` of a fresh build into `trailer.mp4`: 16 s, 1080p, under 20 MB, ready for X. Fails on any page error. Takes about two minutes and needs [ffmpeg](https://ffmpeg.org) |
 | `pnpm soak [traffic\|drives\|bridges] [seed]` | No browser: 150 minutes of traffic checked for overlaps, jams, red lights and one-way streets, 1,500 random drives checked for a wedged tuk-tuk, then every way over a raised bridge or flyover checked for bumps and obstacles. Takes a few minutes; run one part and seed per terminal to save time (traffic has 4, 11 and 12, drives 1, 2 and 3) |
@@ -116,7 +118,7 @@ app streams them.
 - The texture worker combines CC0 WebP scans and procedural layers into texture arrays. Windows and shop interiors are ray-cast in the facade shader.
 - `web/src/street/` holds trees, lamps, bus halts and the traffic, which drives on the left along the mapped roads.
 - The names of the districts are in `web/src/places.ts`.
-- What people say is in `web/src/game/lines.ts`, each line in Sinhala and English. `Talk.ts` decides who says what and when, and
+- What people shout is in `web/src/game/lines.ts` and what they talk about in `script.json`, each line in Sinhala and English. `conversations.ts` turns it into scenes: with the player, between two people, on the phone, or a goodbye, some only in the rain, at night, at a bus halt or at a cart. While the voices are on, only scenes that are recorded from beginning to end are played. `voices.ts` gives everybody a voice that fits their body, and names each recording after its words: a line without one shows as a caption, as all do when the sound or the voices are off. Recordings are fetched when somebody says them. `Talk.ts` decides who says what and when, and
   `web/src/ui/Speech.ts` draws the bubbles.
 - `web/src/game/` is the game. `Sandbox.ts` holds it together and runs in fixed steps of 1/120 s; `Motors.ts` has every vehicle off the rails (yours, parked, police, and traffic somebody hit) with its driver, `Folk.ts` everybody on foot, `Police.ts` stars and patrols, `Helicopter.ts` flies, `Player.ts` and `Combat.ts` the fighting, `Jobs.ts` the four jobs, `Save.ts` what is kept in the browser. `Audio.ts` mixes the recordings in `web/src/sounds/`, which load after the first click or key, and `Engine.ts` runs an engine through its gears.
 - `Motor.ts` is one vehicle off the rails and `Helicopter.ts` the one that leaves the ground; its model is built in code in `web/src/render/helicopter.ts`, and its pads are in `Spots.ts`. How high every roof is comes from `web/src/world/roofs.ts`: the worker draws the triangles of each tile's buildings into 2 m patches, which the helicopter, the camera and people on roofs read. From the air the streamer loads tiles further out (`aloft` in `web/src/quality.ts`).

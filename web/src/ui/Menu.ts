@@ -2,7 +2,7 @@
 import { catalogue, clock, type Icon } from '../game/Jobs'
 import { distance, type Point } from '../game/Roads'
 import type { Sandbox } from '../game/Sandbox'
-import { tongues, type JobId } from '../game/Save'
+import { captions, type JobId } from '../game/Save'
 import { levels, type Graphics } from '../render/Graphics'
 import { times, type Lighting } from '../render/Lighting'
 import { skies, type Sky } from '../world/weather'
@@ -230,23 +230,24 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
   }
   const options = () => {
     const slider = (id: 'volume' | 'look', label: string, min: number, max: number) => `<label class="row"><span>${label}</span><input type="range" min="${min}" max="${max}" step="0.05" value="${settings[id]}" data-set="${id}"></label>`
-    const toggle = (id: 'muted' | 'invert' | 'radar' | 'speed', label: string, flip = false) => `<label class="row"><span>${label}</span><input type="checkbox" role="switch" ${settings[id] !== flip ? 'checked' : ''} data-set="${id}"></label>`
+    const toggle = (id: 'muted' | 'voices' | 'invert' | 'radar' | 'speed', label: string, flip = false) => `<label class="row"><span>${label}</span><input type="checkbox" role="switch" ${settings[id] !== flip ? 'checked' : ''} data-set="${id}"></label>`
     const pick = (id: string, label: string, list: readonly string[], now: string) => `<div class="row" role="group" aria-label="${label}"><span>${label}</span><span class="choice">${list.map((v) => `<button type="button" data-${id}="${v}" aria-pressed="${v === now}">${v}</button>`).join('')}</span></div>`
     pane.innerHTML = `<div class="scroll"><h3>Settings</h3>
-      ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
-      ${pick('words', 'People speak', tongues, settings.words)}${pick('time', 'Time of day', times, sky.name)}${pick('weather', 'Weather', skies, sky.weather.mode)}${pick('level', 'Graphics', levels, graphics.quality)}
+      ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${toggle('voices', 'Voices')}${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
+      ${pick('captions', 'Captions', captions, settings.captions)}${pick('time', 'Time of day', times, sky.name)}${pick('weather', 'Weather', skies, sky.weather.mode)}${pick('level', 'Graphics', levels, graphics.quality)}
       <div class="row"><span>Full screen</span><button type="button" data-full>${document.fullscreenElement ? 'Leave' : 'Enter'}</button></div>
       <div class="row"><span>Money, ammunition and records</span><button type="button" data-wipe>Delete</button></div></div>`
     for (const input of pane.querySelectorAll<HTMLInputElement>('[data-set]')) input.oninput = () => {
-      const id = input.dataset.set as 'volume' | 'look' | 'muted' | 'invert' | 'radar' | 'speed'
+      const id = input.dataset.set as 'volume' | 'look' | 'muted' | 'voices' | 'invert' | 'radar' | 'speed'
       if (id === 'volume' || id === 'look') settings[id] = Number(input.value)
       else settings[id] = id === 'muted' ? !input.checked : input.checked
       game.sound.volume = settings.volume
       game.sound.muted = settings.muted
+      game.sound.voices = settings.voices
       save.write()
     }
     const press = (attribute: string, does: (value: string) => void) => { for (const button of pane.querySelectorAll<HTMLButtonElement>(`[data-${attribute}]`)) button.onclick = () => { does(button.getAttribute(`data-${attribute}`)!); for (const b of pane.querySelectorAll(`[data-${attribute}]`)) b.ariaPressed = String(b === button) } }
-    press('words', (v) => { settings.words = v as typeof settings.words; save.write() })
+    press('captions', (v) => { settings.captions = v as typeof settings.captions; save.write() })
     press('time', (v) => sky.pick(v as (typeof times)[number]))
     press('weather', (v) => { settings.weather = v; sky.weather.pick(v as Sky, true); save.write() })
     press('level', (v) => { settings.quality = v; graphics.pick(v as (typeof levels)[number]); save.write() })

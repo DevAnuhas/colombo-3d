@@ -13,7 +13,7 @@ import type { SceneData } from '../street/scene'
 import type { Traffic } from '../street/Traffic'
 import type { Manifest } from '../tiles/format'
 import type { Fields } from '../world/surfaces'
-import { Sound } from './Audio'
+import { has, Sound } from './Audio'
 import { Combat } from './Combat'
 import { Feed } from './Feed'
 import { Folk, type Person, type Target } from './Folk'
@@ -109,7 +109,8 @@ export class Sandbox {
     this.police = new Police(this.roads, collision, this.motors, this.folk)
     this.foot = new Player(collision, fields, this.bounds)
     this.feed = new Feed(save.progress.tips)
-    this.talk = new Talk(this.folk)
+    this.talk = new Talk(this.folk, save.progress.heard)
+    this.talk.recorded = (voice, words) => this.sound.silent || has(voice, words)
     this.effects = new Effects(scene)
     this.markers = new Markers(scene, fields)
     this.spots = new Spots(this.roads, this.folk, collision, this.markers)
@@ -787,7 +788,7 @@ export class Sandbox {
     } else if (!takes(0, 3)) ride('passenger', 1, 0)
   }
 
-  update(dt: number, now: number, camera: PerspectiveCamera, sky: { night: number; weather: { storm: number; rain: number; wet: number } }) {
+  update(dt: number, now: number, camera: PerspectiveCamera, sky: { night: number; name?: string; weather: { storm: number; rain: number; wet: number } }) {
     const { night, weather: { storm, rain, wet } } = sky
     this.folk.rain = rain
     this.wet = wet
@@ -869,6 +870,7 @@ export class Sandbox {
     }
     folk.update(dt, this.target, live ? motors.list : [], live && this.honk > 0, people, this.seen)
     this.life.update(dt, now, this.target, ride, [...motors.others, ...motors.list.filter((m) => m !== ride && m.pace > 1.5)], this.seen, sky)
+    this.talk.hour = sky.name ?? ''
     if (live) this.talk.update(dt, this.target, police.stars > 0 && police.seen)
     people.finish()
 
@@ -892,6 +894,7 @@ export class Sandbox {
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
       coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24, // the shore runs south-east
       ear: { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) },
+      talk: this.talk,
       others: [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !m.wreck).map(({ id, kind, x, z, speed }) => ({ id: -10 - id, kind, x, z, speed }))],
     })
   }

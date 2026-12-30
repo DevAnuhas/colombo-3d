@@ -179,30 +179,124 @@ const scenes = {
 
   async talk() {
     const t = await start('talk'), { ev, page } = t
+    await ev(() => { sim.game.save.settings.captions = 'Both' })
     await t.key('f')
     await t.until('on foot', () => sim.mode === 'onfoot')
     /** Stand in front of a passer-by. */
     const meet = () => ev(() => {
       const { game, chase } = sim, { foot, folk } = game
-      window.friend ??= [...folk.walkers].filter((w) => w.mood === 'stroll' && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
+      window.friend ??= [...folk.walkers].filter((w) => w.mood === 'stroll' && !w.mate && !folk.walkers.some((o) => o.mate === w) && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
       foot.place(friend.x, friend.z + 1.4, 0)
       chase.yaw = 0.5
     })
     await meet()
     await t.until('a passer-by can be talked to', () => /to talk/.test(document.querySelector('.prompt').textContent))
     await t.key('e')
-    await t.until('the player greets them in Sinhala', () => /[\u0d80-\u0dff]/.test(document.querySelector('.speech [lang=si]')?.textContent ?? ''))
+    await t.until('one of them starts in Sinhala', () => /[\u0d80-\u0dff]/.test(document.querySelector('.speech [lang=si]')?.textContent ?? ''))
     await t.until('they stop and answer', () => friend.mood === 'chat' && sim.game.talk.now.some((s) => s.who === friend))
     await page.evaluate(() => document.fonts.ready)
     assert.ok(await ev(() => [...document.fonts].some((f) => /Sinhala/.test(f.family) && f.status === 'loaded')), 'the Sinhala typeface is there')
     await t.wait(250)
     const box = await page.locator('.speech > div').last().boundingBox()
-    assert.equal(await page.locator('.speech > div').count(), await ev(() => sim.game.talk.now.filter((s) => s.who !== sim.game.foot).length), 'the question makes way for the answer')
+    assert.equal(await page.locator('.speech > div').count(), await ev(() => sim.game.talk.now.filter((s) => s.who !== sim.game.foot && s.time > 0).length), 'the question makes way for the answer')
     assert.ok(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= 1280, 'the bubble is on the screen')
     await t.shot('talk')
-    await t.until('and go on their way', () => friend.mood === 'stroll')
-    await ev(() => { sim.game.save.settings.words = 'Sinhala'; sim.game.talk.now.length = 0; sim.game.folk.set(friend, 'call', 3.6) })
+    await t.until('and go on their way', () => friend.mood === 'stroll', null, 45_000) // up to five turns
+    await ev(() => { sim.game.save.settings.captions = 'Sinhala'; sim.game.talk.now.length = 0; sim.game.folk.set(friend, 'call', 3.6) })
     await t.until('who phones the police is heard', () => sim.speech.length > 0 && document.querySelector('.speech [lang=si]') && !document.querySelector('.speech [lang=en]'))
+    await t.done()
+  },
+
+  async voices() {
+    const t = await start('voices'), { ev, page } = t, bubbles = () => page.locator('.speech > div').count(), spoken = []
+    page.on('response', (r) => { if (/(hero|man-\d|officer)-\w+-[\w-]+\.mp3/.test(r.url())) spoken.push(r.url()) })
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    const meet = () => ev(() => {
+      const { game, chase } = sim, { foot, folk } = game
+      game.talk.quiet = 60 // or the friend may be on the phone
+      window.friend = [...folk.walkers].filter((w) => w.mood === 'stroll' && w !== window.friend && !w.mate && !folk.walkers.some((o) => o.mate === w) && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
+      foot.place(friend.x, friend.z + 1.4, 0)
+      chase.yaw = 0.5
+    })
+    await meet()
+    await t.until('somebody to talk to', () => /to talk/.test(document.querySelector('.prompt').textContent))
+    await ev(() => { window.log = []; const look = () => { for (const s of sim.game.talk.now) if (!log.some((l) => l.s === s)) log.push({ s, at: performance.now(), rest: () => s.lasts - s.time }); for (const l of log) if (l.s.heard && !l.heard) { l.heard = performance.now(); l.long = l.s.lasts - l.s.time }; requestAnimationFrame(look) }; look() })
+    await t.key('e')
+    await t.until('the player is heard, in their own voice', () => sim.speech.some((s) => s.voice === 'hero' && s.heard))
+    assert.equal(await bubbles(), 0, 'no captions for what can be heard')
+    await t.until('so are they', () => log.some((l) => l.s.who === friend && l.heard))
+    const [asked, answer] = await ev(() => log.filter((l) => l.heard && (l.s.voice === 'hero' || l.s.who === friend)).slice(0, 2).map((l) => ({ heard: l.heard, long: l.long, voice: l.s.voice })))
+    assert.ok(answer.heard - asked.heard > (asked.long - 0.6) * 1000, 'nobody talks over the other')
+    assert.match([asked, answer].find((l) => l.voice !== 'hero').voice, /^(wo)?man-[01]$/)
+    assert.ok(spoken.length > 0 && spoken.length < 12, `only what is said is downloaded, ${spoken.length} so far`)
+    await t.shot('voices')
+    await t.key('Escape')
+    await page.click('.pause nav [data-go=Settings]')
+    await page.locator('[data-set=voices]').scrollIntoViewIfNeeded()
+    await t.shot('voices-settings')
+    await page.locator('[data-set=voices]').click()
+    await t.key('Escape')
+    await ev(() => sim.game.talk.say(sim.game.foot, 'dog', 2, true))
+    await t.until('without voices there are captions', () => sim.speech.some((s) => s.heard === false) && document.querySelector('.speech [lang=si]') && document.querySelector('.speech [lang=en]'))
+    await t.done()
+  },
+
+  async gossip() {
+    const t = await start('gossip'), { ev } = t
+    await ev(() => {
+      sim.game.sound.voices = sim.game.save.settings.voices = false // then every scene is played, recorded or not
+      window.played = new Map()
+      // Everybody talks fast, and what happens is written down.
+      const look = () => {
+        const { talk } = sim.game
+        for (const s of talk.now) s.lasts = Math.min(s.lasts, 0.9)
+        for (const { id, kind, turn } of talk.plays) { const p = played.get(id) ?? { kind, turns: 0, words: new Set() }; p.turns = Math.max(p.turns, turn + 1); for (const s of talk.now) p.words.add(s.line[0]); played.set(id, p) }
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    const near = (what) => ev((what) => {
+      const { game } = sim, { foot, folk } = game, idle = folk.walkers.filter((w) => w.mood === 'stroll' && !game.collision.circle(w.x, w.z + 4, 0.6))
+      window.one = idle.filter((w) => (what === 'pair' ? w.mate : !w.mate && !idle.some((o) => o.mate === w))).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
+      foot.place(one.x, one.z + 4, 0)
+    }, what)
+    await near('pair')
+    await t.until('two strangers talk to each other', () => sim.game.talk.plays.some((p) => p.kind === 'pair'), null, 45_000)
+    const apart = await ev(() => { const [a] = sim.game.folk.walkers.filter((w) => w.mood === 'chat' && w.beside && w.beside !== 'phone'); return a ? Math.hypot(a.x - a.beside.x, a.z - a.beside.z) : 0 })
+    assert.ok(apart < 3.3, `side by side: ${apart} m`)
+    await t.shot('gossip')
+    await t.until('and answer each other', () => [...played.values()].some((p) => p.kind === 'pair' && p.turns > 2))
+    // Somebody alone has a phone.
+    for (let i = 0; i < 12 && !(await ev(() => [...played.values()].some((p) => p.kind === 'phone'))); i++) { await near('phone'); await t.wait(3500) }
+    assert.ok(await ev(() => [...played.values()].some((p) => p.kind === 'phone')), 'somebody is on the phone')
+    t.pass('somebody is on the phone')
+    // The same person three times: two conversations, then they have to go.
+    await ev(() => {
+      const { game, chase } = sim, { foot, folk } = game
+      window.friend = folk.walkers.filter((w) => w.mood === 'stroll' && !w.mate && !folk.walkers.some((o) => o.mate === w) && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
+      game.talk.theirs = null
+      game.talk.quiet = 999 // the others have said enough
+      window.before = new Set(played.keys())
+      window.meet = () => { foot.place(friend.x, friend.z + 1.4, 0); chase.yaw = 0.5 }
+    })
+    for (const times of [1, 2, 3]) {
+      await t.until(`talk number ${times}`, () => { if (friend.mood === 'stroll' && sim.game.stranger !== friend) meet(); return sim.game.stranger === friend })
+      await t.key('e')
+      await t.until('starts', () => sim.game.talk.plays.some((p) => p.kind === 'chat' || p.kind === 'bye'))
+      await t.until('and ends', () => !sim.game.talk.plays.some((p) => p.kind === 'chat' || p.kind === 'bye'), null, 30_000)
+    }
+    const mine = await ev(() => [...played].filter(([id, p]) => !before.has(id) && (p.kind === 'chat' || p.kind === 'bye')).map(([, p]) => p.kind))
+    assert.deepEqual(mine, ['chat', 'chat', 'bye'], 'two different conversations and a goodbye')
+    await ev(() => meet())
+    await t.wait(600)
+    assert.notEqual(await ev(() => sim.game.stranger === friend), true, 'then they have had enough')
+    // Nothing comes back before everything else was heard, not even after a restart.
+    const again = await ev(() => { const { talk } = sim.game, seen = new Set(talk.heard), all = [], fits = (s) => s.kind === 'pair'; for (let s = talk.choose(fits); s && !seen.has(s.id); s = talk.choose(fits)) { seen.add(s.id); all.push(s.id) } return { pairs: all.length, kept: sim.game.save.progress.heard.length } })
+    assert.ok(again.pairs >= 20 && again.kept >= again.pairs, `no repeats: ${JSON.stringify(again)}`)
+    t.pass(`${again.pairs} more conversations between strangers before one comes back`)
     await t.done()
   },
 

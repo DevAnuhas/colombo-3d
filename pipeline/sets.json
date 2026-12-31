@@ -12,5 +12,12 @@
     {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-collisions.mp3","title":"Collisions","by":"Allerlei von Nicolai","bpm":128,"beat":0.143,"from":8,"to":104},
     {"file":"https://www.free-stock-music.com/music/alwin-brauns/mp3/alwin-brauns-elektro-schock.mp3","title":"Elektro Schock","by":"Alwin Brauns","bpm":124,"beat":0.004,"shift":15,"from":0,"to":72},
     {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-buzzkiller.mp3","title":"Buzzkiller","by":"Alexander Nakarada","bpm":120,"beat":0.275,"from":32,"to":164}
+  ] },
+  "night": { "bpm": 122, "tracks": [
+    {"file":"https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/nd4931EbSMLvdRt8EVtn6ynde5Vva14Xe1JNcEjo.mp3","title":"Drift Away","by":"Beat Mekanik","bpm":120,"beat":0.05,"shift":1,"from":0,"to":80},
+    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-blinking-lights.mp3","title":"Blinking Lights","by":"Alexander Nakarada","bpm":128,"beat":0.283,"from":124,"to":220},
+    {"file":"https://www.free-stock-music.com/music/liqwyd/mp3/liqwyd-escape.mp3","title":"Escape","by":"LiQWYD","bpm":122,"beat":0.03,"from":0,"to":92},
+    {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-admiral-bob-road-back-to-you.mp3","title":"Road Back To You","by":"Allerlei von Nicolai feat. Admiral Bob","bpm":128,"beat":0.03,"from":0,"to":136},
+    {"file":"https://www.free-stock-music.com/music/punch-deck/mp3/punch-deck-miss-you.mp3","title":"Miss You","by":"Punch Deck","bpm":120,"beat":0.03,"from":4,"to":128}
   ] }
 }

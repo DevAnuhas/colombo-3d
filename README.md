@@ -52,7 +52,9 @@ Click the picture once if the mouse does not turn the camera. Sound, look speed,
   phone their families and bosses. Nobody repeats a conversation before you have heard the others. Drivers, passengers, witnesses and the
   police all have something to say. Turn on captions in Sinhala, English or both in the settings.
 - **Port City has parties.** Lagoon Nights is on the beach every evening from about six, unless it rains: progressive house, a light show that
-  follows the music, and E to dance. Stay a while and somebody tells you about the other one, in a shed with no sign. The parties are invented.
+  follows the music, and E to dance. Till Sunrise fills the lawn of Beach Park with hundreds of people for one DJ who plays all night. Stay a
+  while and somebody tells you about a third one, in a shed with no sign. On a dance floor the street goes quiet and there is only the music.
+  The parties are invented; the grounds of Beach Park follow the [plan](https://odeysse.com/venue) of a festival that is really held there.
 - Vehicles dent, smoke, burn and blow up. Drivers you hit get out, drive off, call the police or come after you.
 - Money, ammunition, records and settings are saved in the browser.
 
@@ -128,7 +130,7 @@ app streams them.
 - `Motor.ts` is one vehicle off the rails and `Helicopter.ts` the one that leaves the ground; its model is built in code in `web/src/render/helicopter.ts`, and its pads are in `Spots.ts`. How high every roof is comes from `web/src/world/roofs.ts`: the worker draws the triangles of each tile's buildings into 2 m patches, which the helicopter, the camera and people on roofs read. From the air the streamer loads tiles further out (`aloft` in `web/src/quality.ts`).
 - `web/src/world/weather.ts` has the path of the sun, the weather and `AIR`, the one block of numbers every shader reads them from. `render/Lighting.ts` turns it into light and takes a fresh picture of the sky for reflections when it has changed. `world/wet.glsl.ts` is what water does to ground and walls: wet streets use the mirror of the lake (`world/water.ts`), at street level. `render/Rain.ts` draws the drops.
 - `web/src/game/StreetLife.ts` looks after what else goes on in a street, always around the player: `Halts.ts` (people at the bus halts; `Traffic.calling` has the buses that stand there with their doors open), `Stalls.ts` (food carts, with models in `render/carts.ts`), `Strays.ts` and `Crows.ts` (drawn by `render/Animals.ts`), and `Kites.ts`. Whoever has a place to stand is in `Folk` with the mood `post` and goes back there after a fright.
-- `Party.ts` runs the two parties: when they are on, who dances where, and which bar of the set it is. `render/stage.ts` has the lights, which flash at most once per beat, and `world/portCity.ts` the stage, the shed, the Friendship Bridge, the marina and the beach clubs. The sets are in `web/src/sets/` and stream only near a party. `pnpm sets` mixes them from the tracks in `pipeline/sets.json`; `sets.mjs` says how to put in a real DJ's recording.
+- `Party.ts` runs the three parties: when they are on, who dances where, and which bar of the set it is. At the festival most of the crowd are simple figures that the graphics card moves (`render/Throng.ts`); those close to the player are swapped for real people. `render/stage.ts` has the lights, which flash at most once per beat, `world/festival.ts` the grounds of Beach Park, and `world/portCity.ts` the stage on the beach, the shed, the Friendship Bridge, the marina and the beach clubs. The sets are in `web/src/sets/` and stream only near a party. `pnpm sets` mixes them from the tracks in `pipeline/sets.json`; `sets.mjs` says how to put in a real DJ's recording.
 - Ambient traffic follows its lanes (`web/src/street/Traffic.ts`) until something hits it or somebody takes it. Then `Motors.loosen` hands it over to the physics, with its driver.
 - `web/src/ride/` is input, vehicle physics and collision. A vehicle is a capsule with tyres that hold a certain sideways force, more or less of it by `Handling.ts`.
 - `web/src/ui/` draws the HUD, the minimap, the menus and the first loading screen (`Loader.ts`, whose markup is in `index.html` so it shows before any script). Both maps come from one drawing (`CityMap.ts`) of the street data the traffic uses and the walls of the tiles that have loaded.
@@ -149,6 +151,6 @@ screen in the game says so and has the links. The licence asks for that, so it h
 The vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6 (CC BY 4.0), the
 people and their motion on work by Quaternius (CC0). The sounds are
 recordings under CC0 and CC BY. The music at the parties is by Roa Music, Allerlei von Nicolai, Punch Deck, Surf House Productions,
-Alexander Nakarada and Alwin Brauns (CC BY 3.0 and 4.0), changed and mixed into two sets. The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [Noto Sans Sinhala](https://github.com/notofonts/sinhala) (OFL 1.1). [`credits.html`](web/public/credits.html) has the links; the app must keep linking to it.
+Alexander Nakarada, Alwin Brauns, Beat Mekanik, LiQWYD and Admiral Bob (CC BY 3.0 and 4.0), changed and mixed into three sets. The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [Noto Sans Sinhala](https://github.com/notofonts/sinhala) (OFL 1.1). [`credits.html`](web/public/credits.html) has the links; the app must keep linking to it.
 
 Satellite images were only looked at to check and measure streets. No image or traced outline is in the repo.

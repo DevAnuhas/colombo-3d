@@ -15,7 +15,7 @@ from shapely.geometry import LineString, MultiLineString, box
 
 import bridges
 import markings
-from common import EXTENT, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, halve, height_at, load, polygons, save
+from common import BEACH_PARK, BEACH_PARK_WALK, EXTENT, GRID_NX, GRID_NZ, GRID_X0, GRID_Z0, PATH_WIDTH, RISE_UNITS, TILE, WORK, halve, height_at, load, polygons, save
 
 GREEN = {"grass", "park", "garden", "pitch", "playground", "recreation_ground", "meadow", "flowerbed", "scrub",
          "grassland", "wood", "forest", "greenfield", "golf_course"}
@@ -46,19 +46,19 @@ decks = [d for d in bridges.find(ways, paths, rails, water) if EXTENT.contains(d
 bridges.raise_decks([d for d in decks if not d.area.intersects(streets["causeway"])], ways, rails)  # beside the foot of a ramp the street is level
 deck = shapely.set_precision(union([d.area for d in decks]), 0.02)
 
-# Port City is sand between the streets until somebody builds there.
-plots = union([p for a in layers["areas"] if a["class"] == "construction" and a["geom"].area > 1e6 for p in polygons(a["geom"])]).difference(area_union(GREEN))
+# Port City is sand between the streets until somebody builds there. One plot has a lawn: Beach Park, where the festivals are, which OpenStreetMap does not have yet.
+plots = union([p for a in layers["areas"] if a["class"] == "construction" and a["geom"].area > 1e6 for p in polygons(a["geom"])]).difference(area_union(GREEN)).difference(BEACH_PARK)
 ARCH = box(-900, -75, -840, -40)  # the footbridge of Port City hangs from an arch and needs no piers
 
 # Highest priority first.
 priority = [
     ("road", road),
     ("rail", union([g.buffer(w / 2) for g, _, w in rails])),
-    ("path", union([g.buffer(w / 2) for g, _, w in paths] + [area_union(PAVED)])),
+    ("path", union([g.buffer(w / 2) for g, _, w in paths] + [area_union(PAVED), BEACH_PARK_WALK])),
     ("water", water.difference(union([deck, streets["causeway"]]))),
     ("sidewalk", union([kerbed.difference(lawns), deck, streets["flyover"].buffer(0.5), streets["causeway"], *(p.difference(lawns) for p, _ in streets["islands"])])),
     ("sand", union([area_union(SAND), plots])),
-    ("grass", union([area_union(GREEN), lawns])),
+    ("grass", union([area_union(GREEN), lawns, BEACH_PARK])),
     ("land", EXTENT),
 ]
 surface, taken = {}, shapely.Polygon()

@@ -14,7 +14,7 @@ from shapely.affinity import rotate
 from shapely.geometry import Point, box
 from shapely.ops import substring
 
-from common import EXTENT, GRID_NX, OVERRIDES, PORT_CITY, RISE_UNITS, TILE, WORK, Taken, cut_up, height_at, load, num, polygons, unit
+from common import BEACH_PARK, EXTENT, GRID_NX, OVERRIDES, PORT_CITY, RISE_UNITS, TILE, WORK, Taken, cut_up, height_at, load, num, polygons, unit
 from controls import RANK, Graph
 from markings import lane_plan
 
@@ -255,7 +255,7 @@ port = union([box(-780, -1665, 900, -980), PORT_CITY])
 gardens, leafy = surface["land"].difference(port), box(1200, -400, 2720, 3100)  # Union Place to Cinnamon Gardens
 scatter(gardens.intersection(leafy), 12, 0.7, "gardens", species_at)
 scatter(gardens.difference(leafy), 15, 0.42, "gardens", species_at)
-scatter(union([parks, surface["grass"].difference(play)]), 11, 0.4, "shrubs", lambda *_: BUSH)
+scatter(union([parks, surface["grass"].difference(play).difference(BEACH_PARK)]), 11, 0.4, "shrubs", lambda *_: BUSH)
 
 # Seema Malaka stands clear of our own planting (mapped trees, which come first in the list, stay) except for its Bodhi tree.
 temple, before = box(1034, 1090, 1092, 1156), len(trees)

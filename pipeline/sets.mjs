@@ -9,7 +9,7 @@
  *
  * Only music that may be passed on and changed: CC0 and CC BY, never NC or ND. Everybody is credited in web/public/credits.html; keep that in step.
  *
- * `pnpm sets` makes both, `pnpm sets yard` only that one.
+ * `pnpm sets` makes all of them, `pnpm sets yard` only that one.
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'

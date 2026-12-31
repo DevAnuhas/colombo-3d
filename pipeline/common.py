@@ -153,6 +153,8 @@ PATH_WIDTH = {"pedestrian": 5, "footway": 2.2, "path": 1.8, "cycleway": 2.2, "st
 
 # Port City and its breakwater: land made out of the sea, where nothing grows that nobody planted.
 PORT_CITY = shapely.union_all([shapely.box(GRID_X0, GRID_Z0, -450, 800), shapely.box(-450, -310, -385, 800)])
+# The lawn of the festivals and the way in from the street. The stage on it is in web/src/world/venues.ts.
+BEACH_PARK, BEACH_PARK_WALK = shapely.box(-1508, -138, -1432, -13), shapely.box(-1473.5, -13, -1466.5, 60)
 
 
 def road_width(tags):

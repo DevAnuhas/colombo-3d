@@ -6,6 +6,7 @@ import { geometryOf } from '../tiles/TileStreamer'
 import { landmarks } from './landmarks'
 import { Site } from './landmarks/site'
 import { Model, modelMaterial, type Finish } from './model'
+import { festival } from './festival'
 import { portCity } from './portCity'
 import { redMosque } from './redMosque'
 import { Cover, type Roofs } from './roofs'
@@ -109,7 +110,7 @@ export function addHeroes(scene: Scene, { heroes }: Manifest, facade: Material, 
   }
   stand(seemaMalaka(), heroes.seema_malaka.at, 0.675)
   if (!replaced.has('red_mosque')) stand(redMosque(), heroes.red_mosque.at, 0)
-  for (const { name, geometry, at, turn, walls, posts } of portCity(heroes)) {
+  for (const { name, geometry, at, turn, walls, posts } of [...portCity(heroes), ...festival()]) {
     stand(geometry, at, turn)
     if (walls.length) collision.add(name, Float32Array.from(walls), new Float32Array())
     if (posts) collision.addPosts(name, posts)

@@ -17,10 +17,10 @@ OVERRIDES = Path(__file__).resolve().parent / "overrides"
 
 LAT0, LNG0 = 6.9270, 79.8450
 TILE = 250.0
-# Tiles from west to east and from north to south. Fort to Dehiwala, and the sea to Rajagiriya and Nugegoda.
-# The corner is where the first map, Fort to Kollupitiya, started: it must stay, or every tile is cut differently.
-# To grow the map raise the numbers, and the two boxes in fetch.sh with them.
-GRID_X0, GRID_Z0, GRID_NX, GRID_NZ = -780.0, -1665.0, 28, 42
+# Tiles from west to east and from north to south. Port City to Dehiwala, and Rajagiriya and Nugegoda.
+# The first map, Fort to Kollupitiya, started at -780, -1665. Move the corner by whole tiles only, or every tile is cut differently.
+# To grow the map change these numbers, the same ones in 08_tile.mjs, and the two boxes in fetch.sh with them.
+GRID_X0, GRID_Z0, GRID_NX, GRID_NZ = -2780.0, -1665.0, 36, 42
 EXTENT = shapely.box(GRID_X0, GRID_Z0, GRID_X0 + GRID_NX * TILE, GRID_Z0 + GRID_NZ * TILE)
 
 FLOOR_M = 3.2
@@ -149,7 +149,10 @@ ROAD_WIDTH = {
     "trunk": 10, "primary": 9, "secondary": 8, "tertiary": 7, "residential": 5.5, "unclassified": 5.5,
     "living_street": 5, "busway": 4, "service": 3.5,
 }
-PATH_WIDTH = {"pedestrian": 5, "footway": 2.2, "path": 1.8, "cycleway": 2.2, "steps": 2.2}
+PATH_WIDTH = {"pedestrian": 5, "footway": 2.2, "path": 1.8, "cycleway": 2.2, "steps": 2.2, "raceway": 7}
+
+# Port City and its breakwater: land made out of the sea, where nothing grows that nobody planted.
+PORT_CITY = shapely.union_all([shapely.box(GRID_X0, GRID_Z0, -450, 800), shapely.box(-450, -310, -385, 800)])
 
 
 def road_width(tags):

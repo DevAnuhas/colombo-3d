@@ -26,7 +26,13 @@ export interface Act {
   snack?: { what: keyof typeof snacks; bite: number }
   /** Sitting on the heels. */
   duck?: number
+  dance?: Moves
+  /** Something that glows in the right hand: which of its colours. */
+  stick?: number
 }
+/** Dancing: beats so far, which of the `STYLES` moves, and how far the arms are up, from 0 to 1. The last one is a DJ at the decks. */
+export interface Moves { beat: number; style: number; up: number }
+export const STYLES = 6
 
 /** What stalls sell, as a stretched ball: its size, its colour, and what it costs and does. */
 export const snacks = {
@@ -69,8 +75,32 @@ export function umbrella() {
 
 const shoulder = (body: Skeleton, s: 'l' | 'r') => body.at[body.index[`upperarm_${s}`]]
 
+/** Bounce on the beat, step from side to side, and use the arms or not, each in their own way. */
+function groove(body: Skeleton, { beat, style, up }: Moves) {
+  const sway = Math.sin(beat * Math.PI), dip = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2), plays = style === 5, steps = style === 1 || style === 4 // lowest on the beat
+  for (const [i, s] of (['l', 'r'] as const).entries()) feet[i].copy(body.at[body.index[`foot_${s}`]])
+  body.settle(hip.copy(body.at[0]).add(to.set(sway * (steps ? 0.075 : 0.035), -0.03 - (plays ? 0.02 : 0.05) * dip, 0)))
+  for (const [i, s] of (['l', 'r'] as const).entries()) {
+    if (steps) feet[i].y += Math.max(0, s === 'r' ? -sway : sway) * 0.085
+    body.reach('leg', s, feet[i], pole.set(s === 'r' ? 0.35 : -0.35, 0.2, -1))
+  }
+  body.bow(plays ? 0.2 + 0.06 * dip : 0.05 + 0.12 * dip, sway * (style === 3 ? 0.08 : 0.24))
+  for (const s of ['l', 'r'] as const) {
+    const sign = s === 'r' ? 1 : -1, from = shoulder(body, s), swing = Math.sin(beat * Math.PI + (s === 'r' ? 0 : Math.PI))
+    const high = ease(Math.min(1, Math.max(0, plays ? (s === 'r' ? up * 2.4 - 1.5 : 0) : style === 2 ? (s === 'r' ? up * 1.6 : 0) : style === 3 ? 0 : up * 1.4 - 0.2)))
+    if (plays) to.set(from.x * 0.8 + sign * 0.06 * Math.sin(beat * 0.39 + sign), from.y - 0.36, from.z - 0.4)
+    else to.set(from.x + sign * 0.07, from.y - 0.25 + 0.075 * swing, from.z - 0.27 - 0.05 * swing)
+    to.lerp(hip.set(from.x + sign * (0.14 + 0.05 * sway), from.y + 0.36 + 0.1 * (1 - dip), from.z - 0.13), high)
+    body.reach('arm', s, to, pole.set(sign, -0.8 + 0.5 * high, 0.3 - 0.6 * high))
+    dir.set(-sign * 0.3 * (1 - high), (plays ? -0.25 : 0.35) + 1.2 * high, -1 + high).normalize()
+    palm.set(-sign, 0, 0).addScaledVector(dir, sign * dir.x).normalize()
+    body.grasp(s, dir, palm)
+  }
+}
+
 /** Bend a settled body into the act, and move `place`, where it stands, along with it. */
-export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, umbrella: covered, chop, string, snack, duck = 0 }: Act, place: Matrix4) {
+export function act(body: Skeleton, { fall = 0, back = false, aim, punch, guard, hands, umbrella: covered, chop, string, snack, duck = 0, dance }: Act, place: Matrix4) {
+  if (dance) groove(body, dance)
   if (duck > 0) {
     // Keep the feet where they are and lower the hips.
     const ankles = (['l', 'r'] as const).map((s, i) => feet[i].copy(body.at[body.index[`foot_${s}`]]))

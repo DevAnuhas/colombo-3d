@@ -25,7 +25,7 @@ const ground = read('ground')
 const outskirts = read('outskirts')
 const fields = readFileSync(`${root}data/work/fields.bin`), rise = readFileSync(`${root}data/work/rise.bin`)
 
-const TILE = 250, GRID_X0 = -780, GRID_Z0 = -1665, GRID_NX = 28, GRID_NZ = 42 // as in common.py
+const TILE = 250, GRID_X0 = -2780, GRID_Z0 = -1665, GRID_NX = 36, GRID_NZ = 42 // as in common.py
 const MAGIC = 0x32544c43 // "CLT2"
 const Q = 0.02 // 2 cm steps, +-655 m reach
 const FAR_Q = Math.ceil((Math.max(GRID_NX, GRID_NZ) * TILE * 0.5 + 200) / 327.67) / 100 // steps that still reach from the middle of the map to its edge

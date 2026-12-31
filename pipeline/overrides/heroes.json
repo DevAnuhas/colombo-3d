@@ -133,6 +133,8 @@
     "at": "w682185302",
     "parts": { "church": "w682185302" }
   },
+  "beach_club": {"note": "Thatched halls and one large sheet roof on Golden Beach, Port City.", "at": "w1429659885", "parts": {"roof": "w1429659885", "a": "w1429659878", "b": "w1429659879", "c": "w1429659880", "d": "w1429659881", "e": "w1429659882", "f": "w1429659883", "g": "w1429659884"}},
+  "beach_bars": {"note": "Smaller thatched bars along the same beach.", "at": "w1494751710", "parts": {"h0": "w1494463024", "h1": "w1494463025", "h2": "w1494463026", "h3": "w1494463027", "h4": "w1494463028", "h5": "w1494751703", "h6": "w1494751704", "h7": "w1494751705", "h8": "w1494751706", "h9": "w1494751707", "h10": "w1494751708", "h11": "w1494751709", "h12": "w1494751710", "h13": "w1494751711", "h14": "w1494751712", "h15": "w1494751713", "h16": "w1494751714", "h17": "w1494751715", "h18": "w1494751699", "h19": "w1494751700", "h20": "w1494751701", "h21": "w1494751702"}},
   "blocks": {
     "note": "Towers that are one footprint and one facade: web/src/world/landmarks/towers.ts describes each by its name here.",
     "at": "w810403556",

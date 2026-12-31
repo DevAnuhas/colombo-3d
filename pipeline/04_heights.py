@@ -8,7 +8,7 @@ import numpy as np
 import shapely
 from pyproj import Transformer
 
-from common import DATA, EXTENT, FLOOR_M, LAT0, LNG0, OVERRIDES, WORK, load, load_overrides, num, polygons, unit
+from common import DATA, EXTENT, FLOOR_M, LAT0, LNG0, OVERRIDES, PORT_CITY, WORK, load, load_overrides, num, polygons, unit
 from paint import BARE, FLAT, SHEET_ROOF, SHEETED, SLAB_ROOF, STALL_ROOF, STYLE, TILE_ROOF, TILED, WALL, pick, rgb, ring
 
 
@@ -16,6 +16,8 @@ def zone_of(x, z):
     """Zone boxes from the spec, in metres: lng 79.8475 = 276, 79.8585 = 1492; lat 6.919 = 885, 6.9305 = -387."""
     if port.contains(shapely.Point(x, z)):
         return "port"
+    if PORT_CITY.contains(shapely.Point(x, z)) and (x < -530 or z > -800):
+        return "new"
     if z >= 3835 or x >= (3300 if z >= 1335 else 2720):
         return "suburb"
     if z >= 1335:
@@ -34,6 +36,7 @@ ZONE_FLOORS = {  # (small, large, area that counts as large)
     "east": ((4, 8), (4, 8), 0),
     "coast": ((2, 3), (2, 3), 0),
     "port": ((1, 2), (2, 3), 600),
+    "new": ((1, 1), (1, 2), 300),  # Port City: site offices, kiosks and beach clubs on bare sand
     "gardens": ((1, 2), (2, 4), 350),  # Cinnamon Gardens: villas, embassies and colleges behind trees
     "south": ((2, 3), (3, 6), 160),  # Kollupitiya and Bambalapitiya
     "suburb": ((1, 2), (2, 4), 260),  # Havelock Town, Wellawatte, Dehiwala, Nugegoda, Borella, Rajagiriya: houses in gardens, with shops along the roads
@@ -110,6 +113,8 @@ def style_of(b, zone, top, area, on_main_road):
         return "colonial"
     if top >= 45:
         return "glass" if r < 0.4 else "balcony" if r < 0.78 else "ribbon"
+    if zone == "new":
+        return "plaster" if area < 500 else "ribbon" if r < 0.5 else "glass"
     if zone == "pettah" and top < 18:
         return "shop"
     if zone == "fort":
@@ -147,7 +152,7 @@ replaced = {part for h in heroes.values() for part in [*h.get("parts", {}).value
 water = shapely.union_all([layers["ocean"].intersection(EXTENT), layers["lakes"]])
 # Port land: mapped industrial/military areas north of Fort, plus the quay warehouses OSM leaves untagged.
 port = shapely.union_all(
-    [a["geom"] for a in layers["areas"] if a["class"] in ("industrial", "military") and a["geom"].centroid.y < 1335] + [shapely.box(-780, -1665, 860, -1310)]
+    [a["geom"] for a in layers["areas"] if a["class"] in ("industrial", "military") and a["geom"].centroid.y < 1335] + [shapely.box(-2780, -1665, 860, -1310)]
 )
 open_ground = shapely.union_all([a["geom"] for a in layers["areas"]
                                  if a["class"] in ("park", "beach", "pitch", "recreation_ground") and a["geom"].area > 1e4])
@@ -191,6 +196,8 @@ for b in merged["buildings"] + merged["parts"]:
         kind = SHEETED
     elif source == "kiosk":
         kind = SHEETED
+    elif zone == "new":
+        kind = SHEETED if shape.area < 200 and r < 0.4 else FLAT
     elif top < 17 and shape.area < 900 and style != "glass":
         # Old Pettah and Fort roofs are mostly clay tile or sheet; newer walk-ups end in a slab.
         kind = TILED if r < {"colonial": 0.75, "shop": 0.42}.get(style, 0.4) else SHEETED if r < {"shop": 0.68}.get(style, 0.5) else FLAT

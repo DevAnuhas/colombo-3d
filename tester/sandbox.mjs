@@ -20,7 +20,7 @@ async function start(scene, options = desktop, query = '?test=1') {
   page.setDefaultTimeout(20_000)
   page.on('pageerror', (e) => problems.push(e.stack))
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
-  page.on('requestfailed', (r) => problems.push(r.url()))
+  page.on('requestfailed', (r) => { if (!(/\.mp3$/.test(r.url()) && r.failure()?.errorText === 'net::ERR_ABORTED')) problems.push(r.url()) }) // a set that nobody hears any more stops loading
   // Shaders built so far. Building one takes up to seconds, so after loading there must not be any more.
   await page.addInitScript(() => { window.shaders = 0; const gl = WebGL2RenderingContext.prototype, link = gl.linkProgram; gl.linkProgram = function (p) { window.shaders++; return link.call(this, p) } })
   await page.goto(new URL(query, url).href)
@@ -524,6 +524,50 @@ const scenes = {
     await t.until('a bus stops, and people get on and off', () => sim.game.life.halts.count.on > 0 && sim.game.life.halts.count.off > 0, undefined, 150_000)
     await t.done()
   },
+  async parties() {
+    const t = await start('parties'), { ev } = t
+    await ev(() => { sim.sky.pick('Night'); sim.sky.weather.pick('Clear') })
+    await t.key('f')
+    await t.until('on foot', () => sim.mode === 'onfoot')
+    await t.put({ x: -1297, z: 116 }, Math.PI / 2)
+    await t.until('people dance on the beach', () => { const p = sim.game.life.parties.state[0]; return p.on === 1 && p.dancing > 30 })
+    await t.until('the set plays', () => sim.game.sound.set?.set === 'beach')
+    await t.until('lights and crowd keep up with it', () => { const { set } = sim.game.sound, { list } = sim.game.life.parties; return set && Math.abs(set.time - list[0].clock) < 0.12 })
+    await t.until('the title of the track is shown', () => /♪ .+ — .+/.test(document.querySelector('#hud').textContent))
+    await t.until('E is offered', () => /to dance/.test(document.querySelector('.boxes').textContent))
+    await t.key('e')
+    await t.until('E dances', () => sim.game.foot.dance?.beat > 0)
+    // The loudest bars are the brightest: the lamps must not turn the sand, and with it the whole picture, white.
+    await ev(() => { const { parties } = sim.game.life; parties.sync = () => {}; parties.list[0].clock = 500 })
+    await t.wait(1500)
+    const white = await ev(async (png) => {
+      const v = new OffscreenCanvas(320, 180).getContext('2d')
+      v.drawImage(await createImageBitmap(await (await fetch(png)).blob()), 0, 0, 320, 180)
+      const { data } = v.getImageData(0, 0, 320, 180)
+      let n = 0
+      for (let i = 0; i < data.length; i += 4) n += Math.min(data[i], data[i + 1], data[i + 2]) > 225
+      return n / 57600
+    }, 'data:image/png;base64,' + (await t.page.screenshot()).toString('base64'))
+    assert.ok(white < 0.05, `${Math.round(white * 100)}% of the picture is white`)
+    await ev(() => { delete sim.game.life.parties.sync })
+    await t.shot('party-beach')
+    await t.down('w')
+    await t.until('walking stops it', () => !sim.game.foot.dance)
+    await t.up('w')
+    assert.equal(await ev(() => sim.game.life.parties.found), false)
+    await ev(() => { sim.game.life.parties.stay = 43 })
+    await t.until('somebody tells about the shed', () => sim.game.life.parties.found && /269/.test(document.querySelector('#hud').textContent))
+    await t.put({ x: -1428, z: -1420 }, Math.PI / 2)
+    await t.until('people dance in the shed', () => sim.game.life.parties.state[1].dancing > 20)
+    await t.until('to a set of its own', () => sim.game.sound.set?.set === 'yard')
+    await t.shot('party-shed')
+    await t.put({ x: -1297, z: 116 }, Math.PI / 2)
+    await ev(() => { const w = sim.sky.weather; w.pick('Rain'); w.storm = w.rain = 1 })
+    await t.until('rain ends the one on the beach', () => sim.game.life.parties.state[0].on === 0 && !sim.game.sound.set, undefined, 30_000)
+    await ev(() => { const w = sim.sky.weather; w.pick('Clear'); w.storm = w.rain = 0; sim.sky.pick('Noon') })
+    await t.until('nobody plays at noon', () => sim.game.life.parties.state.every((p) => p.on === 0))
+    await t.done()
+  },
   async smooth() {
     const t = await start('smooth', phone), { ev } = t, before = await ev(() => shaders)
     const calm = async (what, f, ms = 1200) => { await ev(f); await t.wait(ms); assert.equal(await ev(() => shaders) - before, 0, 'no shader is built for ' + what) }
@@ -536,6 +580,12 @@ const scenes = {
     await ev(() => { sim.look(); sim.teleport(1010, -1080, 0) })
     await t.settled()
     await calm('another part of town', () => {})
+    await ev(() => sim.teleport(-1297, 116, Math.PI / 2))
+    await t.settled()
+    await calm('the party on the beach', () => { sim.sky.pick('Night'); const w = sim.sky.weather; w.pick('Clear'); w.storm = w.rain = 0 }, 4000)
+    await ev(() => sim.teleport(-1428, -1420, Math.PI / 2))
+    await t.settled()
+    await calm('the party in the shed', () => {}, 2500)
     for (const level of ['Low', 'High', 'Medium']) {
       await t.page.tap('.halt')
       await t.page.tap('.pause nav [data-go=Settings]')

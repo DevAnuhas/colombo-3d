@@ -6,8 +6,8 @@ export const looks = {
   saree: 'woman', frock: 'woman', kurta: 'woman', abaya: 'woman',
 } satisfies Record<string, Body>
 export type Look = keyof typeof looks
-/** `street` is anybody, `wheel` who drives for a living or to work, `tuk` who drives a three-wheeler. */
-export type Role = 'street' | 'wheel' | 'tuk'
+/** `street` is anybody, `wheel` who drives for a living or to work, `tuk` who drives a three-wheeler, `rave` who goes out at night. */
+export type Role = 'street' | 'wheel' | 'tuk' | 'rave'
 
 export interface Persona {
   look: Look
@@ -42,6 +42,7 @@ const crowds: Record<Role, [Look, number][]> = {
   street: [['office', 20], ['casual', 21], ['polo', 13], ['sarong', 8], ['saree', 13], ['frock', 10], ['kurta', 9], ['abaya', 6]],
   wheel: [['office', 38], ['casual', 22], ['polo', 26], ['kurta', 7], ['frock', 7]],
   tuk: [['casual', 40], ['polo', 28], ['sarong', 16], ['office', 16]],
+  rave: [['casual', 42], ['polo', 14], ['frock', 32], ['kurta', 8], ['office', 4]],
 }
 
 /** Always the same person for the same number, and never the next one for the next number. */

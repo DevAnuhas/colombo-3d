@@ -46,6 +46,10 @@ decks = [d for d in bridges.find(ways, paths, rails, water) if EXTENT.contains(d
 bridges.raise_decks([d for d in decks if not d.area.intersects(streets["causeway"])], ways, rails)  # beside the foot of a ramp the street is level
 deck = shapely.set_precision(union([d.area for d in decks]), 0.02)
 
+# Port City is sand between the streets until somebody builds there.
+plots = union([p for a in layers["areas"] if a["class"] == "construction" and a["geom"].area > 1e6 for p in polygons(a["geom"])]).difference(area_union(GREEN))
+ARCH = box(-900, -75, -840, -40)  # the footbridge of Port City hangs from an arch and needs no piers
+
 # Highest priority first.
 priority = [
     ("road", road),
@@ -53,7 +57,7 @@ priority = [
     ("path", union([g.buffer(w / 2) for g, _, w in paths] + [area_union(PAVED)])),
     ("water", water.difference(union([deck, streets["causeway"]]))),
     ("sidewalk", union([kerbed.difference(lawns), deck, streets["flyover"].buffer(0.5), streets["causeway"], *(p.difference(lawns) for p, _ in streets["islands"])])),
-    ("sand", area_union(SAND)),
+    ("sand", union([area_union(SAND), plots])),
     ("grass", union([area_union(GREEN), lawns])),
     ("land", EXTENT),
 ]
@@ -71,7 +75,12 @@ shore = surface["water"].boundary.difference(union([frame, deck.buffer(0.06)]))
 kerb = surface["road"].boundary.difference(union([frame, surface["water"].buffer(0.05), surface["rail"].buffer(0.05)]))
 
 # What the land does at the water's edge. "beach" slopes in, the rest are walls.
-QUAYS = box(-780, -1665, 1000, -760)
+QUAYS = union([
+    box(-780, -1665, 1000, -760),
+    # Port City: the canal, the marina inside its arm, and the north-western shore. The breakwater and the back of the arm are rocks.
+    shapely.Polygon([(-1160, 60), (-1160, -600), (-440, -600), (-440, -140), (-468, 86), (-677, 172), (-748, 25), (-840, 20), (-930, 60)]),
+    box(-2400, -1420, -1900, -640),
+])
 beach = shore.intersection(surface["sand"].buffer(0.05))
 rest = shore.difference(beach.buffer(0.05))
 sea = rest.intersection(layers["ocean"].buffer(1))
@@ -82,7 +91,7 @@ for kind in ("parapet", "guard"):
     rim = shapely.set_precision(union([d.area for d in decks if d.kind == kind]), 0.02).boundary
     SHORE[kind] = union([rim.intersection(surface["water"].buffer(0.06)), rim.intersection(water.buffer(3)).difference(traffic)])
 SHORE["abutment"] = wet_ground.boundary.intersection(deck.buffer(-0.06))
-SHORE["pier"] = union([p for d in decks for p in bridges.piers(d, water)])
+SHORE["pier"] = union([p for d in decks if not d.area.intersects(ARCH) for p in bridges.piers(d, water)])
 
 lines, shapes = markings.paint(streets)
 

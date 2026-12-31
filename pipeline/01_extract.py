@@ -68,7 +68,7 @@ with open(DATA / "core.geojsonseq") as f:
                 rails.append(rec)
             elif tags.get("footway") == "crossing":
                 crossings.append(rec)
-            elif "highway" in tags:
+            elif "highway" in tags and tags.get("sport") != "motocross":  # those tracks are heaps of sand
                 roads.append(rec)
 
 # Turn restrictions are relations, which the export above leaves out. The filter adds the ways and nodes they refer to.

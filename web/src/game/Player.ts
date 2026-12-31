@@ -1,5 +1,5 @@
 /** The player on foot: running, jumping, getting hurt and getting up again. */
-import type { Act, snacks } from '../render/acting'
+import type { Act, Moves, snacks } from '../render/acting'
 import { OVERHEAD, type Collision } from '../ride/Collision'
 import type { Controls } from '../ride/Vehicle'
 import type { Fields } from '../world/surfaces'
@@ -204,12 +204,15 @@ export class Player {
     return { x: at.x, y: this.y + this.ground.height(this.x, this.z, this.y) + this.air + 1.46 + Math.sin(pitch) * 0.7, z: at.z }
   }
 
+  /** On a dance floor, until they walk off. */
+  dance: Moves | null = null
   get act(): Act | undefined {
     if (this.hp <= 0) return { fall: Math.min(1, this.fell / 0.35), back: this.back }
     if (this.down > 0) return { fall: this.down < RISE ? this.down / RISE : Math.min(1, this.fell / 0.3), back: this.back }
     const gun = this.armed, bag = this.bag
     if (gun && (this.aiming || this.raised > 0) && this.reloading <= 0) return { gun, bag, aim: { pitch: this.pitch, twist: this.twist, kick: this.kick } }
     if (this.punch > 0) return { punch: (1 - this.punch) * (this.left ? -1 : 1) || 0.01, bag }
+    if (this.dance && !this.air) return { dance: this.dance, bag }
     if (this.snack) return { snack: { what: this.snack.what, bite: Math.sin(this.snack.left * 3.4) * 1.6 }, bag }
     return gun || bag ? { gun, bag } : undefined
   }

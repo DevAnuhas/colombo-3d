@@ -112,6 +112,8 @@ const daylight = new Color('#fff1d8'),
 export class Lighting {
   /** The time of day. */
   hour: number = HOURS.Morning
+  /** How fast it passes: slower where nobody watches the clock. */
+  pace = 1
   readonly weather = new Weather()
   private readonly sun = new SunLight()
   private readonly bounce = new HemisphereLight('#bdd8ff', '#c89b71')
@@ -193,7 +195,7 @@ export class Lighting {
   }
   update(dt: number, eye: Vector3) {
     const { weather, baked } = this
-    this.hour = (this.hour + (dt / HOUR) * (1 + 0.7 * this.night)) % 24
+    this.hour = (this.hour + (dt / HOUR) * (1 + 0.7 * this.night) * this.pace) % 24
     weather.update(dt)
     this.sky.position.copy(eye)
     this.shift()

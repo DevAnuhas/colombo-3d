@@ -14,7 +14,7 @@ from shapely.affinity import rotate
 from shapely.geometry import Point, box
 from shapely.ops import substring
 
-from common import EXTENT, GRID_NX, OVERRIDES, RISE_UNITS, TILE, WORK, Taken, cut_up, height_at, load, num, polygons, unit
+from common import EXTENT, GRID_NX, OVERRIDES, PORT_CITY, RISE_UNITS, TILE, WORK, Taken, cut_up, height_at, load, num, polygons, unit
 from controls import RANK, Graph
 from markings import lane_plan
 
@@ -168,7 +168,7 @@ def plant(x, z, species, origin, forced=False):
 
 
 def coastal(x, z):
-    return x < 60 + min(max(0, z), 1335) * 0.32 + max(0, z - 1335) * 0.25 and z > -420
+    return x < 60 + min(max(0, z), 1335) * 0.32 + max(0, z - 1335) * 0.25 and z > (-1500 if x < -450 else -420)
 
 
 def species_at(x, z, key):
@@ -217,6 +217,13 @@ for x, z, dx, dz in along(union(list(ground["shore"]["lake"].geoms)), 8.0):  # l
         if r < 0.85:
             plant(x + side * dz * inland, z - side * dx * inland, PALM if r < 0.34 else RAIN if r < 0.62 else BROAD, "Beira banks")
 
+BOULEVARDS = ("Beach Drive", "Serandib", "Aquamarine", "Golden Beach", "Fourth Beach", "Convention")
+for line, tags, w, e in ways:  # the palms of Port City
+    if not tags.get("name", "").startswith(BOULEVARDS) or line.centroid.x > -385:
+        continue
+    for side in (-1, 1):
+        for x, z, dx, dz in along(line, 13, start=(side + 1) * 3):
+            plant(x + side * dz * (w / 2 + 1.5), z - side * dx * (w / 2 + 1.5), PALM, "Port City")
 for line, _, w, e in ways:  # avenue trees: the rain-tree tunnels of Cinnamon Gardens, thinner downtown
     if e["cls"] not in CLEAR_WAYS or e["link"]:
         continue
@@ -240,9 +247,11 @@ def scatter(area, spacing, chance, origin, pick):
 
 play = union([p for c, p in green_areas if c in ("pitch", "playground")] + [galle_face.buffer(2)])
 parks = union([p for c, p in green_areas if c in ("park", "garden", "wood", "forest", "scrub")]).difference(play)
-scatter(parks, 9.5, 0.8, "parks", species_at)
-scatter(surface["grass"].difference(parks).difference(play), 12, 0.6, "lawns", species_at)
-port = box(-780, -1665, 900, -980)
+young = parks.intersection(PORT_CITY)  # planted a few years ago
+parks = parks.difference(PORT_CITY)
+scatter(young, 17, 0.4, "Port City", species_at)
+scatter(surface["grass"].difference(parks).difference(play).difference(PORT_CITY), 12, 0.6, "lawns", species_at)
+port = union([box(-780, -1665, 900, -980), PORT_CITY])
 gardens, leafy = surface["land"].difference(port), box(1200, -400, 2720, 3100)  # Union Place to Cinnamon Gardens
 scatter(gardens.intersection(leafy), 12, 0.7, "gardens", species_at)
 scatter(gardens.difference(leafy), 15, 0.42, "gardens", species_at)
@@ -266,7 +275,7 @@ for name, lawn in lawns:
 
 lamps, lamp_cells = [], defaultdict(list)
 for line, _, w, e in ways:
-    if e["cls"] not in ("trunk", "primary", "secondary"):
+    if e["cls"] not in ("trunk", "primary", "secondary") and not (e["cls"] == "unclassified" and line.centroid.within(PORT_CITY)):
         continue
     for side in ((1,) if e["oneway"] else (1, -1)):
         for x, z, dx, dz in along(line, 29, start=0 if side == 1 else 14.5):

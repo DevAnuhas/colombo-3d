@@ -233,7 +233,9 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     const toggle = (id: 'muted' | 'voices' | 'invert' | 'radar' | 'speed', label: string, flip = false) => `<label class="row"><span>${label}</span><input type="checkbox" role="switch" ${settings[id] !== flip ? 'checked' : ''} data-set="${id}"></label>`
     const pick = (id: string, label: string, list: readonly string[], now: string) => `<div class="row" role="group" aria-label="${label}"><span>${label}</span><span class="choice">${list.map((v) => `<button type="button" data-${id}="${v}" aria-pressed="${v === now}">${v}</button>`).join('')}</span></div>`
     pane.innerHTML = `<div class="scroll"><h3>Settings</h3>
-      ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${toggle('voices', 'Voices')}${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
+      ${toggle('muted', 'Sound', true)}${slider('volume', 'Volume', 0, 1)}${toggle('voices', 'Voices')}
+      <div class="row crate"><span>Music at the parties<small role="status"></small></span><span class="choice"><button type="button" data-crate="put">Add your own</button><button type="button" data-crate="empty">Remove mine</button></span><input type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></div>
+      ${slider('look', 'Look speed', 0.3, 2.5)}${toggle('invert', 'Look up and down the other way')}${toggle('radar', 'Minimap')}${toggle('speed', 'Speedometer')}
       ${pick('captions', 'Captions', captions, settings.captions)}${pick('time', 'Time of day', times, sky.name)}${pick('weather', 'Weather', skies, sky.weather.mode)}${pick('level', 'Graphics', levels, graphics.quality)}
       <div class="row"><span>Full screen</span><button type="button" data-full>${document.fullscreenElement ? 'Leave' : 'Enter'}</button></div>
       <div class="row"><span>Money, ammunition and records</span><button type="button" data-wipe>Delete</button></div></div>`
@@ -246,6 +248,26 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       game.sound.voices = settings.voices
       save.write()
     }
+    const { crate } = game.sound, says = el('.crate small'), file = el<HTMLInputElement>('.crate input'), put = el<HTMLButtonElement>('[data-crate=put]'), empty = el<HTMLButtonElement>('[data-crate=empty]')
+    const tell = (more = '') => {
+      const { length } = crate.files
+      says.textContent = more + (length ? `Yours: ${crate.files.map((f) => f.name).slice(0, 2).join(', ')}${length > 2 ? ` and ${length - 2} more` : ''}` : 'The game’s own sets. You can play your music files instead. They stay on this device.')
+      put.textContent = length ? 'Change' : 'Add your own'
+      empty.hidden = !length
+    }
+    tell()
+    void crate.ready.then(() => tell())
+    put.onclick = () => file.click()
+    file.onchange = async () => {
+      if (!file.files?.length) return
+      put.disabled = true
+      says.textContent = 'One moment…'
+      const { bad, stays } = await crate.put([...file.files])
+      file.value = ''
+      put.disabled = false
+      tell(bad ? `${bad === 1 ? 'One file does' : `${bad} files do`} not play in this browser. ` : stays ? '' : 'Too big to keep: add it again next time. ')
+    }
+    empty.onclick = async () => { await crate.empty(); tell() }
     const press = (attribute: string, does: (value: string) => void) => { for (const button of pane.querySelectorAll<HTMLButtonElement>(`[data-${attribute}]`)) button.onclick = () => { does(button.getAttribute(`data-${attribute}`)!); for (const b of pane.querySelectorAll(`[data-${attribute}]`)) b.ariaPressed = String(b === button) } }
     press('captions', (v) => { settings.captions = v as typeof settings.captions; save.write() })
     press('time', (v) => sky.pick(v as (typeof times)[number]))

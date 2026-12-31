@@ -8,7 +8,7 @@
     {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-walking.mp3","title":"Walking","by":"Allerlei von Nicolai","bpm":125,"beat":0.01,"from":56,"to":136}
   ] },
   "yard": { "bpm": 125, "tracks": [
-    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-succubus.mp3","title":"Succubus","by":"Alexander Nakarada","bpm":128,"beat":0.258,"from":16,"to":128},
+    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-succubus.mp3","title":"Succubus","by":"Alexander Nakarada","bpm":128,"beat":0.258,"shift":-0.5,"from":16,"to":128},
     {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-collisions.mp3","title":"Collisions","by":"Allerlei von Nicolai","bpm":128,"beat":0.143,"from":8,"to":104},
     {"file":"https://www.free-stock-music.com/music/alwin-brauns/mp3/alwin-brauns-elektro-schock.mp3","title":"Elektro Schock","by":"Alwin Brauns","bpm":124,"beat":0.004,"shift":15,"from":0,"to":72},
     {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-buzzkiller.mp3","title":"Buzzkiller","by":"Alexander Nakarada","bpm":120,"beat":0.275,"from":32,"to":164}

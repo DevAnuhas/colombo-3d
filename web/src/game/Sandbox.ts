@@ -903,7 +903,7 @@ export class Sandbox {
     const ear = { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) }, { set } = this.sound
     if (set) this.life.parties.sync(set.set, set.time, dt)
     const music = this.life.parties.music(ear, Math.max(0, camera.position.y - 6))
-    if (music && ride) music.focus *= 0.4 // one's own engine is still there
+    this.life.parties.mine = this.sound.mine
     this.sound.update({
       car: ride && !ride.wreck ? ride : null,
       throttle: this.throttle,

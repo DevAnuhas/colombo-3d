@@ -15,7 +15,7 @@ import { angle, bearing, distance, type Point } from './Roads'
 interface Spot extends Point { heading: number; style: number; late: number; keen: number; stick?: number; as: number; /** For the big crowd: metres above the ground, at which share of it they turn up, whether they are there, and until when they are gone. */ y?: number; turn?: number; in?: boolean; gone?: number }
 interface Party { show: Show; at: Venue; name: string; opens: number; shuts: number; /** Metres within which people turn up. */ staffed: number; spots: Spot[]; guests: Map<Spot, Person>; on: number; clock: number; dj: number; pulse: Pulse; /** Among hundreds, only those close to the player are more than a figure. */ throng?: Throng; /** Seconds since they began to run, and from where. */ away: number; scare: number }
 /** What is played, how far into it, and how it gets to the ear. */
-export interface Music { set: Show; time: number; at: Point; volume: number; /** The highest tones that come through, in Hz. */ clear: number; /** How far in the middle of it one is, from 0 to 1: the more, the less there is of anything else. */ focus: number }
+export interface Music { set: Show; time: number; at: Point; volume: number; /** The highest tones that come through, in Hz. */ clear: number; /** How far in the middle of it one is, from 0 to 1: the more, the clearer and deeper it is. */ focus: number; /** How much of the street it covers, from 0 to 1. That starts long before the dance floor. */ hold: number }
 
 /** Where people dance: closer together the nearer they are to the stage. */
 function floor(at: Venue, seed: number, count: number, wide: number, near: number, far: number): Spot[] {
@@ -52,6 +52,8 @@ export class Parties {
   private told = ''
   /** The player has heard of the shed. */
   found = false
+  /** What plays instead of the sets if the player brought music along. */
+  mine: { beat: number; level: number; drop: number; title: string } | null = null
   /** Something to tell the player. */
   onWord: (text: string, seconds?: number) => void = () => {}
   onFound: () => void = () => {}
@@ -178,7 +180,7 @@ export class Parties {
     if (this.stay && live.show === 'yard' && !this.found && this.inside(player)) this.discover()
     if (live.show !== 'yard' && !this.found && this.stay > 45) this.discover('Somebody shouts in your ear: “After this, 269! The shed behind the yellow container, up north. From half past nine.”')
     if (!this.stay) { if (distance(player, live.at) > 90) this.told = ''; return }
-    const track = [...set.tracks].reverse().find((t) => live.clock >= t.at)!, words = `${track.title} — ${track.by}`
+    const track = [...set.tracks].reverse().find((t) => live.clock >= t.at)!, words = this.mine?.title ?? `${track.title} — ${track.by}`
     if (words !== this.told && this.stay > 2.5) {
       this.told = words
       this.onWord(`♪ ${words}`, 7)
@@ -193,14 +195,15 @@ export class Parties {
     pulse.level += (at(bar) - pulse.level) * Math.min(1, dt * 6)
     pulse.drop = 0
     for (let i = 0; i < 4; i++) { const j = jump(bar - i); if (j > 0.3) pulse.drop = Math.max(pulse.drop, Math.min(1, j * 2) * (1 - (beat / 4 - bar + i) / 4)) }
+    if (this.mine) { pulse.beat = this.mine.beat; pulse.level = this.mine.level; pulse.drop = this.mine.drop }
     for (const [spot, who] of guests) {
       if (!who.post) continue
       const up = Math.max(0, Math.min(1, (pulse.level - 0.5) * 2 + spot.keen * 0.9 - 0.75 + pulse.drop * 0.8))
-      who.post.act = on > 0.4 ? { dance: { beat: beat + spot.late, style: spot.style, up }, stick: spot.stick } : undefined
+      who.post.act = on > 0.4 ? { dance: { beat: pulse.beat + spot.late, style: spot.style, up }, stick: spot.stick } : undefined
     }
     if (on > 0.1 && distance(player, venue) < 220) { // whoever plays is out of reach
-      const [ahead, y] = { beach: [-4.25, 1.9], yard: [3.15, 0.42], night: [-4.8, 2.3] }[show], [x, z] = from(venue, ahead, Math.sin(beat * 0.07) * 0.35)
-      people.walk(dj, 'rave', { x, y, z, heading: venue.heading, speed: 0, act: { dance: { beat, style: STYLES - 1, up: Math.min(1, pulse.level * 0.5 + pulse.drop) } } }, dt, dj)
+      const [ahead, y] = { beach: [-4.25, 1.9], yard: [3.15, 0.42], night: [-4.8, 2.3] }[show], [x, z] = from(venue, ahead, Math.sin(pulse.beat * 0.07) * 0.35)
+      people.walk(dj, 'rave', { x, y, z, heading: venue.heading, speed: 0, act: { dance: { beat: pulse.beat, style: STYLES - 1, up: Math.min(1, pulse.level * 0.5 + pulse.drop) } } }, dt, dj)
     }
   }
   private discover(words?: string) {
@@ -223,7 +226,7 @@ export class Parties {
       const far = Math.hypot(distance(ear, p.at), up), night = p.show === 'night', edge = night ? Math.hypot(this.beyond(ear), up) : Math.max(0, far - 26)
       if (p.on < 0.02 || far > (night ? 900 : 420)) continue
       const out = p.show === 'yard' && !this.inside(ear), over = night ? edge / 62 : Math.max(0, far - (out ? 30 : 20)) / (p.show === 'yard' ? 26 : 38), focus = p.on * (p.show === 'yard' ? (out || up > 6 ? 0 : 1) : 1 - Math.min(1, edge / 24)), volume = (p.on * (out ? 0.55 : 1)) / (1 + over ** 1.7)
-      if (volume > 0.012 && (!best || volume > best.volume)) best = { set: p.show, time: p.clock, at: p.at, volume, focus, clear: out ? 170 : Math.max(220, 18000 / (1 + ((night ? edge * 1.2 : far) / 55) ** 1.6)) }
+      if (volume > 0.012 && (!best || volume > best.volume)) best = { set: p.show, time: p.clock, at: p.at, volume, focus, hold: Math.max(focus, Math.min(p.on, 2.6 * Math.max(0, volume - 0.05))), clear: out ? 170 : Math.max(220, 18000 / (1 + ((night ? edge * 1.2 : far) / 55) ** 1.6)) }
     }
     return best
   }

@@ -20,7 +20,7 @@ async function start(scene, options = desktop, query = '?test=1') {
   page.setDefaultTimeout(20_000)
   page.on('pageerror', (e) => problems.push(e.stack))
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()) })
-  page.on('requestfailed', (r) => { if (!(/\.mp3$/.test(r.url()) && r.failure()?.errorText === 'net::ERR_ABORTED')) problems.push(r.url()) }) // a set that nobody hears any more stops loading
+  page.on('requestfailed', (r) => { if (!/^blob:/.test(r.url()) && !(/\.mp3$/.test(r.url()) && r.failure()?.errorText === 'net::ERR_ABORTED')) problems.push(r.url()) }) // a set that nobody hears any more stops loading, and a letter is no music
   // Shaders built so far. Building one takes up to seconds, so after loading there must not be any more.
   await page.addInitScript(() => { window.shaders = 0; const gl = WebGL2RenderingContext.prototype, link = gl.linkProgram; gl.linkProgram = function (p) { window.shaders++; return link.call(this, p) } })
   await page.goto(new URL(query, url).href)
@@ -214,15 +214,18 @@ const scenes = {
     await t.until('on foot', () => sim.mode === 'onfoot')
     const meet = () => ev(() => {
       const { game, chase } = sim, { foot, folk } = game
+      game.talk.clear() // others may say what is not recorded yet, and that is written
       game.talk.quiet = 60 // or the friend may be on the phone
       window.friend = [...folk.walkers].filter((w) => w.mood === 'stroll' && w !== window.friend && !w.mate && !folk.walkers.some((o) => o.mate === w) && !game.collision.circle(w.x, w.z + 1.4, 0.6)).sort((a, b) => Math.hypot(a.x - foot.x, a.z - foot.z) - Math.hypot(b.x - foot.x, b.z - foot.z))[0]
       foot.place(friend.x, friend.z + 1.4, 0)
       chase.yaw = 0.5
     })
+    const talks = () => page.waitForFunction(() => sim.game.talk.mine?.cast && Object.values(sim.game.talk.mine.cast).includes(friend), null, { timeout: 1500 }).then(() => true, () => false)
     await meet()
     await t.until('somebody to talk to', () => /to talk/.test(document.querySelector('.prompt').textContent))
     await ev(() => { window.log = []; const look = () => { for (const s of sim.game.talk.now) if (!log.some((l) => l.s === s)) log.push({ s, at: performance.now(), rest: () => s.lasts - s.time }); for (const l of log) if (l.s.heard && !l.heard) { l.heard = performance.now(); l.long = l.s.lasts - l.s.time }; requestAnimationFrame(look) }; look() })
     await t.key('e')
+    for (let i = 0; i < 4 && !(await talks()); i++) { await meet(); await t.wait(400); await t.key('e') } // they may have walked off in that moment
     await t.until('the player is heard, in their own voice', () => sim.speech.some((s) => s.voice === 'hero' && s.heard))
     assert.equal(await bubbles(), 0, 'no captions for what can be heard')
     await t.until('so are they', () => log.some((l) => l.s.who === friend && l.heard))
@@ -570,12 +573,21 @@ const scenes = {
     await t.put({ x: -1470, z: -108 }, 0)
     await t.until('hundreds come to the festival', () => { const p = sim.game.life.parties.state[2]; return p.crowd > 300 && p.dancing > 40 })
     await t.until('to one long set', () => sim.game.sound.set?.set === 'night')
-    await t.until('the street goes quiet on its dance floor', () => { const { mixer, deck } = sim.game.sound; return mixer.street.gain.value < 0.15 && deck.shape.frequency.value > 19_000 })
+    await t.until('the street goes quiet on its dance floor', () => { const { mixer, deck } = sim.game.sound; return mixer.street.gain.value < 0.01 && deck.shape.frequency.value > 19_000 })
     await ev(() => { const { parties } = sim.game.life; parties.sync = () => {}; parties.list[2].clock = 540 })
     await t.wait(1500)
     assert.ok(await blank() < 0.05, 'the lights of the festival do not turn the picture white')
     await ev(() => { delete sim.game.life.parties.sync })
     await t.shot('party-night')
+    // Music of the player's own: here a set of the game under another name, whose beat is known.
+    await ev(async (url) => { const { crate } = sim.game.sound; await crate.put([new File([await (await fetch(url)).blob()], 'my_own set.mp3', { type: 'audio/mpeg' }), new File(['nothing'], 'letter.mp3')]) }, await ev(() => performance.getEntriesByType('resource').map((r) => r.name).find((n) => /beach.*\.mp3/.test(n))))
+    await t.until('a file of one\'s own plays instead', () => sim.game.sound.mine?.title === 'my own set' && sim.game.sound.crate.files.length === 1)
+    await ev(() => { sim.game.sound.deck.tape.currentTime = 60 })
+    await t.until('its name is shown', () => /♪ my own set/.test(document.querySelector('#hud').textContent))
+    await t.until('its beat is found', () => { const { deck } = sim.game.sound; return deck.beat.sure && Math.abs(deck.beat.bpm - 124) < 1 && (() => { const off = deck.beat.beat - (deck.tape.currentTime * 124) / 60; return Math.abs(off - Math.round(off)) < 0.15 })() }, undefined, 40_000)
+    await t.until('lights and crowd follow it', () => Math.abs(sim.game.life.parties.list[2].pulse.beat - sim.game.sound.deck.beat.beat) < 0.2)
+    await ev(() => sim.game.sound.crate.empty())
+    await t.until('without it the set goes on', () => sim.game.sound.set?.set === 'night')
     await t.put({ x: -1470, z: -18 }, 0)
     await t.until('figures take the places of those left behind', () => { const { list } = sim.game.life.parties; return [...list[2].guests.values()].every((g) => Math.hypot(g.x - sim.position.x, g.z - sim.position.z) < 45) })
     await t.put({ x: -1470, z: -108 }, 0)

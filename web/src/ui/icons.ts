@@ -16,6 +16,7 @@ export const signs: Record<Icon, { d: string; fill: string; ink: string; label: 
   hospital: { d: 'M9.600 4h4.800v5.600H20v4.800h-5.600V20H9.600v-5.600H4V9.600h5.600z', fill: '#fff', ink: '#d6283b', label: 'Hospital' },
   helicopter: { d: 'M3 4.500h16v1.700h-7.200V8h1.700c2.700 0 4.700 2.200 4.700 5.200 0 1.300-.900 2.100-2.200 2.100H11c-1.600 0-2.800-.900-3.400-2.400L4.200 12 3 8.800h1.700l1.300 1.700h2.700V8h1.500V6.200H3zm10.800 5.200v3h2.600c0-1.800-1-3-2.600-3zM8.500 17h9.500v1.600H8.500z', fill: '#7fd0ff', ink: '#06202f', label: 'Helicopter' },
   station: { d: star, fill: '#4f86ff', ink: '#fff', label: 'Police station' },
+  party: { d: 'M9.200 5.200l9.300-1.900v11.900a2.900 2.600 0 1 1-2-2.500V7.700l-5.300 1.100v8.600a2.900 2.600 0 1 1-2-2.500z', fill: '#b05cff', ink: '#fff', label: 'Party' },
   pin: { d: 'M12 3a6 6 0 0 1 6 6c0 4.200-6 11.500-6 11.500S6 13.200 6 9a6 6 0 0 1 6-6zm0 3.700a2.300 2.300 0 1 0 0 4.600 2.300 2.300 0 0 0 0-4.600z', fill: '#ff5fa2', ink: '#fff', label: 'Your pin' },
 }
 

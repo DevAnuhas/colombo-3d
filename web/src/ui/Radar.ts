@@ -32,7 +32,7 @@ export function createRadar(frame: HTMLElement, city: CityMap) {
     /** `yaw` is where the camera looks. */
     update(dt: number, game: Sandbox, yaw: number) {
       if (!w || frame.hidden || (handheld && frames++ % 2)) return
-      const { player, ride, police, jobs, spots, foot } = game, seen = police.seen && police.stars > 0, wanted = police.stars > 0
+      const { player, ride, police, jobs, spots, foot, life } = game, seen = police.seen && police.stars > 0, wanted = police.stars > 0
       tilt += ((game.flyer ? 0.6 : ride ? 0.88 : 0) - tilt) * Math.min(1, dt * 4)
       const zoom = (game.flyer ? 1.2 - Math.min(0.78, game.flyer.y * 0.006) : ride ? 1.5 - Math.min(0.62, ride.pace * 0.024) : 1.9) * Math.min(1.15, w / 300)
       scale += (zoom - scale) * Math.min(1, dt * 1.6)
@@ -92,7 +92,7 @@ export function createRadar(frame: HTMLElement, city: CityMap) {
       }
       const r = handheld ? 7 : 8.5
       if (!wanted || jobs.active) {
-        for (const b of [...spots.blips, ...jobs.blips]) if (b.rim || distance(b, player) < 260 / Math.min(1, scale)) place(b, !!b.rim, (px, py) => stamp(o, b.icon, px, py, r))
+        for (const b of [...spots.blips, ...life.parties.blips, ...jobs.blips]) if (b.rim || distance(b, player) < 260 / Math.min(1, scale)) place(b, !!b.rim, (px, py) => stamp(o, b.icon, px, py, r))
       }
       if (game.pin && !jobs.target) place(game.pin, true, (px, py) => stamp(o, 'pin', px, py, r))
       const beat = Math.floor(performance.now() / 240) % 2

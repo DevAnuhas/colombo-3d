@@ -7,6 +7,7 @@ import {
   ShaderMaterial,
   SpotLight,
   type Scene,
+  type Vector3,
 } from 'three'
 import { handling, type Car, type Ground } from '../game/Handling'
 import { along, distance, type Point } from '../game/Roads'
@@ -19,7 +20,8 @@ const matrix = new Matrix4(),
   amber = new Color('#ffb268'),
   white = new Color('#ffe7bf'),
   red = new Color('#ff1c09')
-function glow(billboard: boolean) {
+/** Halos that face the camera, or pools of light on the ground. */
+export function glow(billboard: boolean) {
   const material = new ShaderMaterial({
     uniforms: { power: { value: 0 } },
     transparent: true,
@@ -52,6 +54,9 @@ function glow(billboard: boolean) {
   return mesh
 }
 
+/** A lamp over a dance floor. */
+export interface Wash { from: Vector3; to: Vector3; color: Color; power: number }
+
 export class StreetLights {
   private readonly halos = glow(true)
   private readonly pools = glow(false)
@@ -71,15 +76,26 @@ export class StreetLights {
     this.beam.layers.enable(MIRRORED) // with another number of lights in the mirror every material would need a second shader for it
     scene.add(this.pools, this.halos, this.beam, this.beam.target)
   }
+  /** `show` borrows the one lamp that lights up what is around it, for a stage, while nobody drives. */
   update(
     night: number,
     p: Point,
     car: Car | null,
     traffic: (Point & Pick<Car, 'y' | 'heading' | 'kind'>)[],
     patrols: Car[],
+    show?: Wash,
   ) {
     this.beam.intensity = car ? night * (car.air ? Math.min(5200, 300 + 5.5 * ((car.y ?? 0) - this.ground.rise(car.x, car.z, car.y)) ** 2) : 385) : 0
     this.beam.distance = car?.air ? 190 : 36
+    this.beam.angle = !car && show ? 0.95 : 0.46
+    this.beam.color.set('#ffefd2')
+    if (!car && show) {
+      this.beam.intensity = show.power
+      this.beam.distance = 60
+      this.beam.color.copy(show.color)
+      this.beam.position.copy(show.from)
+      this.beam.target.position.copy(show.to)
+    }
     if (car?.air) { // a searchlight, down and ahead, and dimmer the closer the ground is
       const lamp = along(car, car.heading, 2), to = along(car, car.heading, 24)
       this.beam.position.set(lamp.x, (car.y ?? 0) + 0.4, lamp.z)

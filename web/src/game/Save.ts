@@ -1,10 +1,10 @@
 /** What survives closing the tab: money, ammunition, records and settings. */
 export type JobId = 'fares' | 'race' | 'order' | 'bag'
-export interface Progress { cash: number; bank: number; ammo: number; clip: number; done: Partial<Record<JobId, number>>; best: number; tips: string[]; /** Scenes people have played, the latest last. */ heard: string[] }
+export interface Progress { cash: number; bank: number; ammo: number; clip: number; done: Partial<Record<JobId, number>>; best: number; tips: string[]; /** Scenes people have played, the latest last. */ heard: string[]; /** Knows about the party in the shed. */ shed: boolean }
 export const captions = ['Off', 'Sinhala', 'Both', 'English'] as const
 export interface Settings { volume: number; muted: boolean; look: number; invert: boolean; radar: boolean; speed: boolean; quality: string; /** One of the skies in world/weather.ts. */ weather: string; /** People speak aloud. */ voices: boolean; captions: (typeof captions)[number] }
 
-const fresh = (): Progress => ({ cash: 250, bank: 1500, ammo: 36, clip: 12, done: {}, best: 0, tips: [], heard: [] })
+const fresh = (): Progress => ({ cash: 250, bank: 1500, ammo: 36, clip: 12, done: {}, best: 0, tips: [], heard: [], shed: false })
 const standard = (): Settings => ({ volume: 0.8, muted: false, look: 1, invert: false, radar: true, speed: false, quality: '', weather: '', voices: true, captions: 'Off' })
 const KEY = 'colombo'
 

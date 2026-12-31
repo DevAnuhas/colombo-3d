@@ -1,6 +1,6 @@
 /** What people call the area around a point. */
 const districts: [name: string, x: number, z: number][] = [
-  ['Galle Face', 60, 330], ['Galle Face', 170, 700], ['Fort', -250, -450], ['Fort', 80, -620], ['Fort', 380, -800], ['Pettah', 720, -1150], ['Pettah', 1080, -1050], ['Hulftsdorp', 1720, -1150],
+  ['Galle Face', 60, 330], ['Galle Face', 170, 700], ['Port City', -900, -500], ['Port City', -1500, -1100], ['Port City', -700, -1000], ['Port City', -600, -250], ['Port City Beach', -1500, -60], ['Port City Beach', -2150, -300], ['Port City Marina', -680, 120], ['Fort', -250, -450], ['Fort', 80, -620], ['Fort', 380, -800], ['Pettah', 720, -1150], ['Pettah', 1080, -1050], ['Hulftsdorp', 1720, -1150],
   ['Lotus Tower', 1430, -20], ['Slave Island', 560, 380], ['Slave Island', 780, 760], ['Beira Lake', 1090, 1080], ['Union Place', 1420, 860], ['Panchikawatta', 1800, -330], ['Maradana', 2060, 260],
   ['Kollupitiya', 480, 1180], ['Kollupitiya', 470, 1650], ['Kollupitiya', 700, 1780], ['Kollupitiya', 860, 2350], ['Kollupitiya', 980, 2850], ['Marine Drive', 400, 1950], ['Marine Drive', 540, 2450], ['Marine Drive', 680, 2900], ['Marine Drive', 810, 3350],
   ['Town Hall', 2060, 1225], ['Viharamahadevi Park', 1880, 1500], ['Cinnamon Gardens', 1400, 2150], ['Cinnamon Gardens', 2348, 1938], ['Cinnamon Gardens', 1950, 2200], ['Independence Square', 2517, 2524],

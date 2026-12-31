@@ -129,6 +129,9 @@ export class Sandbox {
     this.folk.onScare = (at, reach) => this.life.scare(at, reach)
     this.life.stalls.onChop = (at, force) => this.sound.play('kottu', force, at)
     this.life.strays.onBark = (at, force) => this.sound.play('bark', force, at)
+    this.life.parties.found = save.progress.shed
+    this.life.parties.onWord = (text, seconds) => { if (this.live) this.feed.say(text, seconds) }
+    this.life.parties.onFound = () => { save.progress.shed = true; save.write() }
     this.life.crows.onCaw = (at) => this.sound.play('crow', 1, at)
     this.folk.onPunch = (by) => this.hurt(9, by, 'punch')
     this.folk.onCry = (who, how) => this.cry(who, how)
@@ -352,6 +355,7 @@ export class Sandbox {
       return this.save.write()
     }
     const { stall, pup } = this
+    if (this.floor) return void (this.foot.dance = this.foot.dance ? null : { beat: 0, style: Math.floor(Math.random() * 5), up: 1 })
     if (stall) {
       const { price, hp } = menu[stall.fare]
       if (progress.cash + progress.bank < price) return this.feed.say('Not enough money')
@@ -401,6 +405,7 @@ export class Sandbox {
     if (till?.kind === 'atm') return cash ? `Press [E] to pay in LKR ${cash.toLocaleString('en-US')}` : 'You have no cash to pay in'
     if (till?.kind === 'ammo') return cash + bank < PRICE ? `${ROUNDS} rounds cost LKR ${PRICE}` : `Press [E] to buy ${ROUNDS} rounds for LKR ${PRICE}`
     const { stall } = this
+    if (this.floor) return this.foot.dance ? '' : 'Press [E] to dance'
     if (stall && this.foot.snack) return ''
     if (stall) return cash + bank < menu[stall.fare].price ? `${menu[stall.fare].name[0].toUpperCase()}${menu[stall.fare].name.slice(1)} costs LKR ${menu[stall.fare].price}` : `Press [E] to buy ${menu[stall.fare].name} for LKR ${menu[stall.fare].price}`
     return this.pup ? 'Press [E] to pat the dog' : this.stranger ? 'Press [E] to talk' : ''
@@ -408,6 +413,8 @@ export class Sandbox {
   /** A food cart, or a dog, in front of the player. */
   private get stall() { return this.foot.armed || this.police.stars || this.ride ? undefined : this.life.stalls.at(this.foot) }
   private get pup() { return this.foot.armed || this.ride || this.foot.y > 3 ? undefined : this.life.strays.near(this.foot) }
+  /** Room to dance and music to dance to. */
+  private get floor() { return !this.foot.armed && !this.police.stars && !this.ride && this.life.parties.floor(this.foot) }
   /** Somebody to talk to. Nobody chats with a gun in their face or the police around. */
   private get stranger() { return this.foot.armed || this.police.stars ? undefined : this.talk.near(this.target) }
 
@@ -788,7 +795,7 @@ export class Sandbox {
     } else if (!takes(0, 3)) ride('passenger', 1, 0)
   }
 
-  update(dt: number, now: number, camera: PerspectiveCamera, sky: { night: number; name?: string; weather: { storm: number; rain: number; wet: number } }) {
+  update(dt: number, now: number, camera: PerspectiveCamera, sky: { night: number; hour?: number; name?: string; weather: { storm: number; rain: number; wet: number } }) {
     const { night, weather: { storm, rain, wet } } = sky
     this.folk.rain = rain
     this.wet = wet
@@ -821,6 +828,15 @@ export class Sandbox {
         this.standBy()
         motors.tidy(p, this.seen, ride)
         Object.assign(this.save.progress, { ammo: foot.ammo, clip: foot.clip })
+      }
+    }
+
+    if (foot.dance) {
+      if (!this.floor || foot.speed > 0.4 || foot.air || foot.down || foot.punch || foot.aiming) foot.dance = null
+      else {
+        const { pulse } = this.life.parties
+        foot.dance = { beat: pulse.beat, style: Math.floor(pulse.beat / 32 + foot.dance.style) % 5, up: Math.min(1, pulse.level * 0.9 + pulse.drop) }
+        foot.hp = Math.min(100, foot.hp + dt * 2)
       }
     }
 
@@ -869,7 +885,7 @@ export class Sandbox {
       if (mate) people.sit(m.driver.id + 1, 'officer', m.kind, mate, dt, false, 0, undefined, m.driver.as + 1)
     }
     folk.update(dt, this.target, live ? motors.list : [], live && this.honk > 0, people, this.seen)
-    this.life.update(dt, now, this.target, ride, [...motors.others, ...motors.list.filter((m) => m !== ride && m.pace > 1.5)], this.seen, sky)
+    this.life.update(dt, now, this.target, ride, [...motors.others, ...motors.list.filter((m) => m !== ride && m.pace > 1.5)], this.seen, people, sky)
     this.talk.hour = sky.name ?? ''
     if (live) this.talk.update(dt, this.target, police.stars > 0 && police.seen)
     people.finish()
@@ -880,10 +896,12 @@ export class Sandbox {
     effects.update(dt)
     const others = [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !(m instanceof Helicopter))], sirens = motors.list.filter((m) => m.siren && m.driver)
     if (wet > 0.35 && live) for (const c of motors.others) if (c.speed > 6 && distance(c, p) < 45 && Math.random() < dt * c.speed * 1.6) this.splash(c, c.speed)
-    this.lights.update(Math.max(night, storm * 0.62), p, ride?.car ?? null, others, sirens)
+    this.lights.update(Math.max(night, storm * 0.62), p, ride?.car ?? null, others, sirens, this.life.parties.wash)
     if (!live) return
     if (!ride && foot.speed > 1 && !foot.air && (this.stride += foot.speed * dt) > 1.25) { this.stride = 0; this.sound.play('step') }
     const { elements: e } = camera.matrixWorld, horn = motors.list.filter((m) => m.honk > 0).sort((a, b) => distance(a, p) - distance(b, p))[0]
+    const ear = { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) }, { set } = this.sound
+    if (set) this.life.parties.sync(set.set, set.time, dt)
     this.sound.update({
       car: ride && !ride.wreck ? ride : null,
       throttle: this.throttle,
@@ -892,8 +910,9 @@ export class Sandbox {
       roofed: !!ride && !bike(ride.kind),
       horn: horn ? { kind: horn.kind, at: horn === ride ? undefined : horn } : null,
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
-      coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24, // the shore runs south-east
-      ear: { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) },
+      coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24 && (p.x > -450 || p.z > -420 || p.x < -1900), // the shore runs south-east
+      ear,
+      music: this.life.parties.music(ear, Math.max(0, camera.position.y - 6)),
       talk: this.talk,
       others: [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !m.wreck).map(({ id, kind, x, z, speed }) => ({ id: -10 - id, kind, x, z, speed }))],
     })

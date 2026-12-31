@@ -10,7 +10,7 @@ import type { Sandbox } from './Sandbox'
 import type { JobId } from './Save'
 import { voiceOf } from './voices'
 
-export type Icon = JobId | 'goal' | 'person' | 'gate' | 'car' | 'atm' | 'ammo' | 'hospital' | 'station' | 'helicopter' | 'pin'
+export type Icon = JobId | 'goal' | 'person' | 'gate' | 'car' | 'atm' | 'ammo' | 'hospital' | 'station' | 'helicopter' | 'party' | 'pin'
 export interface Blip extends Point { icon: Icon; label: string; /** Stays on the edge of the minimap when it is out of view. */ rim?: boolean }
 
 export const catalogue: Record<JobId, { title: string; brief: string; pay: string; near: Point }> = {

@@ -207,9 +207,10 @@ async function start() {
       camera.lookAt(player.x - Math.sin(h) * 6 + Math.cos(h) * aside, player.y + 2.5, player.z + Math.cos(h) * 6 + Math.sin(h) * aside)
     } else chase.update(dt, game, lens())
     camera.updateMatrixWorld()
+    sky.pace = game.life.parties.slow
     sky.update(dt, camera.position)
     const eye = camera.position, deck = fields.decks?.at(eye.x, eye.z) ?? 0
-    rain.update(dt, camera, deck > eye.y ? 0 : fields.rise(eye.x, eye.z, eye.y), deck > eye.y)
+    rain.update(dt, camera, deck > eye.y ? 0 : fields.rise(eye.x, eye.z, eye.y), deck > eye.y || (eye.y < 9 && game.life.parties.inside(eye)))
     if (!waiting) game.update(dt, now / 1000, camera, sky)
     if (playing) {
       hud.update(dt, game, chase.yaw)

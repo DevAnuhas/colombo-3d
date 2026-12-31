@@ -1,6 +1,7 @@
 import index from '../sounds/index.json'
 import { Engine, glide, Rotor } from './Engine'
 import { hasDoors, type Kind } from './Handling'
+import type { Music } from './Party'
 import type { Speech } from './Talk'
 import { recording, type Voice } from './voices'
 
@@ -27,6 +28,8 @@ export interface Scene {
   others: readonly Running[]
   /** Who is speaking, and what will be said next. */
   talk?: { readonly now: readonly Speech[]; readonly next?: Pick<Speech, 'voice' | 'line'> | null }
+  /** A party within earshot. */
+  music?: Music | null
 }
 /** Somebody speaking: a recording, once it is here, and how it gets from them to the ear. */
 interface Mouth { tape?: AudioBuffer; source?: AudioBufferSourceNode; shape: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode }
@@ -278,6 +281,54 @@ export class Mixer {
   }
 }
 
+const tapes = import.meta.glob<string>('../sets/*.mp3', { query: '?url', import: 'default', eager: true })
+/** Plays the sets of the parties. They are long, so they stream instead of being decoded as a whole, and only once somebody is near. */
+class Deck {
+  private readonly tape = new Audio()
+  private readonly shape: BiquadFilterNode
+  private readonly gain: GainNode
+  private readonly pan: StereoPannerNode
+  private set = ''
+  private idle = 0
+  constructor(private readonly ctx: AudioContext) {
+    this.tape.loop = true
+    this.shape = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.4 })
+    this.gain = new GainNode(ctx, { gain: 0 })
+    this.pan = new StereoPannerNode(ctx)
+    ctx.createMediaElementSource(this.tape).connect(this.shape).connect(this.gain).connect(this.pan).connect(new DynamicsCompressorNode(ctx, { threshold: -8, ratio: 6 })).connect(ctx.destination)
+    // Safari only plays later what a click has started once.
+    this.tape.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+    this.play()
+  }
+  private play() { this.tape.play().catch(() => {}) }
+  /** Which set runs, and how far it is. */
+  get now() { return this.set && !this.tape.paused && !this.tape.seeking && this.tape.readyState > 2 ? { set: this.set as Music['set'], time: this.tape.currentTime } : null }
+  update(dt: number, music: Music | null | undefined, ear: Scene['ear'], volume: number) {
+    const { tape, ctx } = this, t = ctx.currentTime
+    if (!music || !volume) {
+      glide(this.gain.gain, 0, t, 0.2)
+      if (this.set && (this.idle += dt) > 1.5) this.pause()
+      return
+    }
+    this.idle = 0
+    if (this.set !== music.set) {
+      const { time } = music
+      this.set = music.set
+      tape.src = tapes[`../sets/${music.set}.mp3`]
+      tape.addEventListener('loadedmetadata', () => { tape.currentTime = time }, { once: true })
+    }
+    if (tape.paused) {
+      if (tape.readyState > 0 && Math.abs(tape.currentTime - music.time) > 1) tape.currentTime = music.time
+      this.play()
+    }
+    const dx = music.at.x - ear.x, dz = music.at.z - ear.z, far = Math.hypot(dx, dz), side = dx * Math.cos(ear.heading) + dz * Math.sin(ear.heading)
+    glide(this.gain.gain, 0.62 * volume * music.volume, t, 0.12)
+    glide(this.shape.frequency, music.clear, t, 0.15)
+    glide(this.pan.pan, (0.6 * side) / Math.max(25, far), t, 0.1)
+  }
+  pause() { if (!this.tape.paused) this.tape.pause() }
+}
+
 /** Browsers stay silent until the first click or key, so nothing is even downloaded before that. */
 export class Sound {
   muted = false
@@ -286,6 +337,7 @@ export class Sound {
   voices = true
   private ctx?: AudioContext
   private mixer?: Mixer
+  private deck?: Deck
   private then = 0
   constructor() {
     const start = () => {
@@ -293,6 +345,7 @@ export class Sound {
       if (!this.ctx) {
         this.ctx = new AudioContext()
         this.mixer = new Mixer(this.ctx)
+        this.deck = new Deck(this.ctx)
         this.mixer.load().catch((e) => console.warn('No sound', e))
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume()
@@ -300,7 +353,7 @@ export class Sound {
     addEventListener('pointerdown', start)
     addEventListener('keydown', start)
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) void this.ctx?.suspend()
+      if (document.hidden) { this.deck?.pause(); void this.ctx?.suspend() }
       else if (this.ctx) start()
     })
   }
@@ -312,11 +365,14 @@ export class Sound {
     if (!this.ctx) return
     const now = this.ctx.currentTime
     this.mixer!.update(Math.min(0.1, now - this.then), silent ? { ...scene, talk: { now: [] } } : scene, this.muted ? 0 : this.volume)
+    this.deck!.update(Math.min(0.1, now - this.then), scene.music, scene.ear, this.muted ? 0 : this.volume)
     this.then = now
   }
   thunder(metres: number) { if (!this.muted) this.mixer?.thunder(metres) }
   /** Quiet while the game waits. */
-  hush() { this.mixer?.hush() }
+  hush() { this.mixer?.hush(); this.deck?.pause() }
+  /** The set that is playing and how far it is, once it really plays. */
+  get set() { return this.ctx?.state === 'running' ? this.deck?.now ?? null : null }
   play(noise: Noise, volume = 1, at?: Spot, delay = 0) {
     if (!this.muted && volume > 0.02) this.mixer?.play(noise, Math.min(1.4, volume), at, delay)
   }

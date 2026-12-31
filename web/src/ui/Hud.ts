@@ -106,7 +106,7 @@ export function createHud(root: HTMLElement, settings: Settings, act: (what: 'us
       if ((asked -= dt) < 0) {
         asked = 0.4
         const { player } = game, on = flyer && flyer.y > 25 ? '' : names?.streetAt(player) ?? '', spot = names?.landmarkAt(player) ?? game.district
-        if (flyer && flyer.y > 25) street = '' // up there one is not on any
+        if ((flyer && flyer.y > 25) || (!on && names?.streetAt(player, 90) !== street)) street = '' // up in the air, out on a beach or nearer to another one
         if (on === street || !on) { // twice in a row, so that crossing a street does not count as being on it
           const where = `${spot}|${street}`
           if (where !== last.where) { last.where = where; text(area, spot); text(road, street); here = 5 }

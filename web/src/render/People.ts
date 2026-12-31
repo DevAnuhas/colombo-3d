@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, Color, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshDepthMaterial, MeshStandardMaterial, NearestFilter,
+  BoxGeometry, Color, CylinderGeometry, DataTexture, DoubleSide, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NearestFilter,
   RGBAFormat, Sphere, SphereGeometry, Vector3, type BufferGeometry, type Material, type PerspectiveCamera, type Scene, type WebGLProgramParametersWithUniforms,
 } from 'three'
 import type { Kind } from '../game/Handling'
@@ -109,6 +109,7 @@ interface Life {
 const cadence = (speed: number) => (speed < 1.2 ? 0.8 : speed < 2.2 ? 0.8 + 0.28 * (speed - 1.2) : Math.min(1.5, 1.08 + 0.13 * (speed - 2.2)))
 const place = new Matrix4(), scaled = new Matrix4(), held = new Matrix4(), carried = new Matrix4(), size = new Vector3(), color = new Color()
 
+const STICKS = ['#39ffb0', '#ff3fa8', '#3fb4ff', '#ffd23f'].map((c) => new Color(c).multiplyScalar(2.6)) // they glow
 const CLOTH = ['#17181c', '#17181c', '#1c2a4a', '#17181c', '#7a1f2b', '#2f5d50', '#d9a441', '#17181c', '#8e4a78', '#c9d3da', '#2a6f97'] // of umbrellas
 
 /** Draws everybody there is: on the pavement, behind a wheel and on the back seat. */
@@ -125,6 +126,7 @@ export class People {
   private readonly umbrellas = new InstancedMesh(umbrella(), new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.42 }), 96)
   private readonly blades = new InstancedMesh(chopper(), new MeshStandardMaterial({ color: '#b9bec2', roughness: 0.3, metalness: 0.8 }), 12)
   private readonly food = new InstancedMesh(new SphereGeometry(1, 12, 8), new MeshStandardMaterial({ roughness: 0.6 }), 24)
+  private readonly sticks = new InstancedMesh(new CylinderGeometry(0.011, 0.011, 0.24, 6), new MeshBasicMaterial(), 40)
   private readonly frustum = new Frustum()
   private readonly sphere = new Sphere(new Vector3(), 1.3)
   private camera!: PerspectiveCamera
@@ -145,11 +147,13 @@ export class People {
     this.umbrellas.setColorAt(0, color.set('#ffffff'))
     this.umbrellas.layers.enable(MIRRORED)
     this.food.setColorAt(0, color)
+    this.sticks.setColorAt(0, color)
+    this.sticks.frustumCulled = false
     for (const prop of [this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food]) {
       prop.frustumCulled = false
       prop.castShadow = true
     }
-    scene.add(this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food)
+    scene.add(this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food, this.sticks)
   }
 
   begin(camera: PerspectiveCamera) {
@@ -158,7 +162,7 @@ export class People {
     this.frustum.setFromProjectionMatrix(place.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const { near, far } of Object.values(this.batches)) near.mesh.count = far.mesh.count = 0
     for (const life of this.lives.values()) life.seen = false
-    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = this.umbrellas.count = this.blades.count = this.food.count = 0
+    this.count = this.shade.count = this.phones.count = this.guns.count = this.bags.count = this.umbrellas.count = this.blades.count = this.food.count = this.sticks.count = 0
   }
 
   /** `id` tells people apart from frame to frame. Who they are only depends on `as` and on their role. */
@@ -225,6 +229,10 @@ export class People {
       this.food.setMatrixAt(this.food.count, held.makeRotationY(-heading).scale(size.set(w, h, d)).setPosition(fx, fy + h * 0.6, fz))
       this.food.setColorAt(this.food.count++, color.set(tint))
     }
+    if (does?.stick !== undefined && this.sticks.count < 40) {
+      this.sticks.setMatrixAt(this.sticks.count, held.multiplyMatrices(scaled, body.carried('hand_r', 0.08, -0.03, 0, carried)))
+      this.sticks.setColorAt(this.sticks.count++, STICKS[does.stick % STICKS.length])
+    }
     if (does?.umbrella && this.umbrellas.count < 96) {
       held.multiplyMatrices(scaled, body.carried('hand_r', 0.09, 0, 0, carried))
       const [ux, uy, uz] = [held.elements[12], held.elements[13], held.elements[14]], gust = Math.sin(life.clock * 1.7 + id) * 0.05
@@ -270,8 +278,8 @@ export class People {
       near.finish()
       far.finish()
     }
-    this.umbrellas.instanceColor!.needsUpdate = this.food.instanceColor!.needsUpdate = true
-    for (const mesh of [this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food]) {
+    this.umbrellas.instanceColor!.needsUpdate = this.food.instanceColor!.needsUpdate = this.sticks.instanceColor!.needsUpdate = true
+    for (const mesh of [this.shade, this.phones, this.guns, this.bags, this.umbrellas, this.blades, this.food, this.sticks]) {
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = true
     }

@@ -1,0 +1,16 @@
+{
+  "beach": { "bpm": 124, "tracks": [
+    {"file":"https://www.free-stock-music.com/music/roa-music/mp3/roa-music-stardust.mp3","title":"Stardust","by":"Roa Music","bpm":120,"beat":0.115,"shift":3,"from":0,"to":104},
+    {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-magic.mp3","title":"Magic","by":"Allerlei von Nicolai","bpm":125,"beat":0.05,"from":48,"to":160},
+    {"file":"https://www.free-stock-music.com/music/punch-deck/mp3/punch-deck-horizon.mp3","title":"Horizon","by":"Punch Deck","bpm":128,"beat":0.299,"shift":5,"from":8,"to":144},
+    {"file":"https://www.free-stock-music.com/music/surf-house-productions/mp3/surf-house-productions-ethereal-pulse.mp3","title":"Ethereal Pulse","by":"Surf House Productions","bpm":128,"beat":0.045,"shift":6,"from":0,"to":96},
+    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-blinking-lights.mp3","title":"Blinking Lights","by":"Alexander Nakarada","bpm":128,"beat":0.283,"from":16,"to":124},
+    {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-walking.mp3","title":"Walking","by":"Allerlei von Nicolai","bpm":125,"beat":0.01,"from":56,"to":136}
+  ] },
+  "yard": { "bpm": 125, "tracks": [
+    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-succubus.mp3","title":"Succubus","by":"Alexander Nakarada","bpm":128,"beat":0.258,"from":16,"to":128},
+    {"file":"https://www.free-stock-music.com/music/allerlei-von-nicolai/mp3/allerlei-von-nicolai-collisions.mp3","title":"Collisions","by":"Allerlei von Nicolai","bpm":128,"beat":0.143,"from":8,"to":104},
+    {"file":"https://www.free-stock-music.com/music/alwin-brauns/mp3/alwin-brauns-elektro-schock.mp3","title":"Elektro Schock","by":"Alwin Brauns","bpm":124,"beat":0.004,"shift":15,"from":0,"to":72},
+    {"file":"https://www.free-stock-music.com/music/alexander-nakarada/mp3/alexander-nakarada-buzzkiller.mp3","title":"Buzzkiller","by":"Alexander Nakarada","bpm":120,"beat":0.275,"from":32,"to":164}
+  ] }
+}

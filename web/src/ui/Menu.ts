@@ -44,7 +44,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
     pane.innerHTML = '<canvas tabindex="0" role="application" aria-label="Map of Colombo. Arrow keys move it, plus and minus zoom, Enter sets a destination."></canvas><ul class="legend"></ul><search class="find"><input type="search" placeholder="Find a place or street" aria-label="Find a place or street" autocomplete="off" spellcheck="false" enterkeyhint="go"><ul hidden></ul><p role="status" hidden></p></search><div class="tools"><button type="button" data-map="me">Where am I</button><button type="button" data-map="off">Remove pin</button></div>'
     const canvas = el<HTMLCanvasElement>('.pane canvas'), c = canvas.getContext('2d')!, { player } = game, density = Math.min(devicePixelRatio, 2)
     let w = 0, h = 0, x = player.x, z = player.z, scale = 0.42, due = 0, labels: ReturnType<typeof drawLabels> = [], panels: Rect[] = []
-    const all = () => [...game.spots.blips, ...game.jobs.blips]
+    const all = () => [...game.spots.blips, ...game.life.parties.blips, ...game.jobs.blips]
     const draw = () => {
       due = 0
       c.setTransform(density, 0, 0, density, 0, 0)
@@ -273,7 +273,7 @@ export function createMenu(game: Sandbox, city: CityMap, sky: Lighting, graphics
       <h3>The police</h3><p>Someone has to see what you did and phone it in. If they do, you get stars. One or two and officers try to arrest you, from three on they shoot. Get out of their sight and the stars flash. Stay hidden until they are gone.</p></div>`
   }
   const about = () => {
-    pane.innerHTML = `<div class="scroll"><h3>Credits</h3><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a>, Google, Microsoft. <a href="./credits.html" target="_blank">Models, sounds and more</a></p><p>Vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6. People are by Quaternius. The typefaces are Archivo by Omnibus-Type and Noto Sans Sinhala by Google.</p></div>`
+    pane.innerHTML = `<div class="scroll"><h3>Credits</h3><p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, <a href="https://docs.overturemaps.org/attribution/" target="_blank" rel="noreferrer">Overture Maps</a>, Google, Microsoft. <a href="./credits.html" target="_blank">Models, sounds and more</a></p><p>Vehicles build on models by Hariharan, Daniel Zhabotinsky, ProPolyModels, own.guest, idth006 and Silas6. People are by Quaternius. The music at the parties is by Roa Music, Allerlei von Nicolai, Punch Deck, Surf House Productions, Alexander Nakarada and Alwin Brauns, mixed for the game. The typefaces are Archivo by Omnibus-Type and Noto Sans Sinhala by Google.</p></div>`
   }
   const sum = () => { const { cash, bank } = save.progress; el('.sum').innerHTML = `<span>Bank LKR ${bank.toLocaleString('en-US')}</span><span>Cash LKR ${cash.toLocaleString('en-US')}</span>` }
   const views: Record<Tab, () => void> = { Map: map, Jobs: jobs, Settings: options, Controls: controls, Credits: about }

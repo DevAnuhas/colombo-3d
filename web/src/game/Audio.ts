@@ -1,4 +1,6 @@
 import index from '../sounds/index.json'
+import { Beat } from './Beat'
+import { Crate } from './Crate'
 import { Engine, glide, Rotor } from './Engine'
 import { hasDoors, type Kind } from './Handling'
 import type { Music } from './Party'
@@ -47,10 +49,17 @@ const mixed: Record<Take, [volume: number, vary: number, reach?: number]> = {
   bark: [0.5, 0.07, 11], crow: [0.3, 0.08, 13], kottu: [0.42, 0.05, 6],
 }
 const voices: Take[] = ['man', 'woman', 'gasp']
+/** What one hears over the loudest music, wherever it happens. */
+const alarming: Take[] = ['shot', 'boom', 'man', 'woman', 'gasp', 'hurt']
 
 /** Everything there is to hear. Works on an offline context too, which is how tester/sound.mjs listens to it. */
 export class Mixer {
   private readonly out: GainNode
+  /** The street and the weather: all that steps back while music fills the place. Whoever speaks, shoots or crashes goes straight to `out`. */
+  private readonly street: GainNode
+  /** What the player drives, and who is after them: it only gets quieter. */
+  private readonly own: GainNode
+  private focus = 0
   private readonly tapes = new Map<string, AudioBuffer>()
   private readonly rings: Record<string, { gain: GainNode; source: AudioBufferSourceNode }> = {}
   private readonly noise: AudioBuffer
@@ -68,16 +77,20 @@ export class Mixer {
   constructor(private readonly ctx: AudioContext | OfflineAudioContext) {
     this.out = new GainNode(ctx, { gain: 0 })
     this.out.connect(new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 5, attack: 0.004, release: 0.18 })).connect(ctx.destination)
+    this.street = new GainNode(ctx, { gain: 1 })
+    this.street.connect(this.out)
+    this.own = new GainNode(ctx, { gain: 1 })
+    this.own.connect(this.out)
     this.noise = new AudioBuffer({ length: ctx.sampleRate * 2, sampleRate: ctx.sampleRate })
     const samples = this.noise.getChannelData(0)
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
     this.wind = new GainNode(ctx, { gain: 0 })
     const source = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true })
-    source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 480, Q: 0.6 })).connect(this.wind).connect(this.out)
+    source.connect(new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 480, Q: 0.6 })).connect(this.wind).connect(this.own)
     source.start()
     const pour = new AudioBufferSourceNode(ctx, { buffer: this.noise, loop: true, playbackRate: 0.83 }), band = (type: BiquadFilterType, frequency: number, Q: number) => {
       const gain = new GainNode(ctx, { gain: 0 })
-      pour.connect(new BiquadFilterNode(ctx, { type, frequency, Q })).connect(gain).connect(this.out)
+      pour.connect(new BiquadFilterNode(ctx, { type, frequency, Q })).connect(gain).connect(this.street)
       return gain
     }
     this.rain = { hiss: band('highpass', 3200, 0.4), body: band('bandpass', 900, 0.45), drum: band('bandpass', 240, 0.9) }
@@ -100,7 +113,7 @@ export class Mixer {
     await fetched(names.filter((name) => !engine(name)))
     for (const [name, seconds] of Object.entries(index.rings)) {
       const source = new AudioBufferSourceNode(this.ctx, { buffer: this.tapes.get(name), loop: true, loopStart: index.edge, loopEnd: index.edge + seconds }), gain = new GainNode(this.ctx, { gain: 0 })
-      source.connect(gain).connect(this.out)
+      source.connect(gain).connect(name === 'siren' || name === 'skid' ? this.own : this.street)
       source.start(0, index.edge)
       this.rings[name] = { gain, source }
     }
@@ -112,7 +125,7 @@ export class Mixer {
     glide(ring.source.playbackRate, rate, this.ctx.currentTime)
   }
   private engine(kind: Exclude<Kind, 'helicopter'>, both: boolean) {
-    return new Engine(this.ctx, this.out, kind, (name) => this.tapes.get(name), both)
+    return new Engine(this.ctx, both ? this.own : this.street, kind, (name) => this.tapes.get(name), both)
   }
   /** How something over there sounds from here. */
   private hear(at: Spot, reach = 9) {
@@ -147,7 +160,7 @@ export class Mixer {
         void this.said(speech).then((tape) => { if (tape && speech.time < LATE) fresh.tape = tape; else speech.heard = false })
       }
       const { far, volume, pan } = this.hear(speech.who, 10), { tape } = mouth
-      glide(mouth.gain.gain, 1.15 * volume, t, 0.03)
+      glide(mouth.gain.gain, 1.15 * volume * (far > 5 ? 1 - 0.8 * this.focus : 1), t, 0.03) // amid the music one hears only who is close
       glide(mouth.pan.pan, pan, t)
       glide(mouth.shape.frequency, 17000 / (1 + far / 14), t)
       if (!tape || speech.time < 0) continue
@@ -166,12 +179,16 @@ export class Mixer {
     if (scene.talk) this.speak(scene.talk)
     const hush = [...this.mouths.values()].some((m) => m.source) ? 0.55 : 1 // the street steps back while somebody talks
     glide(this.out.gain, volume, now, 0.05)
+    this.focus = scene.music?.focus ?? 0
+    const hold = scene.music?.hold ?? 0
+    glide(this.street.gain, 1 - hold, now, 0.5)
+    glide(this.own.gain, 1 - 0.75 * hold, now, 0.5)
     if (this.mine && this.mine.kind !== car?.kind) {
       this.mine.stop()
       this.mine = undefined
     }
     if (car?.kind === 'helicopter') {
-      const rotor = (this.mine ??= new Rotor(this.ctx, this.out)) as Rotor
+      const rotor = (this.mine ??= new Rotor(this.ctx, this.own)) as Rotor
       rotor.run(dt, car.rotor ?? 0, Math.abs(throttle))
     } else if (car && this.ready) (this.mine ??= this.engine(car.kind, true) as Engine | Rotor).run(dt, car.speed, Math.abs(throttle))
 
@@ -235,7 +252,7 @@ export class Mixer {
     const heard = at && this.hear(at, reach), source = new AudioBufferSourceNode(this.ctx, { buffer, playbackRate: 1 + (Math.random() * 2 - 1) * vary })
     source
       .connect(new BiquadFilterNode(this.ctx, { type: 'lowpass', frequency: 17000 / (1 + (heard?.far ?? 0) / 14), Q: 0.3 }))
-      .connect(new GainNode(this.ctx, { gain: loud * volume * (heard?.volume ?? 1) }))
+      .connect(new GainNode(this.ctx, { gain: loud * volume * (heard?.volume ?? 1) * (heard && heard.far > 6 && !alarming.includes(name) ? 1 - this.focus : 1) }))
       .connect(new StereoPannerNode(this.ctx, { pan: heard?.pan ?? 0 }))
       .connect(this.out)
     source.start(now + delay, Math.max(0, first - 0.002))
@@ -282,28 +299,58 @@ export class Mixer {
 }
 
 const tapes = import.meta.glob<string>('../sets/*.mp3', { query: '?url', import: 'default', eager: true })
-/** Plays the sets of the parties. They are long, so they stream instead of being decoded as a whole, and only once somebody is near. */
+/** Plays the sets of the parties, or what the player has put into the crate. They are long, so they stream instead of being decoded as a whole, and only once somebody is near. */
 class Deck {
   private readonly tape = new Audio()
   private readonly shape: BiquadFilterNode
   private readonly gain: GainNode
   private readonly pan: StereoPannerNode
+  /** What the big boxes add once one stands before them. */
+  private readonly bass: BiquadFilterNode
   private set = ''
   private idle = 0
-  constructor(private readonly ctx: AudioContext) {
-    this.tape.loop = true
+  /** Whether it plays the player's own. Nobody has written down where its beats are, so it listens for them. */
+  private own = false
+  private url = ''
+  private beat = new Beat()
+  private heard = 0
+  /** What is louder or softer than the sets comes closer to them. */
+  private readonly trim: GainNode
+  private readonly ears: [low: AnalyserNode, all: AnalyserNode]
+  private readonly heardLow = new Float32Array(8192)
+  private readonly heardAll = new Float32Array(8192)
+  constructor(private readonly ctx: AudioContext, private readonly crate: Crate) {
+    this.tape.onended = () => { if (this.own) crate.next() }
+    this.trim = new GainNode(ctx)
+    this.ears = [new AnalyserNode(ctx, { fftSize: 8192 }), new AnalyserNode(ctx, { fftSize: 8192 })]
     this.shape = new BiquadFilterNode(ctx, { type: 'lowpass', Q: 0.4 })
     this.gain = new GainNode(ctx, { gain: 0 })
     this.pan = new StereoPannerNode(ctx)
-    ctx.createMediaElementSource(this.tape).connect(this.shape).connect(this.gain).connect(this.pan).connect(new DynamicsCompressorNode(ctx, { threshold: -8, ratio: 6 })).connect(ctx.destination)
+    this.bass = new BiquadFilterNode(ctx, { type: 'lowshelf', frequency: 110, gain: 0 })
+    const source = ctx.createMediaElementSource(this.tape)
+    source.connect(this.ears[1])
+    source.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 150, Q: 0.5 })).connect(this.ears[0])
+    source.connect(this.trim).connect(this.shape).connect(this.bass).connect(this.gain).connect(this.pan).connect(new DynamicsCompressorNode(ctx, { threshold: -8, ratio: 6 })).connect(ctx.destination)
     // Safari only plays later what a click has started once.
     this.tape.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
     this.play()
   }
   private play() { this.tape.play().catch(() => {}) }
   /** Which set runs, and how far it is. */
-  get now() { return this.set && !this.tape.paused && !this.tape.seeking && this.tape.readyState > 2 ? { set: this.set as Music['set'], time: this.tape.currentTime } : null }
-  update(dt: number, music: Music | null | undefined, ear: Scene['ear'], volume: number) {
+  get now() { return !this.own && this.rolls ? { set: this.set as Music['set'], time: this.tape.currentTime } : null }
+  /** What the player's own music does right now. */
+  get mine() { return this.own && this.rolls ? { beat: this.beat.beat, level: this.beat.level, drop: this.beat.drop, title: this.crate.title } : null }
+  private get rolls() { return !!this.set && !this.tape.paused && !this.tape.seeking && this.tape.readyState > 2 }
+  private listen() {
+    const { ctx, beat, ears, heardLow, heardAll } = this, long = Math.min(8192, Math.round((ctx.currentTime - this.heard) * ctx.sampleRate))
+    if (long <= 0) return
+    this.heard = ctx.currentTime
+    ears[0].getFloatTimeDomainData(heardLow)
+    ears[1].getFloatTimeDomainData(heardAll)
+    beat.push(heardLow.subarray(8192 - long), heardAll.subarray(8192 - long), ctx.sampleRate)
+    if (beat.peak > 0.01) glide(this.trim.gain, Math.min(2, Math.max(0.4, 0.2 / beat.peak)), ctx.currentTime, 2)
+  }
+  update(dt: number, music: Music | null | undefined, ear: Scene['ear'], volume: number, spoken = false) {
     const { tape, ctx } = this, t = ctx.currentTime
     if (!music || !volume) {
       glide(this.gain.gain, 0, t, 0.2)
@@ -311,22 +358,36 @@ class Deck {
       return
     }
     this.idle = 0
-    if (this.set !== music.set) {
-      const { time } = music
-      this.set = music.set
-      tape.src = tapes[`../sets/${music.set}.mp3`]
-      tape.addEventListener('loadedmetadata', () => { tape.currentTime = time }, { once: true })
+    const { crate } = this, own = crate.files.length > 0, file = crate.files[crate.at.n], set = own ? `${crate.at.n} ${file.name} ${file.lastModified}` : music.set
+    if (this.set !== set) {
+      const { time } = own ? crate.at : music
+      this.set = set
+      this.own = own
+      URL.revokeObjectURL(this.url)
+      tape.src = this.url = own ? URL.createObjectURL(file) : tapes[`../sets/${music.set}.mp3`]
+      tape.loop = !own || crate.files.length === 1
+      tape.addEventListener('loadedmetadata', () => { if (this.set === set) tape.currentTime = time }, { once: true })
+      if (own) this.beat = new Beat()
+      else glide(this.trim.gain, 1, t)
     }
     if (tape.paused) {
-      if (tape.readyState > 0 && Math.abs(tape.currentTime - music.time) > 1) tape.currentTime = music.time
+      if (!own && tape.readyState > 0 && Math.abs(tape.currentTime - music.time) > 1) tape.currentTime = music.time
       this.play()
     }
+    if (own && this.rolls) { crate.at.time = tape.currentTime; this.listen() }
     const dx = music.at.x - ear.x, dz = music.at.z - ear.z, far = Math.hypot(dx, dz), side = dx * Math.cos(ear.heading) + dz * Math.sin(ear.heading)
-    glide(this.gain.gain, 0.62 * volume * music.volume, t, 0.12)
-    glide(this.shape.frequency, music.clear, t, 0.15)
-    glide(this.pan.pan, (0.6 * side) / Math.max(25, far), t, 0.1)
+    // On the dance floor there is nothing but the music: louder, clear, deep and all around. It makes room for who speaks to the player.
+    const { focus } = music
+    glide(this.gain.gain, (0.5 + 0.42 * focus) * (spoken ? 0.55 : 1) * volume * music.volume, t, focus ? 0.35 : 0.12)
+    glide(this.shape.frequency, music.clear + (20000 - music.clear) * focus, t, 0.3)
+    glide(this.bass.gain, 4 * focus, t, 0.4)
+    glide(this.pan.pan, ((0.6 * side) / Math.max(25, far)) * (1 - focus), t, 0.2)
   }
-  pause() { if (!this.tape.paused) this.tape.pause() }
+  pause() {
+    if (this.tape.paused) return
+    this.tape.pause()
+    if (this.own && this.crate.files.length) this.crate.save()
+  }
 }
 
 /** Browsers stay silent until the first click or key, so nothing is even downloaded before that. */
@@ -338,6 +399,8 @@ export class Sound {
   private ctx?: AudioContext
   private mixer?: Mixer
   private deck?: Deck
+  /** What the player wants to hear at the parties. */
+  readonly crate = new Crate()
   private then = 0
   constructor() {
     const start = () => {
@@ -345,7 +408,7 @@ export class Sound {
       if (!this.ctx) {
         this.ctx = new AudioContext()
         this.mixer = new Mixer(this.ctx)
-        this.deck = new Deck(this.ctx)
+        this.deck = new Deck(this.ctx, this.crate)
         this.mixer.load().catch((e) => console.warn('No sound', e))
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume()
@@ -365,7 +428,7 @@ export class Sound {
     if (!this.ctx) return
     const now = this.ctx.currentTime
     this.mixer!.update(Math.min(0.1, now - this.then), silent ? { ...scene, talk: { now: [] } } : scene, this.muted ? 0 : this.volume)
-    this.deck!.update(Math.min(0.1, now - this.then), scene.music, scene.ear, this.muted ? 0 : this.volume)
+    this.deck!.update(Math.min(0.1, now - this.then), scene.music, scene.ear, this.muted ? 0 : this.volume, !silent && !!scene.talk?.now.some(({ who, heard }) => heard && Math.hypot(who.x - scene.ear.x, who.z - scene.ear.z) < 9))
     this.then = now
   }
   thunder(metres: number) { if (!this.muted) this.mixer?.thunder(metres) }
@@ -373,6 +436,8 @@ export class Sound {
   hush() { this.mixer?.hush(); this.deck?.pause() }
   /** The set that is playing and how far it is, once it really plays. */
   get set() { return this.ctx?.state === 'running' ? this.deck?.now ?? null : null }
+  /** The player's own music, once it really plays: how many beats it is in, how full it is and whether it drops. */
+  get mine() { return this.ctx?.state === 'running' ? this.deck?.mine ?? null : null }
   play(noise: Noise, volume = 1, at?: Spot, delay = 0) {
     if (!this.muted && volume > 0.02) this.mixer?.play(noise, Math.min(1.4, volume), at, delay)
   }

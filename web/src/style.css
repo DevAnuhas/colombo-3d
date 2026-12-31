@@ -240,6 +240,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 0.45em; border-radius:
 .jobs .facts { display: flex; flex-wrap: wrap; gap: 2px 20px; margin-top: 5px; color: var(--marigold); font-weight: 620; font-size: 15.5px; }
 .jobs button, .row button, .tools button { min-height: 42px; padding: 0 16px; border-radius: 6px; background: #43466e; font-weight: 640; font-size: 15.5px; white-space: nowrap; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; min-height: 60px; border-top: 1px solid rgb(255 255 255 / 0.13); }
+.row small { display: block; max-width: 46ch; margin-top: 2px; font-size: 14px; color: #b9bbd2; overflow-wrap: anywhere; }
 .row input[type='range'] { width: min(240px, 42vw); height: 30px; accent-color: var(--pink); }
 .row [role='switch'] { appearance: none; position: relative; width: 52px; height: 30px; margin: 0; border-radius: 15px; background: #43466e; cursor: pointer; transition: background 0.15s; }
 .row [role='switch']::before { content: ''; position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); transition: translate 0.15s; }

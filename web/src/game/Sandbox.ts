@@ -902,6 +902,8 @@ export class Sandbox {
     const { elements: e } = camera.matrixWorld, horn = motors.list.filter((m) => m.honk > 0).sort((a, b) => distance(a, p) - distance(b, p))[0]
     const ear = { x: camera.position.x, z: camera.position.z, heading: Math.atan2(-e[8], e[10]) }, { set } = this.sound
     if (set) this.life.parties.sync(set.set, set.time, dt)
+    const music = this.life.parties.music(ear, Math.max(0, camera.position.y - 6))
+    this.life.parties.mine = this.sound.mine
     this.sound.update({
       car: ride && !ride.wreck ? ride : null,
       throttle: this.throttle,
@@ -912,7 +914,7 @@ export class Sandbox {
       siren: Math.max(0, ...sirens.filter((m) => m !== ride).map((m) => 1 - distance(m, p) / 210)),
       coastal: p.x < 170 + Math.max(0, p.z - 700) * 0.24 && (p.x > -450 || p.z > -420 || p.x < -1900), // the shore runs south-east
       ear,
-      music: this.life.parties.music(ear, Math.max(0, camera.position.y - 6)),
+      music,
       talk: this.talk,
       others: [...motors.others, ...motors.list.filter((m) => m !== ride && m.driver && !m.wreck).map(({ id, kind, x, z, speed }) => ({ id: -10 - id, kind, x, z, speed }))],
     })

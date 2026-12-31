@@ -10,9 +10,9 @@ type P3 = [number, number, number]
 /** Something to put up: where, turned how far, and the walls one bumps into, as x0, z0, x1, z1 repeated. */
 export interface Piece { name: string; geometry: BufferGeometry; at: P2; turn: number; walls: number[]; posts?: number[] }
 
-const WHITE: Finish = { color: '#f1f2f0', rough: 0.45, glow: 3 }, CONCRETE: Finish = { color: '#d5d3cc', rough: 0.85 }, CABLE: Finish = { color: '#dfe3e5', rough: 0.35, metal: 0.3 }
-const THATCH: Finish = { color: '#8d7448', rough: 0.98 }, THATCH2: Finish = { color: '#866d42', rough: 0.98 }, TIMBER: Finish = { color: '#6d4a2e', rough: 0.8 }, SHEET: Finish = { color: '#a3a8a9', rough: 0.5, metal: 0.3 }
-const STEEL: Finish = { color: '#8d9398', rough: 0.4, metal: 0.6 }, BLACK: Finish = { color: '#121316', rough: 0.7 }, DECK: Finish = { color: '#1c1d21', rough: 0.85 }, GRILLE: Finish = { color: '#24262b', rough: 0.9 }, BULB: Finish = { color: '#fff1cf', rough: 0.4, glow: 1 }
+export const WHITE: Finish = { color: '#f1f2f0', rough: 0.45, glow: 3 }, CONCRETE: Finish = { color: '#d5d3cc', rough: 0.85 }, CABLE: Finish = { color: '#dfe3e5', rough: 0.35, metal: 0.3 }
+export const THATCH: Finish = { color: '#8d7448', rough: 0.98 }, THATCH2: Finish = { color: '#866d42', rough: 0.98 }, TIMBER: Finish = { color: '#6d4a2e', rough: 0.8 }, SHEET: Finish = { color: '#a3a8a9', rough: 0.5, metal: 0.3 }
+export const STEEL: Finish = { color: '#8d9398', rough: 0.4, metal: 0.6 }, BLACK: Finish = { color: '#121316', rough: 0.7 }, DECK: Finish = { color: '#1c1d21', rough: 0.85 }, GRILLE: Finish = { color: '#24262b', rough: 0.9 }, BULB: Finish = { color: '#fff1cf', rough: 0.4, glow: 1 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const p = new Vector3(), q = new Vector3(), turned = new Quaternion(), AHEAD = new Vector3(0, 0, 1), ONE = new Vector3(1, 1, 1)
@@ -24,7 +24,7 @@ function between(m: Model, a: P3, b: P3, draw: (length: number) => void) {
 }
 const bar = (m: Model, a: P3, b: P3, r: number, f: Finish) => between(m, a, b, (l) => m.box([r * 2, r * 2, l], [0, 0, l / 2], f))
 /** Stage scaffolding: four tubes and what keeps them apart. */
-function truss(m: Model, a: P3, b: P3, w = 0.42) {
+export function truss(m: Model, a: P3, b: P3, w = 0.42) {
   const h = w / 2
   between(m, a, b, (l) => {
     for (const x of [-h, h]) for (const y of [-h, h]) m.box([0.05, 0.05, l], [x, y, l / 2], STEEL)
@@ -147,7 +147,7 @@ function marina(): Piece {
 }
 
 /** Speakers hung in a curve, each a little more bent towards the front rows. */
-function array(m: Model, x: number, top: number, z: number, count: number, turn: number) {
+export function array(m: Model, x: number, top: number, z: number, count: number, turn: number) {
   m.inside(new Matrix4().makeRotationY(turn).setPosition(x, 0, z), () => {
     let y = top, d = 0, bend = -0.04
     for (let i = 0; i < count; i++) {
@@ -158,15 +158,15 @@ function array(m: Model, x: number, top: number, z: number, count: number, turn:
     }
   })
 }
-const sub = (m: Model, x: number, y: number, z: number, w = 1.25, h = 0.95) => m.box([w, h, 1.05], [x, y + h / 2, z], BLACK).box([w * 0.92, h * 0.86, 0.04], [x, y + h / 2, z - 0.53], GRILLE)
+export const sub = (m: Model, x: number, y: number, z: number, w = 1.25, h = 0.95) => m.box([w, h, 1.05], [x, y + h / 2, z], BLACK).box([w * 0.92, h * 0.86, 0.04], [x, y + h / 2, z - 0.53], GRILLE)
 /** A table with two players and a mixer; the DJ stands behind it. */
-function decks(m: Model, y: number, z: number, front: Finish, wide = 3.4) {
+export function decks(m: Model, y: number, z: number, front: Finish, wide = 3.4) {
   m.box([wide, 1.02, 0.85], [0, y + 0.51, z], front).box([wide + 0.1, 0.05, 0.95], [0, y + 1.04, z], BLACK)
   for (const x of [-0.95, -0.45, 0.45, 0.95]) m.box([0.4, 0.1, 0.46], [x, y + 1.12, z], { color: '#23252a', rough: 0.4 }).cylinder(0.14, 0.14, 0.03, [x, y + 1.18, z + 0.06], { color: '#3c4048', rough: 0.3, metal: 0.4 }, undefined, 16).box([0.2, 0.09, 0.02], [x, y + 1.2, z - 0.18], { color: '#5fd0ff', rough: 0.4, glow: 3 }, [-0.5, 0, 0])
   m.box([0.42, 0.12, 0.48], [0, y + 1.13, z], { color: '#2b2e34', rough: 0.35 })
   for (const s of [-1, 1]) m.box([0.5, 0.62, 0.45], [s * (wide / 2 - 0.05), y + 1.38, z + 0.25], BLACK)
 }
-const venue = (v: Venue) => ({ at: [v.x, v.z] as P2, turn: -v.heading, walls: (list: number[][]) => list.flatMap(([a0, r0, a1, r1]) => [...from(v, a0, r0), ...from(v, a1, r1)]) })
+export const venue = (v: Venue) => ({ at: [v.x, v.z] as P2, turn: -v.heading, walls: (list: number[][]) => list.flatMap(([a0, r0, a1, r1]) => [...from(v, a0, r0), ...from(v, a1, r1)]) })
 
 /** The stage on the beach. -z is towards the crowd. Its screens and lamps are in render/stage.ts. */
 function beachStage(): Piece {

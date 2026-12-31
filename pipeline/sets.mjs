@@ -20,8 +20,8 @@ const root = fileURLToPath(new URL('..', import.meta.url)), raw = root + 'data/s
 const plans = JSON.parse(readFileSync(root + 'pipeline/sets.json', 'utf8')), index = JSON.parse(readFileSync(out + 'index.json', 'utf8')), names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(plans)
 mkdirSync(raw, { recursive: true })
 for (const { tracks } of names.map((n) => plans[n])) for (const { file } of tracks) if (file.startsWith('https:') && !existsSync(raw + basename(file))) {
-  const r = await fetch(file)
-  if (!r.ok) throw Error(`${r.status} ${file}`)
+  const r = await fetch(file, { headers: { referer: new URL('/', file).href } }) // without it one gets their home page
+  if (!r.ok || !/audio|octet/.test(r.headers.get('content-type'))) throw Error(`${r.status}, not music: ${file}`)
   writeFileSync(raw + basename(file), Buffer.from(await r.arrayBuffer()))
 }
 
